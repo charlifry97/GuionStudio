@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+  <defs>
+    <filter id="soft-1" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="78" />
+    </filter>
+    <filter id="soft-2" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="116" />
+    </filter>
+    <radialGradient id="warm" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e8d8bf" stop-opacity=".42" />
+      <stop offset="1" stop-color="#e8d8bf" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="blue" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#819dbb" stop-opacity=".40" />
+      <stop offset="1" stop-color="#819dbb" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="slate" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#c1cbd4" stop-opacity=".34" />
+      <stop offset="1" stop-color="#c1cbd4" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g filter="url(#soft-2)">
+    <ellipse cx="250" cy="210" rx="430" ry="300" fill="url(#warm)" />
+    <ellipse cx="1350" cy="250" rx="470" ry="330" fill="url(#blue)" />
+    <ellipse cx="850" cy="900" rx="570" ry="350" fill="url(#slate)" />
+  </g>
+  <g filter="url(#soft-1)" opacity=".72">
+    <ellipse cx="130" cy="760" rx="220" ry="170" fill="#a9b7c5" fill-opacity=".22" />
+    <ellipse cx="1220" cy="720" rx="290" ry="190" fill="#d4c4ae" fill-opacity=".20" />
+    <ellipse cx="760" cy="250" rx="310" ry="180" fill="#738da9" fill-opacity=".16" />
+  </g>
+</svg>

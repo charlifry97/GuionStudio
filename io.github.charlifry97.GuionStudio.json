@@ -1,0 +1,70 @@
+{
+    "id": "io.github.charlifry97.GuionStudio",
+    "runtime": "org.gnome.Platform",
+    "runtime-version": "50",
+    "sdk": "org.gnome.Sdk",
+    "command": "guionstudio",
+    "finish-args": [
+        "--share=ipc",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--socket=wayland",
+        "--share=network",
+        "--own-name=io.github.charlifry97.GuionStudio"
+    ],
+    "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "/man",
+        "/share/doc",
+        "/share/gtk-doc",
+        "/share/man",
+        "/share/pkgconfig",
+        "*.la",
+        "*.a"
+    ],
+    "modules": [
+        {
+            "name": "spylls",
+            "buildsystem": "simple",
+            "build-commands": [
+                "python3 -m pip install --no-index --no-deps --prefix=/app spylls-0.1.7-py2.py3-none-any.whl"
+            ],
+            "sources": [
+                {
+                    "type": "file",
+                    "url": "https://files.pythonhosted.org/packages/cd/19/ce6fcb4b86e188983bcfc1f84e4ac6f3038ca8d68b6d70a678cdc566f66c/spylls-0.1.7-py2.py3-none-any.whl",
+                    "sha256": "0c7fa4b66615f390bd12fd37939b85934c012309fd3cce8584844c54270b7776",
+                    "dest-filename": "spylls-0.1.7-py2.py3-none-any.whl"
+                }
+            ]
+        },
+        {
+            "name": "hunspell-spanish-dictionaries",
+            "buildsystem": "simple",
+            "build-commands": [
+                "install -d /app/share/guionstudio/dictionaries",
+                "install -m 644 es/es_ES.aff es/es_ES.dic es/es_MX.aff es/es_MX.dic /app/share/guionstudio/dictionaries/",
+                "install -D -m 644 es/LICENSE.md /app/share/licenses/guionstudio/hunspell-spanish/LICENSE.md"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://github.com/LibreOffice/dictionaries/archive/c011d96c90cc9c6c8b6d95ec6d83d11daacce994.tar.gz",
+                    "sha256": "cdbc8d6d79425b2749f7eee077c107ef96fb23c44e4f0ca450897f0a4402581a"
+                }
+            ]
+        },
+        {
+            "name": "guionstudio",
+            "builddir": true,
+            "buildsystem": "meson",
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "."
+                }
+            ]
+        }
+    ]
+}

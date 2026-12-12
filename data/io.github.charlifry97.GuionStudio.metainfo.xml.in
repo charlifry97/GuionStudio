@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.charlifry97.GuionStudio</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>GuionStudio</name>
+  <summary>Escribe, estructura y exporta guiones audiovisuales</summary>
+
+  <developer id="io.github.charlifry97">
+    <name>Carlos A. Rguez Padrón</name>
+  </developer>
+
+  <description>
+    <p>GuionStudio es un espacio de trabajo para escribir guiones audiovisuales, organizar actos, secuencias y escenas, y mantener a mano la información de personajes y locaciones.</p>
+    <p>Su editor reconoce la estructura del guion y permite navegar por sus elementos desde un panel lateral. También ofrece herramientas de formato y exportación.</p>
+    <p>Características principales:</p>
+    <ul>
+      <li>Formateo en vivo de actos, secuencias, escenas, personajes, diálogos, acotaciones y transiciones.</li>
+      <li>Panel de estructura con navegación directa a cada escena.</li>
+      <li>Escaleta automática generada a partir de los encabezados de escena.</li>
+      <li>Memoria de la historia: personajes y locaciones detectados automáticamente.</li>
+      <li>Fichas de desarrollo: argumento, sinopsis, storyline y logline.</li>
+      <li>Resaltado de texto por categorías con paleta de colores.</li>
+      <li>Exportación a Word (.docx), PDF y texto plano.</li>
+      <li>Atajos de teclado personalizables.</li>
+    </ul>
+  </description>
+
+  <url type="homepage">https://github.com/charlifry97/GuionStudio</url>
+
+  <launchable type="desktop-id">io.github.charlifry97.GuionStudio.desktop</launchable>
+
+  <provides>
+    <binary>guionstudio</binary>
+  </provides>
+
+  <categories>
+    <category>Office</category>
+    <category>WordProcessor</category>
+  </categories>
+
+  <keywords>
+    <keyword>guion</keyword>
+    <keyword>guionismo</keyword>
+    <keyword>screenplay</keyword>
+    <keyword>escritura</keyword>
+    <keyword>writing</keyword>
+    <keyword>cine</keyword>
+    <keyword>film</keyword>
+    <keyword>television</keyword>
+    <keyword>teatro</keyword>
+    <keyword>theatre</keyword>
+    <keyword>fountain</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1"/>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#142b50</color>
+    <color type="primary" scheme_preference="dark">#142b50</color>
+  </branding>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Editor de guion con formateo en vivo</caption>
+      <image type="source">https://raw.githubusercontent.com/charlifry97/GuionStudio/main/data/screenshots/guion.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="2.1.19" date="2026-12-09">
+      <description><p>Menú contextual automático al mantener el puntero 333 ms sobre errores ortográficos; aviso cuando no hay entrada o sugerencias y acceso para añadir la palabra al diccionario personal.</p></description>
+      <description>
+        <p>El menú contextual ortográfico utiliza directamente los rangos de texto que el escaneo ha marcado como errores. La palabra se recupera expandiendo el rango etiquetado bajo el puntero, sin repetir la consulta al diccionario para decidir si debe abrirse el menú.</p>
+      </description>
+    </release>
+    <release version="2.1.15" date="2026-12-09">
+      <description>
+        <p>Se hace más robusta la apertura del menú ortográfico sobre palabras subrayadas, incluidos nombres propios en mayúsculas, sin depender de que el iterador GTK coincida exactamente con el límite de la etiqueta. En el área Historia se añade la composición de vocales acentuadas y ñ mediante apóstrofo, igual que en el editor del guion.</p>
+      </description>
+    </release>
+    <release version="2.1.13" date="2026-12-09">
+      <description>
+        <p>Se difiere la apertura del menú de corrección ortográfica para evitar interferencias con el evento de ratón. Se reutiliza el popover y se añade recuperación cuando GTK no localiza directamente el carácter pulsado.</p>
+      </description>
+    </release>
+    <release version="2.1.2" date="2026-12-09">
+      <description>
+        <p>Se elimina la sección Herramientas rápidas de la página de inicio. Se conservan las acciones principales y la lista de proyectos recientes con sus controles contextuales.</p>
+      </description>
+    </release>
+    <release version="2.1.0" date="2026-12-09">
+      <description>
+        <p>La portada permite seleccionar un proyecto reciente y abrirlo, exportarlo completo o exportar por separado la sinopsis, el argumento, el guion, el logline y el storyline. Las exportaciones parciales admiten Word, PDF, texto plano, HTML, RTF y Fountain; el paquete completo incluye también el proyecto editable y sus metadatos. Se renueva la superficie visual con un fondo ambiental difuminado, capas translúcidas y papel marfil.</p>
+      </description>
+    </release>
+    <release version="2.0.0" date="2026-11-28">
+      <description>
+        <p>Interfaz renovada: superficies translúcidas con barra para modular la transparencia, paleta en grises y animaciones suaves (panel lateral, cambio de espacio de trabajo, entrada de la portada y zoom al pasar el cursor). Cada elemento del guion se identifica con su propio color. Estructura y Escaleta despliegan en sitio el texto completo de cada fila, sin diálogos.</p>
+      </description>
+    </release>
+    <release version="1.4.8" date="2026-11-28">
+      <description>
+        <p>El menú de corrección ortográfica se abre ahora con clic derecho sobre cualquier parte de la palabra marcada, sin necesidad de seleccionarla ni hacer doble clic. También se limpia el paquete de archivos temporales y duplicados de desarrollo.</p>
+      </description>
+    </release>
+    <release version="1.4.7" date="2026-11-28">
+      <description>
+        <p>Añade una opción para incorporar palabras marcadas como error al diccionario personal del idioma activo. Las palabras se guardan de forma persistente en el perfil del usuario y dejan de marcarse en sesiones futuras.</p>
+      </description>
+    </release>
+    <release version="1.4.6" date="2026-11-28">
+      <description>
+        <p>Corrige los avisos de GTK al sustituir texto cuando existen categorías de resaltado sin etiquetas creadas todavía.</p>
+      </description>
+    </release>
+    <release version="1.4.5" date="2026-11-28">
+      <description>
+        <p>Corrige la apertura del menú de sugerencias cuando el motor Hunspell devuelve las alternativas como un generador.</p>
+      </description>
+    </release>
+    <release version="1.4.4" date="2026-11-28">
+      <description>
+        <p>Al seleccionar una palabra marcada como error ortográfico, muestra un menú de sugerencias con la opción más probable destacada. Se conserva el menú contextual del clic derecho.</p>
+      </description>
+    </release>
+    <release version="1.4.3" date="2026-11-28">
+      <description>
+        <p>Integra un corrector ortográfico con motor Hunspell y diccionarios españoles de España y México incluidos en el paquete Flatpak. Añade la instalación de los componentes en el perfil del usuario y composición de vocales acentuadas y ñ mediante apóstrofo.</p>
+      </description>
+    </release>
+    <release version="1.4.1" date="2026-11-14">
+      <description>
+        <p>Botones de cabecera e icono de Inicio visibles en cualquier tema, título del proyecto editable y exportación del espacio de la historia a Word (.docx).</p>
+      </description>
+    </release>
+    <release version="1.4.0" date="2026-11-14">
+      <description>
+        <p>Corrige la pantalla de inicio, convierte el desarrollo de la historia en un espacio de trabajo propio y soluciona varios fallos que bloqueaban o dañaban el texto al escribir.</p>
+      </description>
+    </release>
+    <release version="1.3.1" date="2026-11-14">
+      <description>
+        <p>Incorpora una pantalla de inicio con identidad visual propia, accesos directos a las tareas principales y una lista persistente de proyectos recientes.</p>
+      </description>
+    </release>
+    <release version="1.2" date="2026-11-14">
+      <description>
+        <p>Renueva la interfaz con iconos y emojis, incorpora acceso directo al desarrollo narrativo y aplica transparencias del 50 por ciento a los resaltados y sugerencias para mejorar la lectura.</p>
+      </description>
+    </release>
+    <release version="1.1" date="2026-11-14">
+      <description>
+        <p>Incorpora fichas de argumento, sinopsis, storyline y logline; resaltado de texto por categorías y colores; filtros de lectura por categoría; y un editor de atajos de teclado.</p>
+      </description>
+    </release>
+    <release version="1.0" date="2026-11-14">
+      <description><p>Primera versión distribuible con organización estructural del guion.</p></description>
+    </release>
+  </releases>
+</component>
