@@ -4,6 +4,8 @@ import unicodedata
 
 from gi.repository import Gtk
 
+from . import motion
+from .icons import icon_widget
 from .parser import extract_outline
 
 LIMIT = 100
@@ -91,7 +93,8 @@ class ProjectSearch:
         self.popover.connect('show', lambda *_: self.refresh())
         self.button = Gtk.MenuButton()
         self.button.set_popover(self.popover)
-        self.button.set_child(Gtk.Label(label='🔍'))
+        motion.attach_popover_followthrough(self.popover)
+        self.button.set_child(icon_widget('system-search-symbolic', '\u2315', 18))
         self.button.add_css_class('header-btn')
         self.button.set_tooltip_text('Buscar en todo el proyecto')
 
