@@ -42,3 +42,6 @@ _build/
 reportes/
 repo/
 *.tar.gz
+
+/build-dir/
+REPORTE_*.txt
