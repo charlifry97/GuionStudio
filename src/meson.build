@@ -46,6 +46,7 @@ guionstudio_sources = [
   'guionstudio/motion.py',
   'guionstudio/theme.py',
   'guionstudio/zoom_bar.py',
+  'guionstudio/paper_color.py',
   'guionstudio/project_search.py',
   'guionstudio/spelling.py',
 ]

@@ -26,6 +26,7 @@ from .project_exports import (load_exportable_project, project_sections, write_s
 from .icons import home_icon_bytes, icon_widget
 from . import motion, theme
 from .zoom_bar import ZoomBar
+from .paper_color import PaperColor
 from .project_search import ProjectSearch
 
 
@@ -364,6 +365,9 @@ class GuionstudioWindow(Adw.ApplicationWindow):
         self.zoom_bar = ZoomBar(self.get_display())
         self.zoom_btn = self.zoom_bar.build_button()
         header.pack_end(self.zoom_btn)
+        self.paper_color = PaperColor(self.get_display())
+        self.paper_btn = self.paper_color.build_button()
+        header.pack_end(self.paper_btn)
         self.project_search = ProjectSearch(self.current_page)
         header.pack_end(self.project_search.button)
 
@@ -570,6 +574,7 @@ class GuionstudioWindow(Adw.ApplicationWindow):
         self.save_btn.set_sensitive(has_doc)
         self.view_box.set_visible(has_doc)
         self.zoom_btn.set_sensitive(has_doc)
+        self.paper_btn.set_sensitive(has_doc)
         self.project_search.button.set_sensitive(has_doc)
 
         if has_doc:

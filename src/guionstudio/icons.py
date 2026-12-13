@@ -123,6 +123,7 @@ def card_icon(key, size=24):
 
 
 _CUSTOM_ICONS = {
+    'paper-color-symbolic': '<path fill-rule="evenodd" d="M2.5 1h7l4 4v10h-11zM4 2.5v11h8v-8H8.8v-3z"/><path d="M8 6.5c1.2 1.5 2 2.6 2 3.6a2 2 0 0 1-4 0c0-1 .8-2.1 2-3.6z"/>',
     'system-search-symbolic': '<path fill-rule="evenodd" d="M6.5 1a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zm0 1.7a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6z"/><path d="M10.4 11.6l1.2-1.2 3.6 3.6-1.2 1.2z"/>',
     'font-select-symbolic': '<rect x="1" y="2.5" width="9" height="2"/><rect x="4.5" y="2.5" width="2" height="11"/><rect x="11" y="8" width="4.5" height="1.6"/><rect x="12.45" y="6.55" width="1.6" height="4.5"/>',
     'display-brightness-symbolic': '<circle cx="8" cy="8" r="3.2"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(0 8 8)"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(45 8 8)"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(90 8 8)"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(135 8 8)"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(180 8 8)"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(225 8 8)"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(270 8 8)"/><rect x="7.25" y="0.6" width="1.5" height="3" rx="0.75" transform="rotate(315 8 8)"/>',
