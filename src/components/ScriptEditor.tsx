@@ -133,6 +133,21 @@ function textRangeRectAt(root: HTMLElement, textOffset: number): DOMRect | null 
   return null;
 }
 
+/** Ábaco: marco, tres varillas y cuentas */
+function AbacusIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 8h18M3 12.5h18M3 17h18" />
+      <circle cx="7.5" cy="8" r="1.3" fill="currentColor" />
+      <circle cx="10.5" cy="8" r="1.3" fill="currentColor" />
+      <circle cx="15" cy="12.5" r="1.3" fill="currentColor" />
+      <circle cx="9" cy="17" r="1.3" fill="currentColor" />
+      <circle cx="16.5" cy="17" r="1.3" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function ScriptEditor({
   text,
   highlights,
@@ -181,6 +196,9 @@ export function ScriptEditor({
 
   const [printPreview, setPrintPreview] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  // Móvil: el recuento va en un botón (ábaco) que abre un menú
+  const [countsOpen, setCountsOpen] = useState(false);
+  const countsRef = useRef<HTMLDivElement>(null);
   const [activeLineIdx, setActiveLineIdx] = useState<number>(-1);
   const [acItems, setAcItems] = useState<MemorySuggestion[]>([]);
   const [acPrefix, setAcPrefix] = useState('');
@@ -328,6 +346,15 @@ export function ScriptEditor({
     window.addEventListener('mousedown', handler);
     return () => window.removeEventListener('mousedown', handler);
   }, [filterOpen]);
+
+  useEffect(() => {
+    if (!countsOpen) return;
+    const close = (e: Event) => {
+      if (countsRef.current && !countsRef.current.contains(e.target as Node)) setCountsOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [countsOpen]);
 
   // Execute jump requests from StructurePanel / ProjectSearch / FindReplace
   useEffect(() => {
@@ -1156,7 +1183,7 @@ export function ScriptEditor({
 
       {/* Bottom highlight bar */}
       <div className="gs-glass-toolbar border-t px-3 py-1.5 flex items-center flex-wrap gap-2 shrink-0">
-        <div className="flex items-center gap-1.5">
+        <div className="gs-cat-picker flex items-center gap-1.5">
           <span
             className="w-3.5 h-3.5 rounded-sm border border-black/25 shrink-0"
             style={{
@@ -1182,13 +1209,14 @@ export function ScriptEditor({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => toggleBrush('paint')}
           title={t.editor.highlightTooltip}
+          aria-label={t.editor.highlight}
           aria-pressed={brush === 'paint'}
           className={`gs-press h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 text-[var(--gs-text)] whitespace-nowrap shrink-0 cursor-pointer ${
             brush === 'paint' ? 'bg-black/12 dark:bg-white/16 ring-1 ring-[var(--gs-border)] font-semibold' : 'hover:bg-black/8 dark:hover:bg-white/10'
           }`}
         >
           <Highlighter className="w-3.5 h-3.5" />
-          <span>{t.editor.highlight}</span>
+          <span className="gs-hide-phone">{t.editor.highlight}</span>
         </button>
 
         <button
@@ -1196,13 +1224,14 @@ export function ScriptEditor({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => toggleBrush('erase')}
           title={t.editor.clearHighlightTooltip}
+          aria-label={t.editor.clearHighlight}
           aria-pressed={brush === 'erase'}
           className={`gs-press h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 text-[var(--gs-text)] whitespace-nowrap shrink-0 cursor-pointer ${
             brush === 'erase' ? 'bg-black/12 dark:bg-white/16 ring-1 ring-[var(--gs-border)] font-semibold' : 'hover:bg-black/8 dark:hover:bg-white/10'
           }`}
         >
           <Eraser className="w-3.5 h-3.5" />
-          <span>{t.editor.clearHighlight}</span>
+          <span className="gs-hide-phone">{t.editor.clearHighlight}</span>
         </button>
 
         {/* Filter dropdown */}
@@ -1210,12 +1239,13 @@ export function ScriptEditor({
           <button
             type="button"
             onClick={() => setFilterOpen((o) => !o)}
+            aria-label={highlightFilter ? t.editor.onlyCat(highlightFilter) : t.editor.view}
             className="gs-press h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>{highlightFilter ? t.editor.onlyCat(highlightFilter) : t.editor.view}</span>
+            <span className="gs-hide-phone">{highlightFilter ? t.editor.onlyCat(highlightFilter) : t.editor.view}</span>
             <ChevronDown
-              className={`w-3 h-3 opacity-60 transition-transform duration-200 ${
+              className={`gs-hide-phone w-3 h-3 opacity-60 transition-transform duration-200 ${
                 filterOpen ? 'rotate-180' : ''
               }`}
             />
@@ -1265,7 +1295,8 @@ export function ScriptEditor({
           type="button"
           onClick={() => onSetHighlightFilter(null)}
           title={t.editor.showAllTooltip}
-          className="gs-press h-8 px-2.5 rounded-md text-xs font-medium text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
+          aria-label={t.editor.showAllTooltip}
+          className="gs-hide-phone gs-press h-8 px-2.5 rounded-md text-xs font-medium text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
         >
           {t.common.all}
         </button>
@@ -1296,12 +1327,41 @@ export function ScriptEditor({
           onOpenSettings={onOpenSpellcheck}
         />
 
-        <span className="w-px h-4 bg-[var(--gs-border)] shrink-0" />
+        <span className="gs-hide-phone w-px h-4 bg-[var(--gs-border)] shrink-0" />
 
-        {/* Live counts */}
-        <span className="text-xs text-[var(--gs-muted)] tabular-nums whitespace-nowrap">
+        {/* Live counts (en el móvil, dentro del botón del ábaco) */}
+        <span className="gs-hide-phone text-xs text-[var(--gs-muted)] tabular-nums whitespace-nowrap">
           {t.editor.counts(words, pages.toFixed(1), paragraphs, lineCount, text.length)}
         </span>
+        <div className="gs-only-phone relative" ref={countsRef}>
+          <button
+            type="button"
+            onClick={() => setCountsOpen((o) => !o)}
+            aria-label={t.editor.counts(words, pages.toFixed(1), paragraphs, lineCount, text.length)}
+            aria-expanded={countsOpen}
+            className={`gs-press h-8 w-8 rounded-md flex items-center justify-center text-[var(--gs-text)] shrink-0 cursor-pointer ${
+              countsOpen ? 'bg-black/12 dark:bg-white/16' : 'hover:bg-black/8 dark:hover:bg-white/10'
+            }`}
+          >
+            <AbacusIcon className="w-4 h-4" />
+          </button>
+          {countsOpen && (
+            <div role="dialog" aria-label="Recuento" className="gs-glass-popover gs-pop-up absolute bottom-full right-0 mb-2 min-w-[200px] rounded-xl p-2 z-40">
+              {t.editor
+                .counts(words, pages.toFixed(1), paragraphs, lineCount, text.length)
+                .split(' · ')
+                .map((row) => {
+                  const [n, ...label] = row.split(' ');
+                  return (
+                    <div key={row} className="flex items-baseline justify-between gap-6 px-2 py-1.5 text-sm text-[var(--gs-text)]">
+                      <span className="capitalize">{label.join(' ')}</span>
+                      <span className="font-semibold tabular-nums">{n}</span>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+        </div>
       </div>
 
       {spellHover.target && (

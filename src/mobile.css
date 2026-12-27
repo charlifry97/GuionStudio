@@ -232,6 +232,25 @@ html.gs-phone main .gs-glass-toolbar.border-t > * {
 html.gs-phone main .gs-glass-toolbar.border-t .tabular-nums.whitespace-nowrap {
   white-space: nowrap;
 }
+/* Categoría de resaltado: un cuadrado con su color; al tocarlo sale la lista */
+html.gs-phone main .gs-cat-picker {
+  position: relative;
+}
+html.gs-phone main .gs-cat-picker > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+html.gs-phone main .gs-cat-picker > select {
+  width: 2.5rem;
+  padding: 0;
+  color: transparent;
+}
 /* Sus menús (Ver, Ortografía…) salen por encima de la barra, sin quedar recortados */
 html.gs-phone main .gs-glass-toolbar.border-t .gs-glass-popover {
   position: fixed !important;

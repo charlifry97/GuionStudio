@@ -110,7 +110,11 @@ export function SpellcheckPopover({
         ) : (
           <Check className="w-3.5 h-3.5" />
         )}
-        <span className="tabular-nums">
+        {/* En el móvil, solo el número de errores junto al icono */}
+        {enabled && !loading && errors.length > 0 && (
+          <span className="gs-only-phone tabular-nums">{errors.length}</span>
+        )}
+        <span className="gs-hide-phone tabular-nums">
           {!enabled
             ? t.spell.off
             : loading

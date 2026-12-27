@@ -723,6 +723,13 @@ html.gs-paper-pending [data-gs-paper-target] {
 html.gs-phone .gs-hide-phone {
   display: none;
 }
+/* Y lo que solo aparece en el móvil (por ejemplo, el botón del recuento) */
+.gs-only-phone {
+  display: none !important;
+}
+html.gs-phone .gs-only-phone {
+  display: inline-flex !important;
+}
 
 /* Controles nativos (desplegables, barras de desplazamiento) con el tema de la app */
 @layer base {
