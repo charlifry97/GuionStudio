@@ -686,8 +686,13 @@ function rtfEscape(s: string): string {
     const code = ch.charCodeAt(0);
     if (ch === '\\' || ch === '{' || ch === '}') out += `\\${ch}`;
     else if (ch === '\t') out += '\\tab ';
-    else if (code > 127) out += `\\u${code > 32767 ? code - 65536 : code}?`;
-    else out += ch;
+    else if (code > 127) {
+      // RTF guarda UTF-16: un emoji u otro carácter fuera del plano básico son dos \u
+      for (let i = 0; i < ch.length; i++) {
+        const unit = ch.charCodeAt(i);
+        out += `\\u${unit > 32767 ? unit - 65536 : unit}?`;
+      }
+    } else out += ch;
   }
   return out;
 }

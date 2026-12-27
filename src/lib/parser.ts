@@ -649,7 +649,9 @@ export function renumberEdits(text: string, outline: OutlineItem[]): TextEdit[] 
       next = `${lead}${word}${gap}${n}${sep}${rest}`;
     } else {
       // Sin número: «ACTO: Título» → «ACTO 1: Título»
-      const join = sep.trim() ? sep : rest ? ': ' : '';
+      // Se conserva el separador que hubiera (: . -), con sus espacios normales
+      const mark = sep.trim();
+      const join = mark ? (mark === '-' ? ' - ' : `${mark} `) : rest ? ': ' : '';
       next = `${lead}${word} ${n}${join}${rest}`;
     }
     edits.push({ start: item.offset, end, text: next });

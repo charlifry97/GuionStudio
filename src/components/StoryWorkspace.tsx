@@ -414,13 +414,13 @@ export function StoryWorkspace({
         {/* Writing sheet */}
         <div
           ref={scrollerRef}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 md:px-10 py-6 flex justify-center"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-[max(0.75rem,4%)] py-6 flex justify-center"
           onScroll={() => spellHover.closeMenu()}
         >
           <div
             key={activeSection}
             data-gs-paper-target="true"
-            className="gs-paper-surface gs-sheet-swap w-full max-w-[820px] min-h-[580px] h-fit flex flex-col relative rounded-sm px-8 md:px-16 py-10 mb-8"
+            className="gs-paper-surface gs-sheet-swap w-full max-w-[820px] min-h-[580px] h-fit flex flex-col relative rounded-sm px-[max(1.25rem,7%)] py-10 mb-8"
             style={{
               backgroundColor: paper.bg,
               color: paper.text,

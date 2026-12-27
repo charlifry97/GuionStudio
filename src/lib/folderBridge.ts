@@ -1,3 +1,6 @@
+import { isAndroidApp } from './androidBridge';
+import { androidFolderRequest } from './androidFolders';
+
 export type FolderEntry = { path: string; dir: boolean };
 
 export type FolderReply = {
@@ -15,9 +18,14 @@ export type FolderReply = {
 
 type Bridge = { postMessage: (msg: string) => Promise<string> };
 
+// En Android la Carpeta madre la gestiona androidFolders.ts con el mismo formato
+const androidBridge: Bridge = {
+  postMessage: async (msg: string) => JSON.stringify(await androidFolderRequest(JSON.parse(msg))),
+};
+
 export const foldersBridge = (): Bridge | undefined =>
   (window as unknown as { webkit?: { messageHandlers?: { folders?: Bridge } } }).webkit?.messageHandlers
-    ?.folders;
+    ?.folders ?? (isAndroidApp() ? androidBridge : undefined);
 
 export async function folderRequest(
   project: string,

@@ -101,7 +101,74 @@ export function StructurePanel({
     active: boolean;
     shifts: number[]; // desplazamiento de cada tarjeta mientras se arrastra
     steps: number;
+    /** Arrastre con el dedo: la lista no se desplaza y se mueve sola cerca de sus bordes */
+    touch?: boolean;
+    /** scrollTop de la lista al empezar, para sumar lo que se desplace mientras se arrastra */
+    scroll0?: number;
   } | null>(null);
+
+  // ── Con el dedo: mantener pulsado coge la tarjeta ──
+  // Si el dedo se mueve antes, es desplazar la lista (no se arrastra nada). Al cogerla
+  // vibra un instante y se levanta; con ratón todo sigue como siempre.
+  const LONG_PRESS_MS = 350;
+  const pressRef = useRef<{ timer: number; idx: number; x: number; y: number; lastY: number } | null>(null);
+  const lastYRef = useRef(0);
+  /** Desde que se coge la tarjeta hasta soltarla, la lista no se desplaza con el dedo */
+  const holdRef = useRef(false);
+
+  const cancelPress = () => {
+    if (pressRef.current) window.clearTimeout(pressRef.current.timer);
+    pressRef.current = null;
+  };
+
+  const startPress = (idx: number, x: number, y: number) => {
+    cancelPress();
+    const timer = window.setTimeout(() => {
+      const pending = pressRef.current;
+      pressRef.current = null;
+      if (!pending) return;
+      navigator.vibrate?.(12);
+      holdRef.current = true;
+      document.documentElement.classList.add('gs-card-dragging');
+      lastYRef.current = pending.lastY;
+      setDrag({
+        idx: pending.idx,
+        startY: pending.lastY,
+        dy: 0,
+        active: true,
+        shifts: outline.map(() => 0),
+        steps: 0,
+        touch: true,
+        scroll0: listRef.current?.scrollTop ?? 0,
+      });
+    }, LONG_PRESS_MS);
+    pressRef.current = { timer, idx, x, y, lastY: y };
+  };
+
+  // Mientras se espera la pulsación larga: moverse o soltar la anula
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const pending = pressRef.current;
+      if (!pending || e.pointerType !== 'touch') return;
+      pending.lastY = e.clientY;
+      if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 8) cancelPress();
+    };
+    const onEnd = () => cancelPress();
+    const holdScroll = (e: TouchEvent) => {
+      if (holdRef.current) e.preventDefault();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    window.addEventListener('touchmove', holdScroll, { passive: false });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      window.removeEventListener('touchmove', holdScroll);
+      cancelPress();
+    };
+  }, []);
 
   useEffect(() => {
     if (!drag) return;
@@ -115,14 +182,17 @@ export function StructurePanel({
       return { top: tops[i], bottom: tops[end] + cards[end].offsetHeight + gap };
     };
     const siblings = outline
-      .map((item, i) => i)
+      .map((_, i) => i)
       .filter((i) => outline[i].type === outline[drag.idx].type && parents[i] === parents[drag.idx]);
     const p = siblings.indexOf(drag.idx);
     const own = blockSpan(drag.idx);
     const size = own.bottom - own.top;
+    const list = listRef.current;
 
-    const onMove = (e: PointerEvent) => {
-      const dy = e.clientY - drag.startY;
+    const moveTo = (clientY: number) => {
+      // Lo que se haya desplazado la lista durante un arrastre con el dedo también cuenta
+      const scrolled = drag.touch && list ? list.scrollTop - (drag.scroll0 ?? 0) : 0;
+      const dy = clientY - drag.startY + scrolled;
       if (!drag.active && Math.abs(dy) < 5) return;
       const center = (own.top + own.bottom) / 2 + dy;
       const others = siblings.filter((i) => i !== drag.idx);
@@ -141,6 +211,10 @@ export function StructurePanel({
       if (q < p) siblings.slice(q, p).forEach((s) => moveBlock(s, size));
       setDrag({ ...drag, dy, active: true, shifts, steps: q - p });
     };
+    const onMove = (e: PointerEvent) => {
+      lastYRef.current = e.clientY;
+      moveTo(e.clientY);
+    };
     const onUp = () => {
       const current = drag;
       if (!current.active) {
@@ -155,16 +229,56 @@ export function StructurePanel({
       if (current.steps) onReorderOutlineItem(current.idx, current.steps);
       setSettle((n) => n + 1);
     };
+    // El sistema canceló el gesto (p. ej. para desplazar): nada se reordena
+    const onCancel = () => {
+      if (drag.active) {
+        draggedRef.current = true;
+        window.setTimeout(() => (draggedRef.current = false), 0);
+        positions.current = visualTops();
+        setSettle((n) => n + 1);
+      }
+      setDrag(null);
+    };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointercancel', onCancel);
+
+    // Con el dedo: la lista no se desplaza bajo la tarjeta, y cerca de sus bordes
+    // se desplaza sola para llevar la tarjeta más arriba o más abajo
+    let frame = 0;
+    if (drag.touch) {
+      const EDGE = 56;
+      const tick = () => {
+        if (list) {
+          const r = list.getBoundingClientRect();
+          const y = lastYRef.current;
+          const speed =
+            y < r.top + EDGE ? -Math.ceil((r.top + EDGE - y) / 6) : y > r.bottom - EDGE ? Math.ceil((y - (r.bottom - EDGE)) / 6) : 0;
+          if (speed) {
+            const before = list.scrollTop;
+            list.scrollTop = before + speed;
+            if (list.scrollTop !== before) moveTo(y);
+          }
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      cancelAnimationFrame(frame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drag, outline]);
+
+  // Fuera de un arrastre con el dedo, la clase desaparece (la usan los gestos de los paneles)
+  useEffect(() => {
+    if (drag?.touch) return;
+    holdRef.current = false;
+    document.documentElement.classList.remove('gs-card-dragging');
+  }, [drag?.touch]);
   const scenes = outline.filter((item) => item.type === 'SCENE');
 
   const counts: Record<SidebarTab, number> = {
@@ -278,14 +392,30 @@ export function StructurePanel({
                             transform: `translateY(${drag.shifts[idx] ?? 0}px)`,
                             transition: idx >= drag.idx && idx < blockEnd(drag.idx) ? 'none' : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)',
                             ...(idx >= drag.idx && idx < blockEnd(drag.idx)
-                              ? { position: 'relative', zIndex: 10, boxShadow: '0 10px 26px rgba(0,0,0,0.16)', cursor: 'grabbing' }
+                              ? {
+                                  position: 'relative',
+                                  zIndex: 10,
+                                  boxShadow: '0 10px 26px rgba(0,0,0,0.16)',
+                                  cursor: 'grabbing',
+                                  // Con el dedo la tarjeta se levanta un poco, para que se note que está cogida
+                                  ...(drag.touch ? { scale: '1.03' } : {}),
+                                }
                               : {}),
                           }
                         : {}),
                     }}
                     onPointerDown={(e) => {
                       if (e.button !== 0) return;
+                      // Con el dedo hay que mantener pulsado; así deslizar sigue desplazando la lista
+                      if (e.pointerType === 'touch') {
+                        startPress(idx, e.clientX, e.clientY);
+                        return;
+                      }
                       setDrag({ idx, startY: e.clientY, dy: 0, active: false, shifts: [], steps: 0 });
+                    }}
+                    onContextMenu={(e) => {
+                      // La pulsación larga del móvil no debe abrir el menú del sistema
+                      if (pressRef.current || drag?.touch) e.preventDefault();
                     }}
                     onMouseEnter={(e) => {
                       // Altura real del título, para desplegarlo hasta ahí con suavidad

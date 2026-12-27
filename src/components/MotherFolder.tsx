@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, File, FilePen, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, PanelRightOpen, RefreshCw, Trash2 } from 'lucide-react';
+import { ChevronRight, File, FilePen, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, RefreshCw, Trash2, Wifi } from 'lucide-react';
+import { LanSyncDialog } from './LanSyncDialog';
+import { isAndroidApp } from '../lib/androidBridge';
+import { androidStorage, requestAndroidStorage } from '../lib/androidFolders';
 import { FileInfoDialog } from './FileInfoDialog';
 import { PanelResizer } from './PanelResizer';
 
@@ -12,7 +15,7 @@ const savedWidth = (): number | null => {
   const n = Number(localStorage.getItem(WIDTH_KEY));
   return Number.isFinite(n) && n >= MIN_WIDTH ? n : null;
 };
-import { folderRequest, fromBase64, toBase64, type FolderEntry as Entry, type FolderReply as Reply } from '../lib/folderBridge';
+import { folderRequest, foldersBridge, fromBase64, toBase64, type FolderEntry as Entry, type FolderReply as Reply } from '../lib/folderBridge';
 import { READABLE_EXTS, marksToHighlights, readDocument } from '../lib/importers';
 import { buildWorkspaceFile, sectionForPath } from '../lib/exporters';
 import type { ExportFormat, ProjectMetadata } from '../types/guion';
@@ -36,8 +39,9 @@ export function MotherFolder({
   onReordered,
   onDeleted,
   onApplyMetadata,
-}: { project: string } & MotherFolderActions) {
-  const [open, setOpen] = useState(true);
+  initiallyOpen = true,
+}: { project: string; /** En Guion empieza recogida para dejar sitio a la hoja */ initiallyOpen?: boolean } & MotherFolderActions) {
+  const [open, setOpen] = useState(initiallyOpen);
   const [selected, setSelected] = useState('');
   const [editing, setEditing] = useState('');
   const [deleting, setDeleting] = useState<{ path: string; dir: boolean } | null>(null);
@@ -47,10 +51,32 @@ export function MotherFolder({
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set(['']));
   const [menu, setMenu] = useState<{ path: string; dir: boolean; x: number; y: number } | null>(null);
+  // Cuándo se abrió el menú por pulsación larga (para no cerrarlo con el clic del mismo toque)
+  const menuAtRef = useRef(0);
   const [renaming, setRenaming] = useState<{ path: string; value: string } | null>(null);
   const [manualWidth, setManualWidth] = useState<number | null>(savedWidth);
   const [autoWidth, setAutoWidth] = useState(MIN_WIDTH);
   const [, setViewport] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const syncButton = useRef<HTMLButtonElement>(null);
+  const android = isAndroidApp();
+  // Android: ¿la Carpeta madre está ya en Documentos/GuionStudio (con permiso)?
+  const [storageOk, setStorageOk] = useState(true);
+  useEffect(() => {
+    if (!android) return;
+    const check = () =>
+      void androidStorage().then((s) => {
+        setStorageOk((prev) => {
+          // Al conceder el permiso se pasa a Documentos: se vuelve a leer la carpeta
+          if (!prev && s.granted) window.dispatchEvent(new Event('gs-refresh'));
+          return s.granted;
+        });
+      });
+    check();
+    const onVisible = () => document.visibilityState === 'visible' && check();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [android]);
 
   const call = useCallback(
     async (
@@ -94,12 +120,16 @@ export function MotherFolder({
   useEffect(() => {
     if (!menu) return;
     const close = () => setMenu(null);
+    // El clic que llega al levantar el dedo tras una pulsación larga no debe cerrarlo
+    const onClick = () => {
+      if (Date.now() - menuAtRef.current > 600) close();
+    };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('click', close);
+    window.addEventListener('click', onClick);
     window.addEventListener('resize', close);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('click', close);
+      window.removeEventListener('click', onClick);
       window.removeEventListener('resize', close);
       window.removeEventListener('keydown', onKey);
     };
@@ -139,7 +169,21 @@ export function MotherFolder({
   const parentOf = (path: string) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
   const listRef = useRef<HTMLUListElement>(null);
   const draggedRef = useRef(false);
-  const [drag, setDrag] = useState<{ path: string; folder: string; startY: number; dy: number; active: boolean; insert: number } | null>(null);
+  const [drag, setDrag] = useState<{
+    path: string;
+    folder: string;
+    startY: number;
+    dy: number;
+    active: boolean;
+    insert: number;
+    /** Arrastre con el dedo (tras mantener pulsado) */
+    touch?: boolean;
+    /** scrollTop de la lista al cogerlo: lo que se desplace mientras se arrastra también cuenta */
+    scroll0?: number;
+    /** Dónde se cogió, para abrir ahí el menú si se suelta sin moverlo */
+    x?: number;
+    moved?: boolean;
+  } | null>(null);
   const [ordering, setOrdering] = useState(false);
 
   const siblingsOf = (folder: string) =>
@@ -182,22 +226,119 @@ export function MotherFolder({
     }
   };
 
+  // ── Con el dedo: mantener pulsado ──
+  // Un archivo vibra y se levanta: si el dedo se mueve, se arrastra para cambiar su versión;
+  // si se suelta sin moverlo, se abre su menú. Una carpeta abre su menú. Moverse antes es
+  // desplazar la lista. Con ratón todo sigue igual.
+  const LONG_PRESS_MS = 350;
+  const pressRef = useRef<{ timer: number; path: string; dir: boolean; x: number; y: number; lastX: number; lastY: number } | null>(null);
+  const lastYRef = useRef(0);
+  const holdRef = useRef(false); // mientras está cogido, la lista no se desplaza con el dedo
+  const touchAtRef = useRef(0); // último toque: el «contextmenu» del sistema se ignora
+
+  const cancelPress = () => {
+    if (pressRef.current) window.clearTimeout(pressRef.current.timer);
+    pressRef.current = null;
+  };
+
+  const openMenuAt = (path: string, dir: boolean, x: number, y: number) => {
+    menuAtRef.current = Date.now();
+    if (!dir) setSelected(path);
+    setMenu({ path, dir, x: Math.min(x, window.innerWidth - 200), y: Math.min(y, window.innerHeight - 180) });
+  };
+
+  const startPress = (path: string, dir: boolean, x: number, y: number) => {
+    cancelPress();
+    const timer = window.setTimeout(() => {
+      const pending = pressRef.current;
+      pressRef.current = null;
+      if (!pending) return;
+      // Con un diálogo abierto (borrar, editar información…) no se coge nada
+      if (editing || deleting || renaming || document.querySelector('.gs-modal-backdrop, [role="alertdialog"]')) return;
+      navigator.vibrate?.(12);
+      // Al soltar llega un clic: no debe abrir el archivo ni plegar la carpeta
+      draggedRef.current = true;
+      if (pending.dir || ordering) {
+        openMenuAt(pending.path, pending.dir, pending.lastX, pending.lastY);
+        return;
+      }
+      holdRef.current = true;
+      document.documentElement.classList.add('gs-card-dragging');
+      setSelected(pending.path);
+      lastYRef.current = pending.lastY;
+      const folder = parentOf(pending.path);
+      setDrag({
+        path: pending.path,
+        folder,
+        startY: pending.lastY,
+        dy: 0,
+        active: true,
+        insert: Math.max(0, siblingsOf(folder).indexOf(pending.path)),
+        touch: true,
+        scroll0: listRef.current?.scrollTop ?? 0,
+        x: pending.lastX,
+        moved: false,
+      });
+    }, LONG_PRESS_MS);
+    pressRef.current = { timer, path, dir, x, y, lastX: x, lastY: y };
+  };
+
+  // Mientras se espera la pulsación larga: moverse o soltar la anula
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const pending = pressRef.current;
+      if (!pending || e.pointerType !== 'touch') return;
+      pending.lastX = e.clientX;
+      pending.lastY = e.clientY;
+      if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 8) cancelPress();
+    };
+    const onEnd = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') touchAtRef.current = Date.now();
+      cancelPress();
+      // El clic que sigue a una pulsación larga ya llegó (o no llegará): se vuelve a permitir
+      window.setTimeout(() => {
+        if (!holdRef.current) draggedRef.current = false;
+      }, 400);
+    };
+    const holdScroll = (e: TouchEvent) => {
+      if (holdRef.current) e.preventDefault();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    window.addEventListener('touchmove', holdScroll, { passive: false });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      window.removeEventListener('touchmove', holdScroll);
+      cancelPress();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!drag) return;
+    const list = listRef.current;
     const rows = () =>
       Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-sibling]') ?? []).filter(
         (el) => el.dataset.sibling === drag.folder
       );
-    const onMove = (e: PointerEvent) => {
-      const dy = e.clientY - drag.startY;
+    const moveTo = (clientY: number) => {
+      const scrolled = drag.touch && list ? list.scrollTop - (drag.scroll0 ?? 0) : 0;
+      const dy = clientY - drag.startY + scrolled;
       if (!drag.active && Math.abs(dy) < 5) return;
       // Hueco donde caería: antes de la primera fila cuya mitad queda por debajo del cursor
       const insert = rows().filter((el) => {
         if (el.dataset.path === drag.path) return false;
         const r = el.getBoundingClientRect();
-        return r.top + r.height / 2 < e.clientY;
+        return r.top + r.height / 2 < clientY;
       }).length;
-      setDrag({ ...drag, dy, active: true, insert });
+      setDrag({ ...drag, dy, active: true, insert, moved: drag.moved || Math.abs(dy) >= 6 });
+    };
+    const onMove = (e: PointerEvent) => {
+      lastYRef.current = e.clientY;
+      moveTo(e.clientY);
     };
     const onUp = () => {
       const current = drag;
@@ -205,6 +346,11 @@ export function MotherFolder({
       if (!current.active) return;
       draggedRef.current = true;
       window.setTimeout(() => (draggedRef.current = false), 0);
+      // Con el dedo, soltar sin haberlo movido abre su menú (como mantener pulsado en el móvil)
+      if (current.touch && !current.moved) {
+        openMenuAt(current.path, false, current.x ?? 0, current.startY);
+        return;
+      }
       const before = siblingsOf(current.folder);
       const rest = before.filter((p) => p !== current.path);
       const after = [...rest.slice(0, current.insert), current.path, ...rest.slice(current.insert)];
@@ -212,14 +358,45 @@ export function MotherFolder({
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    // Un toque cancelado (p. ej. el sistema pasa a desplazar la lista) no reordena nada
+    const onCancel = () => setDrag(null);
+    window.addEventListener('pointercancel', onCancel);
+
+    // Con el dedo, cerca del borde superior o inferior la lista se desplaza sola
+    let frame = 0;
+    if (drag.touch) {
+      const EDGE = 48;
+      const tick = () => {
+        if (list) {
+          const r = list.getBoundingClientRect();
+          const y = lastYRef.current;
+          const speed =
+            y < r.top + EDGE ? -Math.ceil((r.top + EDGE - y) / 6) : y > r.bottom - EDGE ? Math.ceil((y - (r.bottom - EDGE)) / 6) : 0;
+          if (speed) {
+            const before = list.scrollTop;
+            list.scrollTop = before + speed;
+            if (list.scrollTop !== before) moveTo(y);
+          }
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      cancelAnimationFrame(frame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drag]);
+
+  // Al terminar un arrastre con el dedo, la lista vuelve a desplazarse y los paneles a moverse
+  useEffect(() => {
+    if (drag?.touch) return;
+    holdRef.current = false;
+    document.documentElement.classList.remove('gs-card-dragging');
+  }, [drag?.touch]);
 
   // Línea que marca dónde caerá el archivo
   const dropLine = (path: string): 'before' | 'after' | null => {
@@ -266,10 +443,18 @@ export function MotherFolder({
     'gs-press h-8 px-3 rounded-lg border border-[var(--gs-border)] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer';
 
   if (!open) {
+    // Recogida: no ocupa columna; solo sobresale una pestaña del borde derecho
     return (
-      <aside className="gs-glass-sidebar border-l shrink-0 p-2">
-        <button type="button" className={button} onClick={() => setOpen(true)} title="Mostrar Carpeta madre" aria-label="Mostrar Carpeta madre">
-          <PanelRightOpen className="w-3.5 h-3.5" />
+      <aside className="gs-glass-sidebar gs-folder-collapsed border-l relative w-0 shrink-0 overflow-visible">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          title="Mostrar Carpeta madre"
+          aria-label="Mostrar Carpeta madre"
+          className="gs-folder-tab absolute right-0 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2 py-3.5 px-1.5 rounded-l-xl border border-r-0 border-[var(--gs-border)] bg-[var(--gs-chrome-bg)] text-[var(--gs-text)] shadow-md cursor-pointer"
+        >
+          <Folder className="w-4 h-4 shrink-0" style={{ color: 'var(--gs-folder)' }} />
+          <span className="gs-folder-tab-label text-[11px] font-semibold tracking-wide">Carpeta madre</span>
         </button>
       </aside>
     );
@@ -303,7 +488,7 @@ export function MotherFolder({
         </button>
       </div>
 
-      <ul ref={listRef} className="flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-0.5" onScroll={() => setMenu(null)}>
+      <ul ref={listRef} className="flex-1 min-h-[72px] overflow-y-auto p-2 flex flex-col gap-0.5" onScroll={() => setMenu(null)}>
         {visible.map(({ path, dir }) => {
           const depth = path ? path.split('/').length : 0;
           const label = path ? fileName(path) : 'Carpeta madre';
@@ -343,7 +528,14 @@ export function MotherFolder({
                   type="button"
                   title={dir ? path || data?.root : `${path}\nArrastra para cambiar su número de versión`}
                   onPointerDown={(e) => {
-                    if (dir || e.button !== 0 || ordering) return;
+                    if (e.button !== 0) return;
+                    // Con el dedo hay que mantener pulsado: deslizar sigue desplazando la lista
+                    if (e.pointerType === 'touch') {
+                      touchAtRef.current = Date.now();
+                      if (path) startPress(path, dir, e.clientX, e.clientY);
+                      return;
+                    }
+                    if (dir || ordering) return;
                     setDrag({ path, folder: parentOf(path), startY: e.clientY, dy: 0, active: false, insert: 0 });
                   }}
                   onClick={() => {
@@ -368,6 +560,8 @@ export function MotherFolder({
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();
+                    // En el móvil el menú lo abre la pulsación larga (sin duplicarlo con el del sistema)
+                    if (pressRef.current || drag?.touch || Date.now() - touchAtRef.current < 800) return;
                     if (!path) return;
                     if (!dir) setSelected(path);
                     setMenu({
@@ -387,7 +581,7 @@ export function MotherFolder({
                   {dir ? (
                     <>
                       <ChevronRight className={`w-3 h-3 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
-                      <Folder className="w-4 h-4 shrink-0" style={{ color: 'rgb(1,92,171)' }} />
+                      <Folder className="w-4 h-4 shrink-0" style={{ color: 'var(--gs-folder)' }} />
                     </>
                   ) : (
                     <File className="w-4 h-4 shrink-0 ml-[18px] opacity-70" />
@@ -419,7 +613,11 @@ export function MotherFolder({
                   ['Asignar versión', () => void call('version', { path: menu.path })],
                   ['Mover a la papelera…', () => setDeleting({ path: menu.path, dir: false })],
                 ]
-            ).map(([label, action]) => (
+            )
+              // En Android no hay otras aplicaciones a las que abrir ni papelera
+              .filter(([label]) => !android || !String(label).startsWith('Abrir'))
+              .map(([label, action]) => [android && String(label).startsWith('Mover a la papelera') ? 'Borrar…' : label, action])
+              .map(([label, action]) => (
               <button
                 key={label as string}
                 type="button"
@@ -441,17 +639,20 @@ export function MotherFolder({
             onKeyDown={(e) => e.key === 'Escape' && setDeleting(null)}
           >
             <div role="alertdialog" aria-label="Mover a la papelera" className="gs-glass-popover rounded-xl w-full max-w-[380px] p-5 flex flex-col gap-3">
-              <h2 className="text-base font-bold">¿Mover a la papelera?</h2>
+              <h2 className="text-base font-bold">{android ? '¿Borrar?' : '¿Mover a la papelera?'}</h2>
               <p className="text-sm break-all">
                 {deleting.dir ? 'La carpeta' : 'El archivo'} «{fileName(deleting.path)}»
-                {deleting.dir ? ' y todo lo que contiene' : ''} se moverá a la papelera del sistema. Podrás recuperarlo desde allí.
+                {deleting.dir ? ' y todo lo que contiene' : ''}
+                {android
+                  ? ' se borrará del móvil definitivamente.'
+                  : ' se moverá a la papelera del sistema. Podrás recuperarlo desde allí.'}
               </p>
               <div className="flex justify-end gap-2 pt-1">
                 <button type="button" autoFocus className="h-8 px-4 rounded-lg border border-[var(--gs-border)] text-xs font-medium cursor-pointer" onClick={() => setDeleting(null)}>
                   Cancelar
                 </button>
                 <button type="button" className="h-8 px-4 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer hover:bg-red-700" onClick={() => void confirmDelete()}>
-                  Mover a la papelera
+                  {android ? 'Borrar' : 'Mover a la papelera'}
                 </button>
               </div>
             </div>
@@ -476,7 +677,7 @@ export function MotherFolder({
         />
       )}
 
-      <div className="p-3 border-t border-[var(--gs-border)] flex flex-col gap-2">
+      <div className="p-3 border-t border-[var(--gs-border)] flex flex-col gap-2 shrink min-h-0 max-h-[70%] overflow-y-auto">
         <div className="flex gap-2">
           <button
             type="button"
@@ -498,6 +699,17 @@ export function MotherFolder({
           </button>
         </div>
         {ordering && <p className="text-xs text-[var(--gs-muted)]">Numerando versiones…</p>}
+        {android && !storageOk && (
+          <div className="rounded-lg border border-[var(--gs-border)] p-2.5 flex flex-col gap-2 text-xs">
+            <p>
+              Tus carpetas están dentro de la app. Para tenerlas en <b>Documentos/GuionStudio</b>, como en el PC, y
+              verlas desde el gestor de archivos, permite el acceso a los archivos.
+            </p>
+            <button type="button" className={`${button} justify-center`} onClick={() => void requestAndroidStorage()}>
+              <FolderOpen className="w-3.5 h-3.5" /> Usar Documentos/GuionStudio
+            </button>
+          </div>
+        )}
         {error && <p className="text-xs text-red-600 break-words">{error}</p>}
         {!error && data?.notice && <p className="text-xs text-[var(--gs-muted)] break-words">{data.notice}</p>}
         <p className="text-[11px] text-[var(--gs-muted)]">Arrastra los archivos dentro de su carpeta: el primero es la versión 1.</p>
@@ -512,13 +724,34 @@ export function MotherFolder({
         <button type="button" className={`${button} justify-center`} onClick={() => void create()}>
           <FolderPlus className="w-3.5 h-3.5" /> Crear carpeta
         </button>
-        <button type="button" className={`${button} justify-center`} onClick={() => void call('open', { path: parent })}>
-          <FolderOpen className="w-3.5 h-3.5" /> Abrir en Archivos
-        </button>
-        <button type="button" className={`${button} justify-center`} onClick={() => void call('move')}>
-          <FolderInput className="w-3.5 h-3.5" /> Cambiar ubicación
-        </button>
+        {!android && (
+          <>
+            <button type="button" className={`${button} justify-center`} onClick={() => void call('open', { path: parent })}>
+              <FolderOpen className="w-3.5 h-3.5" /> Abrir en Archivos
+            </button>
+            <button type="button" className={`${button} justify-center`} onClick={() => void call('move')}>
+              <FolderInput className="w-3.5 h-3.5" /> Cambiar ubicación
+            </button>
+          </>
+        )}
+        {/* Siempre a la vista; sin el puente nativo (navegador) se ve desactivado */}
+        <span
+          className="flex"
+          title={foldersBridge() ? 'Pasar Carpetas madre y proyectos entre el móvil y el PC por wifi' : 'Disponible en la aplicación instalada'}
+        >
+          <button
+            ref={syncButton}
+            type="button"
+            className={`${button} flex-1 justify-center disabled:opacity-40 disabled:pointer-events-none ${syncing ? 'bg-black/8 dark:bg-white/10' : ''}`}
+            disabled={!foldersBridge()}
+            aria-expanded={syncing}
+            onClick={() => setSyncing((v) => !v)}
+          >
+            <Wifi className="w-3.5 h-3.5" /> Sincronización LAN
+          </button>
+        </span>
       </div>
+      {syncing && <LanSyncDialog project={project} anchor={syncButton.current} onClose={() => setSyncing(false)} />}
     </aside>
   );
 }

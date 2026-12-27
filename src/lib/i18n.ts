@@ -120,6 +120,7 @@ export interface Translations {
     findReplace: string;
     spellcheck: string;
     shortcuts: string;
+    lanSync: string;
     about: string;
   };
   search: {
@@ -498,6 +499,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       findReplace: 'Buscar y reemplazar…',
       spellcheck: 'Diccionario e idiomas…',
       shortcuts: 'Atajos de teclado…',
+      lanSync: 'Sincronización LAN…',
       about: 'Acerca de GuionStudio',
     },
     search: {
@@ -1004,6 +1006,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       findReplace: 'Find and replace…',
       spellcheck: 'Dictionaries & languages…',
       shortcuts: 'Keyboard shortcuts…',
+      lanSync: 'LAN sync…',
       about: 'About GuionStudio',
     },
     search: {
@@ -1507,6 +1510,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       findReplace: 'Rechercher et remplacer…',
       spellcheck: 'Dictionnaires et langues…',
       shortcuts: 'Raccourcis clavier…',
+      lanSync: 'Synchronisation LAN…',
       about: 'À propos de GuionStudio',
     },
     search: {
@@ -2012,6 +2016,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       findReplace: 'Buscar e substituir…',
       spellcheck: 'Dicionários e idiomas…',
       shortcuts: 'Atalhos de teclado…',
+      lanSync: 'Sincronização LAN…',
       about: 'Sobre o GuionStudio',
     },
     search: {

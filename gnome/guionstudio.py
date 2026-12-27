@@ -409,6 +409,78 @@ MEDIA_EXTS = {
     ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".avif",
     ".mp4", ".m4v", ".webm", ".mov", ".mkv", ".ogv", ".avi",
 }
+VIDEO_EXTS = {".mp4", ".m4v", ".webm", ".mov", ".mkv", ".ogv", ".avi"}
+
+# Miniaturas de Medias: la cuadrícula pide ?thumb=256 y recibe un JPEG pequeño en vez
+# de la foto original (que, decodificada, puede ocupar decenas de MB). Se guardan en
+# ~/.cache/guionstudio/thumbs con clave ruta + fecha de modificación + tamaño.
+THUMB_LIMIT = threading.BoundedSemaphore(2)  # como mucho dos a la vez (ffmpeg pesa)
+THUMB_MAX_FILES = 800
+
+
+def _thumb_dir() -> Path:
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "guionstudio" / "thumbs"
+
+
+def _prune_thumbs(folder: Path) -> None:
+    files = sorted(folder.glob("*.jpg"), key=lambda f: f.stat().st_mtime)
+    for old in files[: max(0, len(files) - THUMB_MAX_FILES)]:
+        old.unlink(missing_ok=True)
+
+
+def make_thumbnail(target: Path, size: int) -> Path | None:
+    """JPEG reducido (lado mayor = size) de una foto o un vídeo; None si no se puede."""
+    import hashlib
+
+    size = max(64, min(512, size))
+    stat = target.stat()
+    key = hashlib.sha1(f"{target}|{stat.st_mtime_ns}|{stat.st_size}|{size}".encode()).hexdigest()
+    folder = _thumb_dir()
+    out = folder / f"{key}.jpg"
+    if out.exists():
+        return out
+    folder.mkdir(parents=True, exist_ok=True)
+    temporary = folder / f".{key}.{threading.get_ident()}.jpg"
+    with THUMB_LIMIT:
+        if out.exists():
+            return out
+        try:
+            if target.suffix.lower() in VIDEO_EXTS:
+                if shutil.which("ffmpegthumbnailer"):
+                    command = ["ffmpegthumbnailer", "-i", str(target), "-o", str(temporary),
+                               "-s", str(size), "-q", "8", "-t", "10%"]
+                elif shutil.which("ffmpeg"):
+                    command = ["ffmpeg", "-v", "error", "-ss", "0.5", "-i", str(target), "-frames:v", "1",
+                               "-vf", f"scale={size}:{size}:force_original_aspect_ratio=decrease",
+                               "-q:v", "5", "-y", str(temporary)]
+                else:
+                    return None  # sin herramientas: la cuadrícula muestra el icono de vídeo
+                subprocess.run(command, capture_output=True, timeout=20, check=True)
+            else:
+                import gi
+
+                gi.require_version("GdkPixbuf", "2.0")
+                from gi.repository import GdkPixbuf
+
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(target), size, size, True)
+                pixbuf = pixbuf.apply_embedded_orientation() or pixbuf
+                if pixbuf.get_has_alpha():  # JPEG no tiene transparencia: fondo blanco
+                    flat = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, pixbuf.get_width(), pixbuf.get_height())
+                    flat.fill(0xFFFFFFFF)
+                    pixbuf.composite(flat, 0, 0, pixbuf.get_width(), pixbuf.get_height(), 0, 0, 1, 1,
+                                     GdkPixbuf.InterpType.BILINEAR, 255)
+                    pixbuf = flat
+                pixbuf.savev(str(temporary), "jpeg", ["quality"], ["82"])
+            if not temporary.exists() or temporary.stat().st_size == 0:
+                return None
+            temporary.replace(out)
+            _prune_thumbs(folder)
+            return out
+        except Exception:
+            return None
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 class QuietSPAHandler(http.server.SimpleHTTPRequestHandler):
@@ -455,7 +527,9 @@ class QuietSPAHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         if parsed.path == f"/gs-media/{MEDIA_TOKEN}":
-            self._send_media(urllib.parse.parse_qs(parsed.query).get("p", [""])[0])
+            query = urllib.parse.parse_qs(parsed.query)
+            thumb = query.get("thumb", [""])[0]
+            self._send_media(query.get("p", [""])[0], int(thumb) if thumb.isdigit() else 0)
             return
 
         if parsed.path == "/api/local/file":
@@ -489,8 +563,9 @@ class QuietSPAHandler(http.server.SimpleHTTPRequestHandler):
 
         super().do_GET()
 
-    def _send_media(self, raw: str) -> None:
-        """Sirve una foto o un vídeo por partes (Range), para poder avanzar en los vídeos."""
+    def _send_media(self, raw: str, thumb: int = 0) -> None:
+        """Sirve una foto o un vídeo por partes (Range), para poder avanzar en los vídeos.
+        Con thumb (px) sirve en su lugar una miniatura JPEG para la cuadrícula."""
         try:
             target = Path(raw).resolve()
         except (OSError, ValueError):
@@ -498,6 +573,20 @@ class QuietSPAHandler(http.server.SimpleHTTPRequestHandler):
         allowed = target is not None and any(root in target.parents for root in MEDIA_ROOTS)
         if not allowed or not target.is_file() or target.suffix.lower() not in MEDIA_EXTS:
             self.send_error(404)
+            return
+        if thumb:
+            small = make_thumbnail(target, thumb)
+            if small is None:
+                self.send_error(404)
+                return
+            body = small.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "private, max-age=86400")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
             return
         size = target.stat().st_size
         start, end, status = 0, size - 1, 200
@@ -987,6 +1076,463 @@ def folders_request(
     }, to_open
 
 
+# ── Sincronización LAN con GuionStudio para Android ──
+# El PC sirve y el móvil (que crea el punto de acceso wifi) es el cliente.
+# El servidor solo está encendido mientras el diálogo «Sincronización LAN» está
+# abierto, escucha en un puerto fijo y exige el código de emparejamiento.
+LAN_PORT = 47831
+LAN_VERSION = 2
+# Bloques pequeños: cada uno avisa a la animación de los bytes que han pasado
+LAN_BLOCK = 64 * 1024
+MAX_BASE_BYTES = 64 * 1024 * 1024
+
+
+class AuthorMismatch(Exception):
+    """El móvil y el PC no tienen el mismo nombre de autor."""
+
+
+def _same_author(a: str, b: str) -> bool:
+    """Mismo autor sin tener en cuenta mayúsculas, tildes ni espacios repetidos."""
+    import unicodedata
+
+    def norm(text: str) -> str:
+        text = unicodedata.normalize("NFD", str(text or ""))
+        text = "".join(c for c in text if not unicodedata.combining(c))
+        return " ".join(text.split()).lower()
+
+    return bool(norm(a)) and norm(a) == norm(b)
+
+
+_ADDRESS_CACHE: tuple[float, list[str]] = (0.0, [])
+
+
+def _lan_addresses() -> list[str]:
+    """IPv4 de este equipo en la red local (sin la de bucle local). Se guarda 5 s:
+    durante una copia el diálogo pregunta el estado varias veces por segundo."""
+    global _ADDRESS_CACHE
+    import time
+
+    if time.monotonic() - _ADDRESS_CACHE[0] < 5:
+        return list(_ADDRESS_CACHE[1])
+    found: list[str] = []
+    try:
+        run = subprocess.run(["ip", "-j", "-4", "addr"], capture_output=True, timeout=5, check=True)
+        for link in json.loads(run.stdout or b"[]"):
+            if link.get("ifname") == "lo" or "UP" not in link.get("flags", []):
+                continue
+            for info in link.get("addr_info", []):
+                ip = info.get("local")
+                if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
+                    found.append(ip)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    _ADDRESS_CACHE = (time.monotonic(), found)
+    return found
+
+
+def _lan_manifest(root: Path) -> dict:
+    """Archivos y carpetas de la Carpeta madre con tamaño y huella SHA-1."""
+    import hashlib
+
+    files, dirs = [], []
+    for folder, subdirs, names in os.walk(root, followlinks=False):
+        here = Path(folder)
+        subdirs[:] = sorted(
+            d for d in subdirs if not d.startswith(".") and not (here / d).is_symlink()
+        )
+        for d in subdirs:
+            dirs.append((here / d).relative_to(root).as_posix())
+        for name in sorted(names):
+            path = here / name
+            if name.startswith(".") or path.is_symlink() or not path.is_file():
+                continue
+            digest = hashlib.sha1()
+            with path.open("rb") as handle:
+                for block in iter(lambda: handle.read(1 << 20), b""):
+                    digest.update(block)
+            stat = path.stat()
+            files.append({
+                "path": path.relative_to(root).as_posix(), "size": stat.st_size,
+                "sha1": digest.hexdigest(), "mtime": int(stat.st_mtime * 1000),
+            })
+    return {"files": files, "dirs": dirs}
+
+
+class LanSync:
+    """Servidor HTTP de sincronización para la red local."""
+
+    def __init__(self, pairs_file: Path, resolve_root, list_projects, on_change) -> None:
+        self.pairs_file = pairs_file
+        self.resolve_root = resolve_root  # nombre de proyecto → Path de su Carpeta madre
+        self.list_projects = list_projects
+        self.on_change = on_change  # se llama tras escribir o borrar algo
+        self.httpd: http.server.ThreadingHTTPServer | None = None
+        self.code = ""
+        self.failures = 0
+        self.events: list[dict] = []
+        # Transferencia en curso, con los bytes que ya han pasado: la animación del
+        # PC la sigue en tiempo real (no es una animación genérica)
+        self.transfer: dict | None = None
+        self.lock = threading.Lock()
+        # Identidad «dispositivo · autor» y base (almacenamiento local de la interfaz):
+        # las manda la interfaz al abrir el diálogo, porque Python no puede leerlas
+        self.identity = {"device": os.uname().nodename, "author": ""}
+        self.base_text = ""
+        self.incoming_base: str | None = None
+        self.device_id = self._load().get("id") or secrets.token_hex(8)
+
+    # Emparejamientos guardados: token → nombre del móvil
+    def _load(self) -> dict:
+        try:
+            return json.loads(self.pairs_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def _save(self, data: dict) -> None:
+        self.pairs_file.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.pairs_file.with_suffix(".tmp")
+        temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.chmod(temporary, 0o600)
+        temporary.replace(self.pairs_file)
+
+    def log(self, text: str, kind: str = "info", **extra) -> None:
+        """Evento para el diálogo; extra lleva datos para las animaciones (ruta, dirección…)."""
+        with self.lock:
+            self.events.append({"n": len(self.events) + 1, "text": text, "kind": kind, **extra})
+            del self.events[:-200]
+
+    def begin(self, total: int, total_bytes: int, to: str) -> None:
+        with self.lock:
+            self.transfer = {
+                "to": to, "count": 0, "total": total, "doneBytes": 0, "totalBytes": total_bytes,
+                "path": "", "bytes": 0, "size": 0, "active": False,
+            }
+
+    def file_progress(self, path: str, to: str, done: int, size: int) -> None:
+        """Bytes de un archivo que ya han pasado por la red (se llama en cada bloque)."""
+        with self.lock:
+            t = self.transfer
+            if t is None:  # copia sin «inicio» (móvil antiguo): se sigue igual
+                t = self.transfer = {
+                    "to": to, "count": 0, "total": 0, "doneBytes": 0, "totalBytes": 0,
+                    "path": "", "bytes": 0, "size": 0, "active": False,
+                }
+            t.update(path=path, to=to, bytes=done, size=size, active=done < size)
+
+    def file_done(self, path: str, size: int) -> None:
+        with self.lock:
+            if self.transfer is not None:
+                self.transfer["count"] += 1
+                self.transfer["doneBytes"] += size
+                self.transfer.update(path=path, bytes=size, size=size, active=False)
+
+    def paired(self) -> list[str]:
+        return sorted({p.get("device", "Móvil") for p in self._load().get("pairs", {}).values()})
+
+    def set_identity(self, raw: str) -> None:
+        try:
+            data = json.loads(raw or "{}")
+        except ValueError:
+            return
+        self.identity = {
+            "device": str(data.get("device") or os.uname().nodename).strip()[:60],
+            "author": str(data.get("author") or "").strip()[:80],
+        }
+
+    def check_author(self, author: str) -> None:
+        if not self.identity["author"]:
+            raise AuthorMismatch("Escribe tu nombre de autor en la Sincronización LAN del PC")
+        if not _same_author(author, self.identity["author"]):
+            raise AuthorMismatch(
+                f"El autor no coincide: en el PC es «{self.identity['author']}» y en el móvil «{author}»"
+            )
+
+    def take_base(self) -> dict:
+        """La interfaz recoge la base que mandó el móvil; con eso termina la sesión."""
+        text, self.incoming_base = self.incoming_base, None
+        self.stop()
+        return {"base": text or ""}
+
+    def start(self, identity: str = "", base: str = "") -> dict:
+        if identity:
+            self.set_identity(identity)
+        if base:
+            self.base_text = base
+        if self.httpd is None:
+            owner = self
+
+            class Handler(LanSyncHandler):
+                sync = owner
+
+            try:
+                self.httpd = http.server.ThreadingHTTPServer(("0.0.0.0", LAN_PORT), Handler)
+            except OSError as error:
+                raise ValueError(f"No se pudo abrir el puerto {LAN_PORT} ({error})") from error
+            self.httpd.daemon_threads = True
+            threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+            self.code = f"{secrets.randbelow(1_000_000):06d}"
+            self.failures = 0
+            self.incoming_base = None
+            self.announced = False
+            with self.lock:
+                self.events = []
+                self.transfer = None
+            self.log("Esperando al móvil…")
+        return self.status()
+
+    def stop(self) -> dict:
+        if self.httpd is not None:
+            # Se espera a soltar el puerto, para poder volver a abrirlo enseguida
+            # (nunca se llama desde un hilo del propio servidor)
+            httpd, self.httpd = self.httpd, None
+            httpd.shutdown()
+            httpd.server_close()
+        self.code = ""
+        return {"running": False}
+
+    def forget(self) -> dict:
+        data = self._load()
+        data["pairs"] = {}
+        self._save(data)
+        self.log("Se han olvidado todos los móviles emparejados")
+        return self.status()
+
+    def status(self, after: int = 0) -> dict:
+        with self.lock:
+            events = [e for e in self.events if e["n"] > after]
+            transfer = dict(self.transfer) if self.transfer else None
+        return {
+            "transfer": transfer,
+            "running": self.httpd is not None, "code": self.code, "port": LAN_PORT,
+            "addresses": _lan_addresses(), "events": events, "paired": self.paired(),
+            "name": os.uname().nodename, "identity": self.identity,
+            "incomingBase": self.incoming_base is not None,
+        }
+
+    def pair(self, code: str, device: str, author: str) -> str:
+        if not self.code or self.failures >= 5:
+            raise PermissionError("Demasiados intentos: cierra y vuelve a abrir la sincronización en el PC")
+        if not secrets.compare_digest(str(code).strip(), self.code):
+            self.failures += 1
+            self.log(f"Código incorrecto desde «{device}»", "error")
+            raise PermissionError("Código incorrecto")
+        self.check_author(author)
+        token = secrets.token_urlsafe(24)
+        data = self._load()
+        data["id"] = self.device_id
+        data.setdefault("pairs", {})[token] = {"device": device[:60] or "Móvil", "author": author[:80]}
+        self._save(data)
+        self.log(f"Emparejado con «{device} · {author}»", "ok", device=device, author=author)
+        self.announced = True
+        return token
+
+    def announce(self, token: str) -> None:
+        """La primera petición de un móvil ya emparejado: el PC lo «encuentra»."""
+        if getattr(self, "announced", False):
+            return
+        for known, info in self._load().get("pairs", {}).items():
+            if secrets.compare_digest(known, token):
+                self.announced = True
+                device, author = info.get("device", "Móvil"), info.get("author", "")
+                self.log(f"Conectado con «{device} · {author}»", "ok", device=device, author=author)
+                return
+
+    def device_for(self, token: str) -> str | None:
+        if not token:
+            return None
+        for known, info in self._load().get("pairs", {}).items():
+            if secrets.compare_digest(known, token):
+                return info.get("device", "Móvil")
+        return None
+
+
+class LanSyncHandler(http.server.BaseHTTPRequestHandler):
+    sync: LanSync
+    server_version = "GuionStudioLAN/1"
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002
+        return
+
+    def _json(self, code: int, payload: Any) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _query(self) -> tuple[str, dict]:
+        parsed = urllib.parse.urlparse(self.path)
+        return parsed.path, {k: v[0] for k, v in urllib.parse.parse_qs(parsed.query).items()}
+
+    def _body(self, limit: int) -> bytes:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > limit:
+            raise ValueError("Petición demasiado grande")
+        return self.rfile.read(length) if length else b""
+
+    def _target(self, query: dict) -> tuple[Path, Path, str]:
+        root = self.sync.resolve_root(query.get("proyecto", ""))
+        relative = query.get("ruta", "")
+        parts = [p for p in relative.split("/") if p]
+        if not parts or any(p in (".", "..") or p.startswith(".") for p in parts):
+            raise ValueError("Ruta no permitida")
+        target = (root / "/".join(parts)).resolve()
+        if root not in target.parents:
+            raise ValueError("Ruta no permitida")
+        return root, target, "/".join(parts)
+
+    def _handle(self, method: str) -> None:
+        path, query = self._query()
+        try:
+            if path == "/gs-sync/hola" and method == "GET":
+                self._json(200, {
+                    "app": "GuionStudio", "lan": LAN_VERSION, "id": self.sync.device_id,
+                    "name": self.sync.identity["device"], "device": self.sync.identity["device"],
+                    "author": self.sync.identity["author"],
+                })
+                return
+            if path == "/gs-sync/emparejar" and method == "POST":
+                body = json.loads(self._body(4096) or b"{}")
+                token = self.sync.pair(
+                    body.get("code", ""), str(body.get("device", "Móvil")), str(body.get("author", ""))
+                )
+                self._json(200, {
+                    "token": token, "id": self.sync.device_id, "name": self.sync.identity["device"],
+                    "author": self.sync.identity["author"],
+                })
+                return
+            device = self.sync.device_for(self.headers.get("X-GS-Token", ""))
+            if device is None:
+                self._json(401, {"error": "Este móvil no está emparejado con el PC"})
+                return
+            # Solo entre dispositivos del mismo autor (el móvil lo manda codificado)
+            self.sync.check_author(urllib.parse.unquote(self.headers.get("X-GS-Author", "")))
+            self.sync.announce(self.headers.get("X-GS-Token", ""))
+            if path == "/gs-sync/proyectos" and method == "GET":
+                self._json(200, {"projects": self.list_projects_safe()})
+            elif path == "/gs-sync/manifiesto" and method == "GET":
+                root = self.sync.resolve_root(query.get("proyecto", ""))
+                self.sync.log(f"«{device}» compara la Carpeta madre de «{query.get('proyecto', '')}»")
+                self._json(200, {"root": str(root), **_lan_manifest(root)})
+            elif path == "/gs-sync/archivo" and method == "GET":
+                _, target, relative = self._target(query)
+                if not target.is_file():
+                    self._json(404, {"error": "El archivo ya no existe"})
+                    return
+                size = target.stat().st_size
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(size))
+                # La fecha de modificación viaja con el archivo (la total decide por ella)
+                self.send_header("X-GS-Mtime", str(int(target.stat().st_mtime * 1000)))
+                self.end_headers()
+                sent = 0
+                self.sync.file_progress(relative, "movil", 0, size)
+                with target.open("rb") as handle:
+                    while True:
+                        block = handle.read(LAN_BLOCK)
+                        if not block:
+                            break
+                        self.wfile.write(block)
+                        sent += len(block)
+                        self.sync.file_progress(relative, "movil", sent, size)
+                self.sync.file_done(relative, size)
+                self.sync.log(f"→ móvil: {relative}", "file", path=relative, to="movil", size=size)
+            elif path == "/gs-sync/archivo" and method == "PUT":
+                _, target, relative = self._target(query)
+                length = int(self.headers.get("Content-Length") or 0)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temporary = target.with_name(f".{target.name}.gs-lan")
+                self.sync.file_progress(relative, "pc", 0, length)
+                with temporary.open("wb") as handle:
+                    left = length
+                    while left > 0:
+                        block = self.rfile.read(min(left, LAN_BLOCK))
+                        if not block:
+                            raise ValueError("La transferencia se cortó")
+                        handle.write(block)
+                        left -= len(block)
+                        self.sync.file_progress(relative, "pc", length - left, length)
+                mtime = self.headers.get("X-GS-Mtime", "")
+                if mtime.isdigit():
+                    os.utime(temporary, (int(mtime) / 1000, int(mtime) / 1000))
+                temporary.replace(target)
+                self.sync.file_done(relative, length)
+                self.sync.log(f"← móvil: {relative}", "file", path=relative, to="pc", size=length)
+                self.sync.on_change()
+                self._json(200, {"ok": True})
+            elif path == "/gs-sync/carpeta" and method == "POST":
+                _, target, relative = self._target(query)
+                target.mkdir(parents=True, exist_ok=True)
+                self.sync.on_change()
+                self._json(200, {"ok": True})
+            elif path == "/gs-sync/borrar" and method == "POST":
+                _, target, relative = self._target(query)
+                if target.exists():
+                    from gi.repository import Gio
+
+                    Gio.File.new_for_path(str(target)).trash(None)
+                    self.sync.log(f"Movido a la papelera: {relative}")
+                    self.sync.on_change()
+                self._json(200, {"ok": True})
+            elif path == "/gs-sync/base" and method == "GET":
+                self.sync.log(f"«{device}» lee la base de proyectos del PC")
+                body = (self.sync.base_text or '{"v": 1, "recent": [], "recovery": [], "dictionaries": {}}').encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif path == "/gs-sync/base" and method == "PUT":
+                text = self._body(MAX_BASE_BYTES).decode("utf-8")
+                count = len(json.loads(text).get("recent", []))
+                self.sync.incoming_base = text
+                self.sync.log(f"← móvil: base con {count} proyectos recientes")
+                self._json(200, {"ok": True})
+            elif path == "/gs-sync/inicio" and method == "POST":
+                body = json.loads(self._body(4096) or b"{}")
+                mode = body.get("direction")
+                direction = "pc" if mode in ("movil-pc", "total") else "movil"
+                total = int(body.get("total") or 0)
+                self.sync.begin(total, int(body.get("totalBytes") or 0), direction)
+                label = "en las dos direcciones" if mode == "total" else ("móvil → PC" if direction == "pc" else "PC → móvil")
+                self.sync.log(f"Empieza la copia: {total} archivos ({label})", "start", total=total, to=direction)
+                self._json(200, {"ok": True})
+            elif path == "/gs-sync/fin" and method == "POST":
+                body = json.loads(self._body(4096) or b"{}")
+                with self.sync.lock:
+                    if self.sync.transfer is not None:
+                        self.sync.transfer["active"] = False
+                self.sync.log(str(body.get("text", "Sincronización terminada"))[:200], "fin")
+                self.sync.on_change()
+                self._json(200, {"ok": True})
+            else:
+                self._json(404, {"error": "No encontrado"})
+        except PermissionError as error:
+            self._json(403, {"error": str(error)})
+        except AuthorMismatch as error:
+            self._json(409, {"error": str(error), "author": self.sync.identity["author"]})
+        except Exception as error:  # el móvil muestra el mensaje
+            self.sync.log(f"Error: {error}", "error")
+            self._json(400, {"error": str(error)})
+
+    def list_projects_safe(self) -> list[str]:
+        try:
+            return self.sync.list_projects()
+        except Exception:
+            return []
+
+    def do_GET(self) -> None:  # noqa: N802
+        self._handle("GET")
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._handle("POST")
+
+    def do_PUT(self) -> None:  # noqa: N802
+        self._handle("PUT")
+
+
 def main() -> int:
     try:
         import gi
@@ -1084,6 +1630,8 @@ def main() -> int:
             return True
 
         def _quit(self):
+            if getattr(self, "_lan_sync", None) is not None:
+                self._lan_sync.stop()
             self.destroy()
             return False
 
@@ -1099,9 +1647,12 @@ def main() -> int:
 
             def answer(request, destination=None):
                 try:
-                    documents = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
-                    base = Path(documents or Path.home() / "Documents") / "GuionStudio"
-                    store = Path(GLib.get_user_data_dir()) / "guionstudio" / "carpetas.json"
+                    base, store = self._folder_places()
+                    action = str(request.get("action", ""))
+                    if action.startswith("lan-"):
+                        result = self._lan_request(action, request)
+                        reply.return_value(string_type.new_string(context, json.dumps(result)))
+                        return
                     result, to_open = folders_request(base, request, store, destination)
                     if to_open:
                         Gio.AppInfo.launch_default_for_uri(to_open.as_uri(), None)
@@ -1133,6 +1684,62 @@ def main() -> int:
 
             Gtk.FileDialog(title="Elegir dónde guardar la Carpeta madre").select_folder(self, None, chosen)
             return True
+
+        def _folder_places(self) -> tuple[Path, Path]:
+            documents = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+            base = Path(documents or Path.home() / "Documents") / "GuionStudio"
+            store = Path(GLib.get_user_data_dir()) / "guionstudio" / "carpetas.json"
+            return base, store
+
+        def _lan(self) -> LanSync:
+            if getattr(self, "_lan_sync", None) is None:
+                def resolve_root(project: str) -> Path:
+                    base, store = self._folder_places()
+                    result, _ = folders_request(base, {"action": "list", "project": project}, store)
+                    return Path(result["root"]).resolve()
+
+                def list_projects() -> list[str]:
+                    base, store = self._folder_places()
+                    names: set[str] = set()
+                    try:
+                        names.update(json.loads(store.read_text(encoding="utf-8")).keys())
+                    except (OSError, ValueError):
+                        pass
+                    if base.is_dir():
+                        names.update(
+                            child.name for child in base.iterdir()
+                            if (child / "Carpeta madre").is_dir()
+                        )
+                    return sorted(names, key=str.lower)
+
+                def changed() -> None:
+                    GLib.idle_add(
+                        lambda: self.webview.evaluate_javascript(
+                            "window.dispatchEvent(new Event('gs-refresh'))", -1, None, None, None, None, None
+                        ) and False
+                    )
+
+                self._lan_sync = LanSync(
+                    data_root / "lan-emparejados.json", resolve_root, list_projects, changed
+                )
+            return self._lan_sync
+
+        def _lan_request(self, action: str, request: dict) -> dict:
+            lan = self._lan()
+            if action == "lan-start":
+                return lan.start(request.get("identity", ""), request.get("base", ""))
+            if action == "lan-identity":
+                lan.set_identity(request.get("identity", ""))
+                return lan.status(int(request.get("after") or 0))
+            if action == "lan-take-base":
+                return lan.take_base()
+            if action == "lan-stop":
+                return lan.stop()
+            if action == "lan-forget":
+                return lan.forget()
+            if action == "lan-status":
+                return lan.status(int(request.get("after") or 0))
+            raise ValueError("Acción de sincronización desconocida")
 
         def _on_press(self, gesture, _n, x, y):
             self._press = (

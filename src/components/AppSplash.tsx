@@ -31,8 +31,6 @@ export function AppSplash() {
   useLayoutEffect(() => {
     if (mode === 'idle') return;
     const anims: Animation[] = [];
-    const timers: number[] = [];
-    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
     const run = (el: Element | null, frames: Keyframe[], duration: number, delay = 0, easing = EASE) => {
       // Cada animación mantiene su estado final; antes de empezar no altera nada
       anims.push(el!.animate(frames, { duration, delay, easing, fill: 'forwards' }));
@@ -55,7 +53,6 @@ export function AppSplash() {
     inside.current!.style.opacity = '0';
     run(inside.current, [{ opacity: 0 }, { opacity: 1 }], 200, 1200).onfinish = () => post('quit');
     return () => {
-      timers.forEach((id) => window.clearTimeout(id));
       anims.forEach((a) => a.cancel());
     };
   }, [mode]);

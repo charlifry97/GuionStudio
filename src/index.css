@@ -25,9 +25,11 @@
     --gs-paper-bg: #f1eee5;
     --gs-paper-text: #24221e;
     --gs-paper-border: #d8d1c3;
+    --gs-folder: rgb(1, 92, 171);
   }
 
   .dark {
+    --gs-folder: rgb(110, 168, 236);
     --gs-chrome-bg: #1c1d20;
     --gs-sidebar-bg: #18191c;
     --gs-toolbar-bg: #1e1f23;
@@ -691,4 +693,48 @@ html.gs-paper-pending [data-gs-paper-target] {
 }
 @media (prefers-reduced-motion: reduce) {
   .gs-hero-float { animation: none; }
+}
+
+/* Carpeta madre recogida: una pestaña que sobresale del borde derecho */
+.gs-folder-collapsed {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.gs-folder-tab {
+  transition:
+    padding 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
+}
+.gs-folder-tab:hover {
+  padding-right: 0.65rem;
+  box-shadow: -6px 6px 18px rgba(0, 0, 0, 0.16);
+}
+.gs-folder-tab:active {
+  padding-right: 0.5rem;
+}
+.gs-folder-tab-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+/* En el móvil, textos de botones que se sustituyen por su icono */
+html.gs-phone .gs-hide-phone {
+  display: none;
+}
+
+/* Controles nativos (desplegables, barras de desplazamiento) con el tema de la app */
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  /* Las opciones del desplegable también siguen el tema */
+  option {
+    background-color: var(--gs-popover-bg);
+    color: var(--gs-text);
+  }
 }

@@ -1,5 +1,6 @@
 import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, PAPER_PRESETS } from '../lib/constants';
 import { useI18n } from '../contexts/I18nContext';
+import { isPhone } from '../lib/device';
 import type { PaperPresetName, ThemePreference } from '../types/guion';
 
 /** Un solo menú de apariencia: tema arriba y color del papel debajo. */
@@ -188,7 +189,11 @@ export function MainMenuPopover({
       <div className="my-1 border-t border-[var(--gs-border)]" />
       {item(t.menu.findReplace, 'find-replace', !inScript, 'Ctrl+F')}
       {item(t.menu.spellcheck, 'spellcheck')}
-      {item(t.menu.shortcuts, 'shortcuts')}
+      {/* En el móvil no hay teclado físico: sin atajos */}
+      {!isPhone() && item(t.menu.shortcuts, 'shortcuts')}
+
+      <div className="my-1 border-t border-[var(--gs-border)]" />
+      {item(t.menu.lanSync, 'lan-sync')}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
       {item(t.menu.about, 'about')}

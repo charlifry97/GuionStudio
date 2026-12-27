@@ -1,0 +1,396 @@
+/* Ajustes para móvil (html.gs-phone, lo pone src/lib/device.ts).
+   En escritorio y tablet no se aplica ninguna de estas reglas. */
+
+/* ── Barra superior: en dos filas en vez de salirse por la derecha ── */
+html.gs-phone header.gs-glass-bar {
+  height: auto;
+  min-height: 3rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 0.25rem;
+  column-gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+}
+html.gs-phone header.gs-glass-bar > * {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+/* Botones táctiles algo más grandes */
+html.gs-phone header.gs-glass-bar button.w-8.h-8 {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* ── Paneles laterales: cajones que se deslizan sobre el editor ── */
+html.gs-phone main {
+  position: relative;
+}
+html.gs-phone main .gs-sidebar-shell[data-open='true'],
+html.gs-phone main aside.gs-folder-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 40;
+  width: min(86vw, 360px) !important;
+  max-width: 86vw;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.28);
+}
+html.gs-phone main .gs-sidebar-shell[data-open='true'] {
+  left: 0;
+}
+/* Cerrado: fuera de la pantalla, sin ocupar sitio */
+html.gs-phone main .gs-sidebar-shell[data-open='false'] {
+  position: absolute;
+  width: 0 !important;
+}
+html.gs-phone main .gs-sidebar-shell > aside {
+  width: 100% !important;
+}
+html.gs-phone main aside.gs-folder-panel {
+  right: 0;
+  z-index: 41;
+}
+/* Carpeta madre recogida: no ocupa columna; se abre con la pestaña del borde derecho */
+html.gs-phone main aside.gs-glass-sidebar.border-l:not(.gs-folder-panel) {
+  position: absolute;
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+}
+
+/* Pestañas de los bordes para abrir los paneles con el dedo (src/lib/mobileDrawers.ts) */
+.gs-edge-tab {
+  display: none;
+}
+html.gs-phone .gs-edge-tab:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  top: 50%;
+  z-index: 38;
+  width: 1.25rem;
+  height: 4.5rem;
+  margin-top: -2.25rem;
+  padding: 0;
+  color: var(--gs-text);
+  background-color: var(--gs-popover-bg);
+  border: 1px solid var(--gs-border);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  touch-action: none;
+}
+html.gs-phone .gs-edge-tab-left {
+  left: 0;
+  border-left: 0;
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+html.gs-phone .gs-edge-tab-right {
+  right: 0;
+  border-right: 0;
+  border-radius: 0.75rem 0 0 0.75rem;
+}
+/* Una franja más ancha e invisible alrededor, para acertar con el dedo */
+html.gs-phone .gs-edge-tab::before {
+  content: '';
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gs-edge-tab-in {
+    from {
+      opacity: 0;
+    }
+  }
+  html.gs-phone .gs-edge-tab:not([hidden]) {
+    animation: gs-edge-tab-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+/* Sin tiradores para cambiar el ancho (no caben en una pantalla táctil) */
+html.gs-phone main [role='separator'][aria-label^='Cambiar el ancho'] {
+  display: none;
+}
+
+/* Al abrir un cajón se desliza desde su lado */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gs-drawer-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes gs-drawer-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  html.gs-phone main .gs-sidebar-shell[data-open='true'] {
+    animation: gs-drawer-left 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html.gs-phone main aside.gs-folder-panel {
+    animation: gs-drawer-right 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* ── Barras de herramientas y de estado ── */
+html.gs-phone .gs-glass-toolbar {
+  scrollbar-width: none;
+}
+html.gs-phone .gs-glass-toolbar .tabular-nums.whitespace-nowrap {
+  white-space: normal;
+}
+
+/* ── Ventanas (plantillas, exportar…): caben enteras y los botones se alcanzan ── */
+html.gs-phone .gs-modal-backdrop {
+  padding: 0.5rem !important;
+}
+html.gs-phone .gs-modal-backdrop > * {
+  max-height: calc(100dvh - 1rem) !important;
+  max-width: 100% !important;
+  overflow-y: auto;
+}
+
+/* La fila de botones de una ventana queda fija abajo, sin tener que desplazarse */
+html.gs-phone .gs-modal-panel .justify-end.border-t {
+  position: sticky;
+  bottom: -1.25rem;
+  margin-bottom: -1.25rem;
+  padding-bottom: 1.25rem;
+  background-color: var(--gs-popover-bg);
+  z-index: 2;
+}
+
+/* ── Hoja del guion: márgenes más estrechos ── */
+html.gs-phone main .overflow-y-auto.px-4 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.75rem;
+}
+
+/* Inicio: los atajos de teclado no sirven en una pantalla táctil */
+html.gs-phone main footer {
+  display: none;
+}
+
+/* ── Tacto: controles del tamaño de un dedo (≥ 40 px) ── */
+/* Guion / Historia / Medias */
+html.gs-phone header [class*='grid-cols-3'] > button {
+  height: 2.25rem;
+}
+/* Pestañas abiertas y su ✕ */
+html.gs-phone [role='tablist'] {
+  height: auto;
+  min-height: 2.75rem;
+}
+html.gs-phone [role='tablist'] > * {
+  height: 2.25rem;
+}
+html.gs-phone [role='tablist'] button[aria-label^='Cerrar'] {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.8;
+}
+/* Botones de las barras del editor y de la Carpeta madre */
+html.gs-phone main .gs-glass-toolbar :is(button, select).h-8,
+html.gs-phone main .gs-glass-toolbar :is(button, select).h-7,
+html.gs-phone aside.gs-folder-panel :is(button, input).h-8 {
+  height: 2.5rem;
+  min-width: 2.5rem;
+}
+/* Filas de la Estructura: más alto para acertar con el dedo */
+html.gs-phone .gs-sidebar-shell button[title^='Clic: ir a'] {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+/* ✕ de los avisos */
+html.gs-phone [aria-label='Cerrar aviso'] {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+}
+
+/* Carpeta madre: la lista se desplaza con el dedo también tocando una fila
+   (en el móvil no se reordena arrastrando; para eso está «Asignar versión») */
+html.gs-phone aside.gs-folder-panel li button {
+  touch-action: pan-y;
+}
+
+/* ── Barra inferior del editor (resaltado, ortografía, recuento): una sola fila ── */
+html.gs-phone main .gs-glass-toolbar.border-t {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+}
+html.gs-phone main .gs-glass-toolbar.border-t > * {
+  flex-shrink: 0;
+}
+html.gs-phone main .gs-glass-toolbar.border-t .tabular-nums.whitespace-nowrap {
+  white-space: nowrap;
+}
+/* Sus menús (Ver, Ortografía…) salen por encima de la barra, sin quedar recortados */
+html.gs-phone main .gs-glass-toolbar.border-t .gs-glass-popover {
+  position: fixed !important;
+  left: 0.5rem !important;
+  right: 0.5rem !important;
+  top: auto !important;
+  bottom: 3.75rem !important;
+  width: auto !important;
+  max-height: 60dvh;
+  overflow-y: auto;
+  --tw-translate-x: 0px !important;
+  --tw-translate-y: 0px !important;
+  translate: 0px 0px !important;
+}
+
+/* Mientras se arrastra un panel con el dedo (src/lib/mobileDrawers.ts) */
+html.gs-drag-left main .gs-sidebar-shell[data-open='true'],
+html.gs-drag-right main aside.gs-folder-panel {
+  animation: none !important;
+  transition: none !important;
+  transform: translateX(var(--gs-drag-x, 0px)) !important;
+}
+html.gs-drag-settle.gs-drag-left main .gs-sidebar-shell[data-open='true'],
+html.gs-drag-settle.gs-drag-right main aside.gs-folder-panel {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Botones pequeños de los paneles («Numerar»…) y el título del proyecto */
+html.gs-phone .gs-sidebar-shell button:is(.h-6, .h-7),
+html.gs-phone header input {
+  height: 2.25rem;
+}
+
+/* Iconos de la barra superior (buscar, tema, tamaño, nuevo, guardar, menú): siempre
+   pegados al borde derecho, también cuando bajan a la segunda fila */
+html.gs-phone header.gs-glass-bar > :last-child {
+  margin-left: auto;
+}
+
+/* ══ Jerarquía visual en el móvil ══
+   En escritorio casi todo mide 12 px; en un móvil eso deja la pantalla plana y
+   difícil de leer. Aquí: controles a 14 px, títulos de panel a 16 px, tarjetas
+   según su nivel (acto > secuencia > escena) y lo secundario más discreto. */
+
+/* Barra superior: el título del proyecto destaca; la marca de Inicio ya está en la portada */
+html.gs-phone header input,
+html.gs-phone header .font-semibold {
+  font-size: 1rem;
+}
+html.gs-phone header span.font-display {
+  display: none;
+}
+html.gs-phone header [class*='grid-cols-3'] > button {
+  font-size: 0.875rem;
+}
+
+/* Pestañas abiertas */
+html.gs-phone [role='tablist'] [role='tab'] {
+  font-size: 0.875rem;
+}
+
+/* Barras del editor: botones a 14 px; el recuento de palabras, secundario */
+html.gs-phone main .gs-glass-toolbar :is(button, select) {
+  font-size: 0.875rem;
+}
+html.gs-phone main .gs-glass-toolbar .tabular-nums {
+  font-size: 0.75rem;
+}
+/* Ningún botón se encoge hasta montarse sobre el siguiente: la barra se desliza */
+html.gs-phone main .gs-glass-toolbar > * {
+  flex-shrink: 0;
+}
+/* «Atajo de acentos…»: es para teclado físico */
+html.gs-phone main .gs-glass-toolbar > span.whitespace-nowrap:not(.tabular-nums) {
+  display: none;
+}
+
+/* Paneles: título de 16 px por encima del contenido */
+html.gs-phone .gs-sidebar-shell :is(h2, h3),
+html.gs-phone aside.gs-folder-panel :is(h2, h3) {
+  font-size: 1rem;
+  font-weight: 700;
+}
+html.gs-phone .gs-sidebar-shell button:is(.h-6, .h-7) {
+  font-size: 0.8125rem;
+}
+
+/* Tarjetas de la Estructura: el nivel se ve en el tamaño y el peso */
+html.gs-phone .gs-outline-card .gs-outline-title {
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+html.gs-phone .gs-outline-card:not(.ml-3):not(.ml-6) .gs-outline-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+html.gs-phone .gs-outline-card.ml-3 .gs-outline-title {
+  font-weight: 600;
+}
+html.gs-phone .gs-outline-card.ml-6 .gs-outline-title {
+  font-weight: 400;
+}
+html.gs-phone .gs-outline-card .tabular-nums {
+  font-size: 0.75rem;
+}
+
+/* Menús: entradas de 15 px y 44 px de alto; sin los atajos de teclado (Ctrl+…) */
+html.gs-phone .gs-menu-item {
+  font-size: 0.9375rem;
+  min-height: 2.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+html.gs-phone .gs-menu-item > span:last-child:not(:first-child) {
+  display: none;
+}
+
+/* Plantillas: el nombre de la plantilla manda; la etiqueta «3 actos…» baja si no cabe */
+html.gs-phone .gs-modal-panel button > .flex.items-start.justify-between {
+  flex-wrap: wrap;
+}
+
+/* Hoja del guion: margen izquierdo para el número de escena (que se cortaba), menos a la derecha */
+html.gs-phone .gs-editor-layer {
+  padding-left: 2.75rem !important;
+  padding-right: 1rem !important;
+}
+/* Las pestañas de los bordes, más finas, tapan menos el texto */
+html.gs-phone .gs-edge-tab:not([hidden]) {
+  width: 1rem;
+}
+
+/* Avisos: a lo ancho de la pantalla (antes se estrechaban a media pantalla) y por
+   encima de la barra inferior */
+html.gs-phone [role='status'][aria-live] {
+  left: 0.75rem !important;
+  right: 0.75rem !important;
+  bottom: 4.25rem !important;
+  max-width: none !important;
+  transform: none !important;
+  /* WebKit (Android y GNOME) no aplica «translate: none» sobre el de Tailwind */
+  --tw-translate-x: 0px !important;
+  --tw-translate-y: 0px !important;
+  translate: 0px 0px !important;
+}
+
+/* Títulos de las tarjetas completos: en escritorio se despliegan al pasar el ratón,
+   con el dedo no hay forma, así que en el móvil se ven enteros (también al arrastrar,
+   para que nada salte de tamaño al coger una tarjeta) */
+html.gs-phone .gs-outline-title,
+html.gs-phone .gs-dragging .gs-outline-title {
+  max-height: none !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Menús: las entradas aparecen a la vez (en escritorio entran una tras otra; con 18
+   entradas, en el móvil el menú tardaba casi un segundo en verse entero) */
+html.gs-phone .gs-menu-item {
+  animation-delay: 0ms !important;
+  animation-duration: 160ms !important;
+}

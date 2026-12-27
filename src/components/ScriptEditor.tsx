@@ -1,4 +1,6 @@
 import { SaveVersionButton } from './SaveVersionButton';
+import { FormatMenuButton } from './FormatMenuButton';
+import { isPhone } from '../lib/device';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
 import {
   Undo2,
@@ -812,7 +814,18 @@ export function ScriptEditor({
 
         <div className="w-px h-5 bg-[var(--gs-border)] mx-1.5 shrink-0" />
 
-        {FORMAT_BUTTONS.map(({ element, shortcut }) => {
+        {/* En el móvil, todos los formatos en un solo botón con menú */}
+        {isPhone() && (
+          <FormatMenuButton
+            disabled={Boolean(highlightFilter) || printPreview}
+            options={FORMAT_BUTTONS.map(({ element }) => ({
+              id: element,
+              label: t.editor.formatLabels[element],
+              onSelect: () => applyElementType(element),
+            }))}
+          />
+        )}
+        {!isPhone() && FORMAT_BUTTONS.map(({ element, shortcut }) => {
           const label = t.editor.formatLabels[element];
           return (
             <button

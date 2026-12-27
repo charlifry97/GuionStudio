@@ -76,6 +76,8 @@ type NSpellInstance = ReturnType<typeof nspell>;
 const loadedCheckers = new Map<SpellLanguage, NSpellInstance>();
 const loadingPromises = new Map<SpellLanguage, Promise<NSpellInstance>>();
 const failedLangs = new Set<SpellLanguage>();
+/** Idiomas en uso (setActiveLanguages); los demás no se guardan en memoria */
+let activeLanguages: SpellLanguage[] = [];
 
 // Fast word-level memoization keyed by active language combo
 const wordCache = new Map<string, boolean>();
@@ -119,8 +121,11 @@ export async function loadDictionary(lang: SpellLanguage): Promise<NSpellInstanc
       }
       const [aff, dic] = await Promise.all([affRes.text(), dicRes.text()]);
       const instance = nspell(aff, dic);
-      loadedCheckers.set(lang, instance);
-      wordCache.clear();
+      // Si mientras se cargaba el idioma dejó de usarse, no se guarda (no ocupa memoria)
+      if (activeLanguages.length === 0 || activeLanguages.includes(lang)) {
+        loadedCheckers.set(lang, instance);
+        wordCache.clear();
+      }
       return instance;
     } catch (err) {
       failedLangs.add(lang);
@@ -132,6 +137,47 @@ export async function loadDictionary(lang: SpellLanguage): Promise<NSpellInstanc
 
   loadingPromises.set(lang, promise);
   return promise;
+}
+
+// ── Memoria ──
+// Cada diccionario cargado ocupa mucho (medido con nspell: español ~49 MB, inglés ~12 MB,
+// francés ~296 MB). Solo se conservan los idiomas activos; el resto se suelta.
+
+/**
+ * Fija los idiomas en uso y suelta los demás. Los activos que ya estén cargados no se
+ * vuelven a cargar. Con una lista vacía (corrector apagado) se sueltan todos.
+ */
+export function setActiveLanguages(langs: SpellLanguage[]): SpellLanguage[] {
+  activeLanguages = Array.from(new Set(langs));
+  const keep = new Set(activeLanguages);
+  const freed: SpellLanguage[] = [];
+  for (const lang of Array.from(loadedCheckers.keys())) {
+    if (!keep.has(lang)) {
+      loadedCheckers.delete(lang);
+      freed.push(lang);
+    }
+  }
+  if (freed.length) wordCache.clear();
+  return freed;
+}
+
+/** Libera lo prescindible (idiomas inactivos y la caché de palabras) sin tocar los activos */
+export function releaseSpellMemory(): void {
+  setActiveLanguages(activeLanguages);
+  wordCache.clear();
+  lastCacheSignature = '';
+}
+
+// Si la app pasa un rato en segundo plano (ventana minimizada en el PC, otra app en el
+// móvil), se libera lo prescindible. Android además avisa cuando anda corto de memoria
+// (MainActivity → window.gsTrim).
+if (typeof document !== 'undefined') {
+  let hiddenTimer: number | undefined;
+  document.addEventListener('visibilitychange', () => {
+    window.clearTimeout(hiddenTimer);
+    if (document.visibilityState === 'hidden') hiddenTimer = window.setTimeout(releaseSpellMemory, 60_000);
+  });
+  (window as unknown as { gsTrim?: () => void }).gsTrim = releaseSpellMemory;
 }
 
 export async function loadDictionaries(langs: SpellLanguage[]): Promise<SpellLanguage[]> {

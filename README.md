@@ -1,28 +1,104 @@
+<div align="center">
+
 # GuionStudio
 
-Editor de guiones audiovisuales: escaleta, desarrollo de historia, resaltadores, corrector ortográfico multilingüe y exportación (DOCX, PDF, HTML, RTF, TXT, Fountain).
+**Escribe tu guion. Ordena tu historia. Llévala contigo.**
+
+Editor de guiones audiovisuales en español, libre y sin conexión, para Linux (GNOME) y Android.
+
+[**Descargar para Linux (.deb)**](https://github.com/charlifry97/GuionStudio/releases/latest) ·
+[**Descargar para Android (.apk)**](https://github.com/charlifry97/guionstudio-android/releases/latest) ·
+[Página del proyecto](https://charlifry97.github.io/GuionStudio/)
+
+![GuionStudio: guion con su estructura de actos, secuencias y escenas](docs/capturas/guion.png)
+
+</div>
+
+## Por qué GuionStudio
+
+- **Formato profesional sin pelearte con él.** Escribe y la página se coloca sola: escenas numeradas, personajes, diálogos, acotaciones y transiciones con su sangría y su color.
+- **La estructura siempre a la vista.** Actos, secuencias y escenas en tarjetas que puedes **arrastrar** para reordenar la historia. Un botón «Numerar» vuelve a poner en orden los números.
+- **De la idea al guion en un mismo sitio.** Logline, storyline, sinopsis y argumento en el espacio **Historia**; el guion en **Guion**; fotos y vídeos de referencia en **Medias**.
+- **Todo tu proyecto ordenado.** La **Carpeta madre** crea las carpetas de producción en `Documentos/GuionStudio/<proyecto>` y guarda cada versión (`_v1`, `_v2`…) sin pisar nada.
+- **Funciona con lo que ya usas.** Importa y exporta Final Draft (.fdx), Word, PDF, HTML, RTF, Fountain y texto, con sus resaltados.
+- **PC y móvil, sincronizados por wifi.** Sin internet ni cuentas: el móvil crea su punto de acceso, el PC se conecta y los dos quedan iguales.
+
+## Un vistazo
+
+| | |
+|---|---|
+| ![Inicio](docs/capturas/inicio.png) | ![Plantillas narrativas](docs/capturas/plantillas.png) |
+| **Inicio** — empieza un guion o abre uno reciente. | **Plantillas** — el viaje del héroe, tres actos, ¡Salva al gato!, Freytag… con un ejemplo completo. |
+| ![Escaleta](docs/capturas/escaleta.png) | ![Historia y Carpeta madre](docs/capturas/historia.png) |
+| **Escaleta** — cada escena con su resumen, para ver el ritmo de un vistazo. | **Historia y Carpeta madre** — tus fichas y los archivos del proyecto, con sus versiones. |
+| ![Sincronización LAN](docs/capturas/sincronizacion.png) | ![Tema oscuro](docs/capturas/oscuro.png) |
+| **Sincronización LAN** — empareja el móvil con un código y elige qué se traslada. | **Tema oscuro** — y seis colores de papel para escribir cómodo. |
+
+### En el móvil
+
+<p align="center">
+  <img src="docs/capturas/movil-inicio.png" width="22%" alt="Inicio en el móvil">
+  <img src="docs/capturas/movil-guion.png" width="22%" alt="Guion en el móvil">
+  <img src="docs/capturas/movil-estructura.png" width="22%" alt="Estructura en el móvil">
+  <img src="docs/capturas/movil-formato.png" width="22%" alt="Formato en el móvil">
+</p>
+
+La misma app, pensada para el dedo: paneles que se abren deslizando desde el borde, menú «Formato» y tarjetas que se reordenan con una pulsación larga.
+
+## Todo lo que incluye
+
+- **Editor de guion** con formato automático, números de escena, vista de impresión, zoom y corrector ortográfico en varios idiomas.
+- **Estructura**, **Escaleta**, **Personajes** y **Locaciones** en el panel lateral; arrastra tarjetas para reordenar bloques completos.
+- **Resaltadores** por categorías (pincel para resaltar y para borrar) que se conservan al exportar.
+- **Historia**: logline, storyline, sinopsis y argumento, con exportación a Word.
+- **Medias**: fotos y vídeos de la carpeta Referencias, con miniaturas ligeras y visor con anterior/siguiente.
+- **Carpeta madre**: estructura de producción, versiones ordenadas por posición (arrastra para cambiar el número), edición de datos del archivo y papelera.
+- **Sincronización LAN total**: proyectos, borradores, diccionario y ajustes; de cada cosa gana la versión más reciente; puedes elegir qué carpetas se trasladan (por ejemplo, dejar fuera Referencias).
+- **Importar / exportar**: Final Draft, Word, PDF, HTML, RTF, Fountain, texto y proyecto completo en ZIP.
+- **Interfaz** en español, inglés, francés y portugués; temas claro, oscuro o del sistema.
+
+## Instalar
+
+### Linux (Ubuntu, Debian y derivados con GNOME)
+
+Descarga `guionstudio_3.0.0_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
+
+```bash
+sudo apt install ./guionstudio_3.0.0_all.deb
+```
+
+### Android
+
+Descarga `GuionStudio-3.0.0-debug.apk` desde [Releases de la versión Android](https://github.com/charlifry97/guionstudio-android/releases/latest), ábrelo en el móvil y permite instalar apps de origen desconocido. La primera vez, en la Carpeta madre pulsa «Usar Documentos/GuionStudio» para guardar tus proyectos donde puedas verlos.
+
+## Sincronizar el móvil y el PC
+
+1. Activa el **punto de acceso wifi** del móvil y conecta el PC a esa red.
+2. En el PC, abre **Menú → Sincronización LAN**: verás un código de 6 dígitos.
+3. En el móvil, abre **Sincronización LAN**, elige tu PC y escribe el código (los dos con el mismo nombre de autor).
+4. Elige **Sincronización total** (o una sola dirección), las carpetas que quieres trasladar, revisa los cambios y pulsa **Sincronizar ahora**.
+
+Nada sale de tu red: no hay servidores, cuentas ni internet. Si tienes el cortafuegos de Ubuntu activo, permite el puerto de GuionStudio solo para redes locales:
+
+```bash
+sudo ufw allow from 192.168.0.0/16 to any port 47831 proto tcp
+sudo ufw allow from 10.0.0.0/8 to any port 47831 proto tcp
+```
 
 ## Desarrollo
 
+Interfaz en React + TypeScript (Vite), lanzador nativo GTK4 / WebKitGTK en `gnome/guionstudio.py`.
+
 ```bash
 npm install
-npm run dev      # servidor web en http://localhost:3000
-npm run lint     # comprobación de tipos
+npm run dev        # http://localhost:3000
+npm run lint       # comprobación de tipos
+./run-gnome.sh     # abre la app nativa de GNOME
+./crear-deb.sh     # crea el paquete .deb (la versión sale de meson.build)
 ```
 
-## App nativa de GNOME
+La versión Android vive en [guionstudio-android](https://github.com/charlifry97/guionstudio-android): toma este mismo código, aplica sus ajustes y genera el APK con Capacitor. Más detalles del lanzador en [GNOME.md](GNOME.md).
 
-```bash
-./run-gnome.sh            # usa dist/ si existe
-./run-gnome.sh --rebuild  # recompila antes de abrir
-```
+## Licencia
 
-Detalles y requisitos en [GNOME.md](GNOME.md).
-
-## Paquete .deb
-
-```bash
-./crear-deb.sh
-```
-
-La versión se toma de `meson.build`.
+[GPL-3.0](COPYING). GuionStudio es software libre: úsalo, compártelo y mejóralo.
