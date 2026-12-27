@@ -9,6 +9,8 @@ import {
   Eraser,
   Eye,
   Settings2,
+  Keyboard,
+  KeyboardOff,
   Printer,
   PenLine,
   ChevronDown,
@@ -540,6 +542,42 @@ export function ScriptEditor({
     // En el móvil o la tableta se pinta con el dedo: sin foco, para que no salga el teclado
     if (!isPhone() && !isTablet()) textareaRef.current?.focus();
   };
+
+  // Móvil y tableta: tocar la hoja solo coloca el cursor o selecciona (inputMode
+  // «none», sin teclado); el teclado se abre y se cierra con su botón de la barra de abajo
+  const touchUi = isPhone() || isTablet();
+  const [keyboardOn, setKeyboardOn] = useState(false);
+  const toggleKeyboard = () => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const next = !keyboardOn;
+    const { selectionStart, selectionEnd, selectionDirection } = ta;
+    window.dispatchEvent(new Event('gs-chrome-quiet'));
+    ta.inputMode = next ? 'text' : 'none';
+    setKeyboardOn(next);
+    // Android solo enseña u oculta el teclado al volver a enfocar; el cursor se conserva
+    ta.blur();
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
+  };
+  // Si se cierra el teclado con el gesto atrás, el botón vuelve a «apagado». Solo cuenta
+  // si la ventana visible se había encogido de verdad (el teclado) y luego vuelve a crecer;
+  // girar el móvil o recoger las barras no lo apaga
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!touchUi || !keyboardOn || !vv) return;
+    let shrunk = false;
+    const onResize = () => {
+      const gap = window.innerHeight - vv.height;
+      if (gap > 120) shrunk = true;
+      else if (shrunk && gap < 60) {
+        textareaRef.current && (textareaRef.current.inputMode = 'none');
+        setKeyboardOn(false);
+      }
+    };
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, [touchUi, keyboardOn]);
 
   // Pincel táctil (móvil y tableta): resalta o borra por donde pasa el dedo, en directo
   const brushApplyRef = useRef({ onApplyHighlight, onClearHighlight });
@@ -1244,6 +1282,7 @@ export function ScriptEditor({
               <textarea
                 ref={textareaRef}
                 value={text}
+                inputMode={touchUi ? (keyboardOn ? 'text' : 'none') : undefined}
                 onChange={(e) => {
                   const val = e.target.value;
                   spellHover.closeMenu();
@@ -1452,6 +1491,22 @@ export function ScriptEditor({
         >
           <Settings2 className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-45" />
         </button>
+
+        {touchUi && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={toggleKeyboard}
+            title={keyboardOn ? t.editor.hideKeyboard : t.editor.showKeyboard}
+            aria-label={keyboardOn ? t.editor.hideKeyboard : t.editor.showKeyboard}
+            aria-pressed={keyboardOn}
+            className={`gs-press h-8 w-8 rounded-md flex items-center justify-center text-[var(--gs-text)] shrink-0 cursor-pointer ${
+              keyboardOn ? 'bg-black/12 dark:bg-white/16 ring-1 ring-[var(--gs-border)]' : 'hover:bg-black/8 dark:hover:bg-white/10'
+            }`}
+          >
+            {keyboardOn ? <KeyboardOff className="w-3.5 h-3.5" /> : <Keyboard className="w-3.5 h-3.5" />}
+          </button>
+        )}
 
         <div className="flex-1 min-w-2" />
 

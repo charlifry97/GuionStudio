@@ -500,3 +500,10 @@ html.gs-phone.gs-chrome-hidden main .gs-glass-toolbar.border-b:not(aside *, .gs-
     transition: none;
   }
 }
+
+/* Barra de resaltadores con el botón de teclado: los huecos justos para que quepa */
+html.gs-phone main .gs-glass-toolbar.border-t {
+  column-gap: 0.25rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}

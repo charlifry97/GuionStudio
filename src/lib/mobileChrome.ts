@@ -46,6 +46,12 @@ export function installMobileChrome() {
   };
 
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  // Al abrir o cerrar el teclado (botón de teclado del editor) el panel cambia de alto
+  // y el editor recoloca el cursor: ese desplazamiento tampoco es un gesto
+  window.addEventListener('gs-chrome-quiet', () => {
+    quietUntil = performance.now() + 700;
+    travel = 0;
+  });
   // Al cambiar de pestaña o de vista, o al usar el panel lateral, un menú o un
   // diálogo (desde ahí se puede abrir otro documento que quizá no se desplace y
   // dejaría las barras sin forma de volver), se vuelven a ver

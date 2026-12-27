@@ -202,6 +202,8 @@ export interface Translations {
     highlightCatAria: string;
     highlight: string;
     highlightTooltip: string;
+    showKeyboard: string;
+    hideKeyboard: string;
     clearHighlight: string;
     clearHighlightTooltip: string;
     view: string;
@@ -621,6 +623,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       highlightCatAria: 'Categoría de resaltado',
       highlight: 'Resaltar',
       highlightTooltip: 'Aplicar resaltado a la selección (Ctrl+Alt+H)',
+      showKeyboard: 'Mostrar teclado',
+      hideKeyboard: 'Ocultar teclado',
       clearHighlight: 'Borrar',
       clearHighlightTooltip: 'Quitar resaltado de la selección (Ctrl+Alt+B)',
       view: 'Ver',
@@ -1160,6 +1164,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       highlightCatAria: 'Highlight category',
       highlight: 'Highlight',
       highlightTooltip: 'Highlight selection (Ctrl+Alt+H)',
+      showKeyboard: 'Show keyboard',
+      hideKeyboard: 'Hide keyboard',
       clearHighlight: 'Erase',
       clearHighlightTooltip: 'Remove highlight from selection (Ctrl+Alt+B)',
       view: 'View',
@@ -1696,6 +1702,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       highlightCatAria: 'Catégorie de surlignage',
       highlight: 'Surligner',
       highlightTooltip: 'Surligner la sélection (Ctrl+Alt+H)',
+      showKeyboard: 'Afficher le clavier',
+      hideKeyboard: 'Masquer le clavier',
       clearHighlight: 'Effacer',
       clearHighlightTooltip: 'Retirer le surlignage (Ctrl+Alt+B)',
       view: 'Voir',
@@ -2234,6 +2242,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       highlightCatAria: 'Categoria de destaque',
       highlight: 'Destacar',
       highlightTooltip: 'Destacar seleção (Ctrl+Alt+H)',
+      showKeyboard: 'Mostrar teclado',
+      hideKeyboard: 'Ocultar teclado',
       clearHighlight: 'Apagar',
       clearHighlightTooltip: 'Remover destaque da seleção (Ctrl+Alt+B)',
       view: 'Ver',
