@@ -4,55 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GuionStudio — Escribe tu guion, ordena tu historia</title>
-  <meta name="description" content="Editor de guiones audiovisuales libre y sin conexión para Linux y Android: formato profesional, estructura con tarjetas, Final Draft, Carpeta madre con versiones y sincronización por wifi.">
+  <meta name="description" content="Editor de guiones audiovisuales libre y sin conexión para Linux y Android: formato profesional automático, estructura con tarjetas, Carpeta madre con versiones y sincronización por wifi. Pruébalo aquí mismo.">
   <meta property="og:title" content="GuionStudio — Escribe tu guion, ordena tu historia">
-  <meta property="og:description" content="Editor de guiones libre para Linux y Android, sincronizados por wifi.">
-  <meta property="og:image" content="capturas/guion.png">
+  <meta property="og:description" content="Editor de guiones libre para Linux y Android. Pruébalo en la página.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --red: #cb0f10;
-      --blue: #015cab;
-      --yellow: #f5d409;
-      --ink: #1c1b18;
-      --muted: #5d5a53;
-      --paper: #f4f2ed;
-      --card: #ffffff;
-      --line: rgba(24, 24, 27, 0.1);
+      --red: #cb0f10; --blue: #015cab; --yellow: #f5d409;
+      --ink: #1c1b18; --muted: #5d5a53; --bg: #f4f2ed; --card: #ffffff; --chrome: #f2f1ee;
+      --line: rgba(24, 24, 27, 0.1); --paper: #f1eee5; --paper-ink: #24221e;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --s-act: #1f5fbf; --s-seq: #6a3fb0; --s-scene: #0f7b6c; --s-char: #b5521b; --s-paren: #5d7a2a; --s-dial: #2d3a6b;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      color: var(--ink);
-      background: var(--paper);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
+    body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; -webkit-font-smoothing: antialiased; }
     a { color: inherit; }
-    img { max-width: 100%; display: block; }
+    button { font: inherit; color: inherit; }
     .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
-
-    /* Cabecera */
-    header.top {
-      position: sticky; top: 0; z-index: 10;
-      backdrop-filter: blur(12px);
-      background: rgba(244, 242, 237, 0.85);
-      border-bottom: 1px solid var(--line);
-    }
+    header.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); background: rgba(244, 242, 237, 0.85); border-bottom: 1px solid var(--line); }
     header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
     .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.35rem; text-decoration: none; }
     nav a { text-decoration: none; color: var(--muted); font-weight: 500; margin-left: 1.4rem; font-size: 0.95rem; }
     nav a:hover { color: var(--ink); }
 
-    /* Portada */
+    /* ── Portada ── */
     .hero {
-      position: relative; overflow: hidden; color: #f7f7f4;
-      margin: 1.5rem auto 0; border-radius: 28px; padding: 4.5rem 3.5rem 0;
+      color: #f7f7f4; margin: 1.5rem auto 0; border-radius: 28px; padding: 4rem 3.5rem 3.5rem;
       background:
         radial-gradient(ellipse 55% 90% at 96% 108%, var(--yellow) 0%, rgba(245, 212, 9, 0.55) 35%, transparent 70%),
         radial-gradient(ellipse 70% 120% at 78% -10%, var(--red) 0%, rgba(203, 15, 16, 0.85) 40%, transparent 72%),
@@ -60,93 +40,173 @@
         linear-gradient(120deg, #013e7a, var(--blue));
       box-shadow: 0 28px 60px -16px rgba(10, 30, 70, 0.38);
     }
-    .hero h1 { font-family: 'Fraunces', serif; font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: 1.05; margin: 0; max-width: 14ch; }
-    .hero p.lead { font-size: clamp(1.05rem, 2vw, 1.3rem); max-width: 40ch; opacity: 0.92; margin: 1.2rem 0 2rem; }
+    .hero h1 { font-family: 'Fraunces', serif; font-size: clamp(2.4rem, 5.5vw, 4.4rem); line-height: 1.05; margin: 0; max-width: 15ch; }
+    .hero p.lead { font-size: clamp(1.02rem, 1.8vw, 1.22rem); opacity: 0.92; margin: 1.1rem 0 1.8rem; max-width: 36ch; }
     .cta { display: flex; flex-wrap: wrap; gap: 0.9rem; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 0.6rem;
-      padding: 0.95rem 1.5rem; border-radius: 14px; font-weight: 600; text-decoration: none;
-      transition: transform 220ms var(--ease), box-shadow 220ms var(--ease), background 200ms;
-    }
+    .btn { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.9rem 1.4rem; border-radius: 14px; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; transition: transform 220ms var(--ease), background 200ms; }
     .btn:hover { transform: translateY(-2px); }
     .btn-light { background: #f0efe9; color: #171b22; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18); }
-    .btn-ghost { border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; }
+    .btn-ghost { border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; background: transparent; }
     .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
     .btn small { display: block; font-weight: 500; opacity: 0.7; font-size: 0.78rem; }
-    .hero .shot {
-      margin: 3.5rem auto 0; width: min(980px, 100%);
-      border-radius: 14px 14px 0 0; overflow: hidden;
-      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
-      animation: rise 900ms var(--ease) both 200ms;
-    }
-    @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 
-    /* Secciones */
+    /* Ventana simulada */
+    .app { background: var(--chrome); color: var(--ink); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.45); border: 1px solid rgba(0,0,0,0.08); }
+    .app-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); font-size: 0.78rem; }
+    .dots { display: flex; gap: 6px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: #d9d6cf; display: block; }
+    .seg { display: inline-flex; background: rgba(0,0,0,0.06); border-radius: 8px; padding: 2px; margin-left: 0.4rem; }
+    .seg span { padding: 2px 10px; border-radius: 6px; color: var(--muted); }
+    .seg span.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+    .app-title { margin-left: auto; margin-right: auto; font-weight: 600; }
+
+    /* Hoja de guion */
+    .sheet { background: var(--paper); color: var(--paper-ink); font-family: 'Courier Prime', 'Courier New', monospace; font-size: 0.86rem; line-height: 1.5; padding: 1.2rem 1.4rem 1rem 2.6rem; min-height: 290px; position: relative; }
+    .ln { position: relative; margin: 0; white-space: pre-wrap; word-break: break-word; animation: lnIn 420ms var(--ease) both; }
+    @keyframes lnIn { from { opacity: 0; transform: translateY(6px); } }
+    .ln.scene { color: var(--s-scene); font-weight: 700; text-transform: uppercase; margin-top: 0.9em; }
+    .ln.scene::before { content: attr(data-n) '.'; position: absolute; left: -1.9em; font-weight: 700; }
+    .ln.action { margin-top: 0.6em; }
+    .ln.char { color: var(--s-char); font-weight: 700; text-transform: uppercase; margin: 0.8em 0 0 38%; }
+    .ln.paren { color: var(--s-paren); font-style: italic; margin-left: 30%; }
+    .ln.dial { color: var(--s-dial); margin: 0 12% 0 18%; }
+    .ln.trans { font-weight: 700; text-align: right; margin-top: 0.8em; text-transform: uppercase; }
+    .tag { position: absolute; right: -0.4rem; top: 0; transform: translateX(100%); font-family: 'Plus Jakarta Sans'; font-size: 0.62rem; font-weight: 700; color: #fff; background: var(--blue); padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
+    .compose { display: flex; gap: 0.5rem; padding: 0.6rem; border-top: 1px solid var(--line); background: var(--chrome); }
+    .compose input { flex: 1; min-width: 0; border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 0.55rem 0.7rem; font: 0.86rem 'Courier Prime', monospace; color: var(--ink); }
+    .compose input:focus { outline: 2px solid rgba(1,92,171,.35); border-color: var(--blue); }
+    .chip { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 0.45rem 0.8rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: background 150ms, transform 150ms; }
+    .chip:hover { background: #f5f3ee; } .chip:active { transform: scale(0.97); }
+    .hint { font-size: 0.82rem; color: var(--muted); margin-top: 0.7rem; }
+    .editor-demo { display: grid; grid-template-columns: 1fr 1.1fr; gap: 3rem; align-items: center; }
+    .editor-demo .app { box-shadow: 0 24px 50px -22px rgba(10,30,70,.4); }
+
+    /* ── Secciones ── */
     section { padding: 5.5rem 0 0; }
     .eyebrow { color: var(--blue); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; }
-    h2 { font-family: 'Fraunces', serif; font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.15; margin: 0.4rem 0 1rem; }
-    .intro { color: var(--muted); font-size: 1.1rem; max-width: 60ch; margin: 0; }
+    h2 { font-family: 'Fraunces', serif; font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; margin: 0.4rem 0 0.8rem; }
+    .intro { color: var(--muted); font-size: 1.08rem; max-width: 60ch; margin: 0; }
+    .demo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; margin-top: 2.6rem; }
+    .demo-row.flip > :first-child { order: 2; }
+    .demo-row > *, .editor-demo > * { min-width: 0; }
+    .demo-row h3 { font-family: 'Fraunces', serif; font-size: 1.6rem; margin: 0 0 0.6rem; line-height: 1.2; }
+    .demo-row p { color: var(--muted); margin: 0 0 0.8rem; }
+    .try { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--blue); background: rgba(1,92,171,.08); border-radius: 99px; padding: 0.25rem 0.75rem; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1rem; box-shadow: 0 20px 44px -24px rgba(10,30,70,.35); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; font-weight: 700; font-size: 0.9rem; }
 
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.1rem; margin-top: 2.5rem; }
-    .feature {
-      background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.5rem;
-      border-top: 4px solid var(--accent, var(--blue));
-      transition: transform 260ms var(--ease), box-shadow 260ms var(--ease);
-    }
-    .feature:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.18); }
-    .feature h3 { margin: 0 0 0.4rem; font-size: 1.1rem; }
-    .feature p { margin: 0; color: var(--muted); font-size: 0.97rem; }
+    /* Estructura */
+    .cards { position: relative; display: flex; flex-direction: column; gap: 6px; touch-action: none; user-select: none; }
+    .card { display: flex; flex-direction: column; gap: 1px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.82rem; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .card b { font-weight: 700; } .card small { color: var(--muted); font-size: 0.72rem; }
+    .card.act { border-left-color: var(--red); } .card.scene { border-left-color: var(--yellow); margin-left: 1.4rem; font-weight: 400; }
+    .seqblock { display: flex; flex-direction: column; gap: 6px; margin-left: 0.8rem; border-radius: 12px; }
+    .seqblock.lift { position: relative; z-index: 5; cursor: grabbing; }
+    .seqblock.lift .card { box-shadow: 0 14px 30px -10px rgba(0,0,0,.3); }
+    .flash { animation: flash 900ms var(--ease); }
+    @keyframes flash { 0% { background: var(--yellow); } 100% { background: #fff; } }
+    .num-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .num-btn:hover { background: #f5f3ee; }
 
-    .showcase { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; margin-top: 4.5rem; }
-    .showcase.flip > :first-child { order: 2; }
-    .showcase img { border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 22px 50px -20px rgba(10, 30, 70, 0.35); }
-    .showcase h3 { font-family: 'Fraunces', serif; font-size: 1.7rem; margin: 0 0 0.6rem; line-height: 1.2; }
-    .showcase p { color: var(--muted); margin: 0 0 0.8rem; }
-    .showcase ul { margin: 0; padding-left: 1.1rem; color: var(--muted); }
-    .showcase li { margin: 0.3rem 0; }
+    /* Escaleta */
+    .esc { display: flex; flex-direction: column; gap: 8px; }
+    .esc-card { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: 10px; padding: 0.6rem 0.8rem; cursor: pointer; transition: transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+    .esc-card:hover, .esc-card.open { transform: translateX(3px); box-shadow: 0 8px 20px -10px rgba(0,0,0,.25); }
+    .esc-card small { color: var(--muted); font-size: 0.72rem; }
+    .esc-card b { display: block; font-size: 0.85rem; }
+    .esc-syn { font-size: 0.8rem; color: var(--muted); overflow: hidden; max-height: 2.6em; transition: max-height 460ms var(--ease), color 200ms; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+    .esc-card:hover .esc-syn, .esc-card.open .esc-syn { max-height: 9em; color: var(--ink); -webkit-mask-image: none; mask-image: none; transition-delay: 100ms; }
 
-    .phones { display: flex; gap: 1.2rem; justify-content: center; margin-top: 2.5rem; flex-wrap: wrap; }
-    .phones img {
-      width: 200px; border-radius: 28px; border: 8px solid #17181c;
-      box-shadow: 0 24px 40px -18px rgba(0, 0, 0, 0.45);
-      transition: transform 300ms var(--ease);
-    }
-    .phones img:nth-child(even) { transform: translateY(26px); }
-    .phones img:hover { transform: translateY(-6px) scale(1.02); }
+    /* Carpeta madre */
+    .tree { font-size: 0.86rem; }
+    .tree .row { display: flex; align-items: center; gap: 0.5rem; padding: 0.38rem 0.5rem; border-radius: 8px; }
+    .tree .folder { font-weight: 600; } .tree .indent { padding-left: 1.7rem; }
+    .tree svg { flex-shrink: 0; }
+    .files { position: relative; display: flex; flex-direction: column; touch-action: none; user-select: none; }
+    .file { display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.5rem 0.42rem 1.7rem; border-radius: 8px; background: transparent; cursor: grab; }
+    .file:hover { background: rgba(0,0,0,.04); }
+    .file.lift { background: #fff; box-shadow: 0 12px 26px -10px rgba(0,0,0,.3); z-index: 5; cursor: grabbing; }
+    .file .v { margin-left: auto; font-size: 0.7rem; font-weight: 700; color: #fff; background: var(--blue); border-radius: 99px; padding: 0 7px; transition: transform 300ms var(--ease); }
+    .file .name { transition: color 300ms; }
+    .file.renamed .name { color: var(--blue); }
+    .drop-line { position: absolute; left: 1.4rem; right: 0.4rem; height: 2px; background: var(--blue); border-radius: 2px; pointer-events: none; opacity: 0; transition: top 120ms; }
 
-    .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.1rem; margin-top: 2.2rem; padding: 0; list-style: none; }
-    .steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.4rem 1.4rem 1.4rem 4rem; position: relative; color: var(--muted); }
-    .steps li::before {
-      content: counter(s); position: absolute; left: 1.2rem; top: 1.2rem;
-      width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
-      background: var(--blue); color: #fff; font-weight: 700;
-    }
-    .steps li b { color: var(--ink); }
+    /* Sincronización */
+    .sync { display: flex; flex-direction: column; gap: 0.8rem; }
+    .stage { display: flex; align-items: center; justify-content: space-between; padding: 0.4rem 0.2rem; }
+    .dev { position: relative; width: 64px; height: 64px; display: grid; place-items: center; flex-shrink: 0; }
+    .dev .box { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,.18); transition: opacity 300ms, transform 500ms var(--ease); }
+    .dev.pc .box { background: var(--blue); } .dev.phone .box { background: var(--red); }
+    .dev.phone.away .box { opacity: 0.25; transform: scale(0.8); background: #bbb; }
+    .ring { position: absolute; inset: 0; border: 2px solid var(--blue); border-radius: 50%; opacity: 0; }
+    .searching .ring { animation: ring 2s var(--ease) infinite; }
+    .searching .ring:nth-child(2) { animation-delay: .65s; } .searching .ring:nth-child(3) { animation-delay: 1.3s; }
+    @keyframes ring { from { transform: scale(.55); opacity: .75; } to { transform: scale(2); opacity: 0; } }
+    .track { position: relative; flex: 1; height: 64px; margin: 0 0.5rem; }
+    .track .rail { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--blue); border-radius: 3px; transform: scaleX(0); transform-origin: left; transition: transform 520ms var(--ease); }
+    .track .done { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--yellow); border-radius: 3px; transform: scaleX(0); }
+    .track .doc { position: absolute; top: 50%; margin-top: -12px; left: 0; width: calc(100% - 22px); opacity: 0; }
+    .track .doc svg { display: block; transform: translateX(0); }
+    .check { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; transform: scale(0); transition: transform 420ms cubic-bezier(.34,1.56,.64,1); }
+    .check.on { transform: scale(1); }
+    .status { text-align: center; font-weight: 700; font-size: 0.95rem; min-height: 1.5em; }
+    .bar { height: 6px; background: rgba(0,0,0,.08); border-radius: 6px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--red)); transform: scaleX(0); transform-origin: left; }
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 0.75rem; color: var(--muted); gap: 0.2rem 0.5rem; font-variant-numeric: tabular-nums; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .fchip { border: 1px solid var(--line); border-radius: 7px; padding: 0.2rem 0.55rem; font-size: 0.74rem; cursor: pointer; background: #fff; display: inline-flex; gap: 0.3rem; align-items: center; transition: background 200ms, color 200ms; }
+    .fchip.on { background: var(--blue); color: #fff; border-color: transparent; }
+    .fchip.off { color: var(--muted); text-decoration: line-through; }
+    .fchip.bump { animation: bump 460ms var(--ease); }
+    @keyframes bump { 35% { transform: scale(1.15) translateY(-2px); } }
+    .dir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    .dir button { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 0.4rem; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+    .dir button.on { outline: 2px solid var(--ink); }
 
-    .download {
-      margin-top: 5.5rem; padding: 3.5rem; border-radius: 28px; text-align: center; color: #fff;
-      background: linear-gradient(120deg, #013e7a, var(--blue) 55%, #7a1018);
-    }
-    .download h2 { color: #fff; }
-    .download p { opacity: 0.9; margin: 0 auto 2rem; max-width: 50ch; }
-    .download .cta { justify-content: center; }
-    code { background: rgba(0, 0, 0, 0.06); padding: 0.15rem 0.4rem; border-radius: 6px; font-size: 0.9em; }
-    .download code { background: rgba(255, 255, 255, 0.15); }
+    /* Temas */
+    .themes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0; }
+    .swatch { width: 34px; height: 34px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); transition: transform 200ms var(--ease); }
+    .swatch:hover { transform: scale(1.1); } .swatch.on { border-color: var(--blue); }
+    .modes { display: inline-flex; background: rgba(0,0,0,.06); border-radius: 10px; padding: 3px; }
+    .modes button { border: 0; background: transparent; padding: 0.35rem 0.9rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--muted); }
+    .modes button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .themed { transition: background 400ms, color 400ms; }
+    .themed.dark { --chrome: #1c1d20; --card: #282a2f; --line: rgba(255,255,255,.1); --ink: #f1efe9; --muted: #a8a49c; }
+    .themed.dark .app-bar, .themed.dark .compose { background: #1c1d20; color: #f1efe9; }
+    .themed.dark .seg span.on { background: rgba(255,255,255,.16); color: #fff; }
 
+    /* Móvil */
+    .phone-wrap { display: flex; justify-content: center; }
+    .mphone { width: 280px; height: 560px; border-radius: 40px; border: 10px solid #17181c; background: var(--chrome); position: relative; overflow: hidden; box-shadow: 0 30px 50px -20px rgba(0,0,0,.5); }
+    .mphone .p-top { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.9rem 0.4rem; font-size: 0.8rem; font-weight: 600; border-bottom: 1px solid var(--line); }
+    .mphone .p-sheet { background: var(--paper); margin: 0.6rem; border-radius: 4px; padding: 0.8rem 0.8rem 0.8rem 1.6rem; font: 0.68rem/1.5 'Courier Prime', monospace; color: var(--paper-ink); height: 440px; overflow: hidden; }
+    .mphone .p-sheet .ln.scene::before { left: -1.6em; }
+    .edge { position: absolute; top: 46%; width: 18px; height: 70px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; z-index: 3; color: var(--muted); }
+    .edge.left { left: 0; border-left: 0; border-radius: 0 10px 10px 0; } .edge.right { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
+    .drawer { position: absolute; top: 0; bottom: 0; width: 82%; background: var(--chrome); z-index: 6; padding: 0.8rem; box-shadow: 0 0 40px rgba(0,0,0,.25); transition: transform 380ms var(--ease); font-size: 0.75rem; }
+    .drawer.left { left: 0; transform: translateX(-105%); } .drawer.right { right: 0; transform: translateX(105%); }
+    .drawer.open { transform: translateX(0); }
+    .drawer h4 { margin: 0 0 0.6rem; font-size: 0.85rem; }
+    .drawer .card { cursor: pointer; font-size: 0.72rem; }
+    .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity 300ms; z-index: 5; }
+    .scrim.on { opacity: 1; pointer-events: auto; }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 2.4rem; }
+    .feature { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem; border-top: 4px solid var(--accent, var(--blue)); }
+    .feature h3 { margin: 0 0 0.35rem; font-size: 1.05rem; } .feature p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .download { margin-top: 5.5rem; padding: 3.5rem; border-radius: 28px; text-align: center; color: #fff; background: linear-gradient(120deg, #013e7a, var(--blue) 55%, #7a1018); }
+    .download h2 { color: #fff; } .download p { opacity: 0.9; margin: 0 auto 2rem; max-width: 50ch; } .download .cta { justify-content: center; }
     footer { color: var(--muted); font-size: 0.9rem; padding: 3rem 0; text-align: center; }
 
-    @media (max-width: 760px) {
+    @media (max-width: 860px) {
       nav a:not(:last-child) { display: none; }
-      .hero { padding: 3rem 1.5rem 0; border-radius: 22px; }
-      .showcase, .showcase.flip { grid-template-columns: 1fr; gap: 1.5rem; }
-      .showcase.flip > :first-child { order: 0; }
-      .phones img { width: 42%; }
-      .phones img:nth-child(even) { transform: none; }
-      .download { padding: 2.5rem 1.4rem; }
+      .hero { padding: 2.6rem 1.3rem 2rem; border-radius: 22px; }
+      .editor-demo { grid-template-columns: 1fr; gap: 1.4rem; }
+      .demo-row, .demo-row.flip { grid-template-columns: 1fr; gap: 1.4rem; }
+      .demo-row.flip > :first-child { order: 0; }
+      .download { padding: 2.4rem 1.3rem; }
+      .tag { display: none; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      * { animation: none !important; transition: none !important; }
-    }
+    @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
@@ -154,92 +214,184 @@
     <div class="wrap">
       <a class="brand" href="#">GuionStudio</a>
       <nav>
-        <a href="#funciones">Funciones</a>
-        <a href="#movil">Móvil</a>
+        <a href="#estructura">Estructura</a>
+        <a href="#carpeta">Carpeta madre</a>
         <a href="#sincronizar">Sincronizar</a>
+        <a href="#movil">Móvil</a>
         <a href="#descargar">Descargar</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="hero" style="padding-top:4.5rem" aria-labelledby="t">
-      <h1 id="t">Escribe tu guion. Ordena tu historia.</h1>
-      <p class="lead">Un editor de guiones libre, en español y sin conexión, para Linux y Android. Tu proyecto, ordenado y contigo en el PC y en el móvil.</p>
-      <div class="cta">
-        <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          <span>Descargar para Linux<small>Ubuntu · Debian · GNOME (.deb)</small></span>
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
-          <span>Descargar para Android<small>APK · gratis</small></span>
-        </a>
-      </div>
-      <div class="shot"><img src="capturas/guion.png" alt="GuionStudio con un guion abierto y su estructura de actos, secuencias y escenas" width="1600" height="828"></div>
-    </section>
-
-    <section id="funciones" aria-labelledby="f">
-      <span class="eyebrow">Hecho para escribir</span>
-      <h2 id="f">Todo lo que necesita un guion, sin nada que estorbe</h2>
-      <p class="intro">Escribe y GuionStudio se ocupa del formato. Tú decides la historia; la app la mantiene ordenada.</p>
-      <div class="features">
-        <div class="feature" style="--accent: var(--blue)"><h3>Formato profesional automático</h3><p>Escenas numeradas, personajes, diálogos, acotaciones y transiciones en su sitio, con vista de impresión.</p></div>
-        <div class="feature" style="--accent: var(--red)"><h3>Estructura que se arrastra</h3><p>Actos, secuencias y escenas en tarjetas. Arrástralas para reordenar y pulsa «Numerar» para poner los números al día.</p></div>
-        <div class="feature" style="--accent: var(--yellow)"><h3>Final Draft, Word, PDF…</h3><p>Importa y exporta .fdx, Word, PDF, HTML, RTF, Fountain y texto, conservando tus resaltados.</p></div>
-        <div class="feature" style="--accent: var(--blue)"><h3>Carpeta madre con versiones</h3><p>Las carpetas de producción de cada proyecto en Documentos, con cada versión numerada y sin pisar nada.</p></div>
-        <div class="feature" style="--accent: var(--red)"><h3>Historia y referencias</h3><p>Logline, storyline, sinopsis y argumento, y un espacio Medias para tus fotos y vídeos de referencia.</p></div>
-        <div class="feature" style="--accent: var(--yellow)"><h3>Libre y sin conexión</h3><p>Sin cuentas ni nube. Tus guiones son tuyos y la app es software libre (GPL-3.0).</p></div>
-      </div>
-
-      <div class="showcase">
-        <img src="capturas/escaleta.png" alt="Escaleta con el resumen de cada escena" loading="lazy" width="1600" height="828">
-        <div>
-          <h3>Ve el ritmo de tu historia de un vistazo</h3>
-          <p>La escaleta muestra cada escena con su resumen. Al pasar el ratón se despliega entera; un clic te lleva al texto.</p>
-          <ul><li>Personajes y locaciones detectados solos</li><li>Corrector ortográfico en varios idiomas</li><li>Resaltadores por categorías</li></ul>
-        </div>
-      </div>
-      <div class="showcase flip">
-        <img src="capturas/historia.png" alt="Espacio Historia con la sinopsis y la Carpeta madre del proyecto" loading="lazy" width="1600" height="828">
-        <div>
-          <h3>De la idea al guion, en el mismo sitio</h3>
-          <p>Desarrolla la historia en sus fichas y guarda cada versión en la Carpeta madre. Arrastra un archivo para cambiar su número de versión.</p>
-          <ul><li>Plantillas narrativas con ejemplo completo</li><li>Datos del proyecto en cada archivo exportado</li><li>Temas claro, oscuro y seis colores de papel</li></ul>
-        </div>
-      </div>
-      <div class="showcase">
-        <img src="capturas/plantillas.png" alt="Selector de plantillas narrativas" loading="lazy" width="1600" height="828">
-        <div>
-          <h3>Empieza con una estructura que funciona</h3>
-          <p>El viaje del héroe, el de la heroína, tres actos, ¡Salva al gato!, el círculo de la historia o la pirámide de Freytag: cada plantilla trae un ejemplo escrito para guiarte.</p>
+    <!-- ═════ Portada: editor que da formato solo ═════ -->
+    <section class="hero" style="padding-top:4rem" aria-labelledby="t">
+      <div>
+        <h1 id="t">Escribe tu guion. Ordena tu historia.</h1>
+        <p class="lead">Un editor de guiones libre, en español y sin conexión, para Linux y Android. Tu historia ordenada, en el PC y en el móvil.</p>
+        <div class="cta">
+          <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>Descargar para Linux<small>Ubuntu · Debian · GNOME</small></span>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+            <span>Descargar para Android<small>APK gratis</small></span>
+          </a>
         </div>
       </div>
     </section>
 
-    <section id="movil" aria-labelledby="m">
-      <span class="eyebrow">Android</span>
-      <h2 id="m">Tu guion también cabe en el bolsillo</h2>
-      <p class="intro">La misma app en el móvil, pensada para el dedo: paneles que se abren deslizando desde el borde, menú «Formato» y tarjetas que se reordenan con una pulsación larga.</p>
-      <div class="phones">
-        <img src="capturas/movil-inicio.png" alt="Inicio en el móvil" loading="lazy" width="780" height="1590">
-        <img src="capturas/movil-guion.png" alt="Guion en el móvil" loading="lazy" width="780" height="1590">
-        <img src="capturas/movil-estructura.png" alt="Estructura en el móvil" loading="lazy" width="780" height="1590">
-        <img src="capturas/movil-formato.png" alt="Menú Formato en el móvil" loading="lazy" width="780" height="1590">
+    <!-- ═════ Editor: pruébalo ═════ -->
+    <section class="editor-demo" aria-labelledby="p">
+      <div class="editor-copy">
+        <span class="eyebrow">Pruébalo aquí</span>
+        <h2 id="p">Tú escribes; GuionStudio pone el formato</h2>
+        <p class="intro">Escribe una escena, un personaje, su diálogo… y mira cómo cada línea se coloca en su sitio, como en la app.</p>
+      </div>
+      <div class="try-editor">
+        <div class="app" role="group" aria-label="Demostración del editor">
+          <div class="app-bar"><span class="dots"><i></i><i></i><i></i></span><span class="seg"><span class="on">Guion</span><span>Historia</span><span>Medias</span></span><span class="app-title">Mi película</span></div>
+          <div class="sheet" id="sheet" aria-live="polite"></div>
+          <form class="compose" id="compose" autocomplete="off">
+            <input id="line" aria-label="Escribe una línea del guion" placeholder="Escribe: EXT. PLAYA - NOCHE">
+            <button class="chip" type="submit">Añadir</button>
+          </form>
+        </div>
+        <p class="hint">Pruébalo: escribe una escena (INT./EXT.), un PERSONAJE en mayúsculas, su diálogo o una (acotación), y pulsa Intro.</p>
       </div>
     </section>
 
+    <!-- ═════ Estructura ═════ -->
+    <section id="estructura" aria-labelledby="e">
+      <span class="eyebrow">Estructura</span>
+      <h2 id="e">Reordena tu historia con el ratón… o con el dedo</h2>
+      <p class="intro">Actos, secuencias y escenas en tarjetas. Arrastra una secuencia y sus escenas viajan con ella; las demás se apartan con suavidad.</p>
+      <div class="demo-row">
+        <div class="panel">
+          <div class="panel-head"><span>Estructura</span><button class="num-btn" id="renumber" type="button">☰ Numerar</button></div>
+          <div class="cards" id="structure"></div>
+        </div>
+        <div>
+          <span class="try">↕ Pruébalo</span>
+          <h3>Arrastra, suelta y pulsa «Numerar»</h3>
+          <p>Mueve una secuencia a otro sitio: la historia cambia de orden en el guion. Luego «Numerar» pone en orden los números de actos y secuencias, y las escenas se numeran solas.</p>
+          <p>En el móvil, mantén pulsada una tarjeta hasta que vibre y arrástrala.</p>
+        </div>
+      </div>
+
+      <div class="demo-row flip">
+        <div class="panel">
+          <div class="panel-head"><span>Escaleta</span><small style="color:var(--muted)">3 escenas</small></div>
+          <div class="esc" id="escaleta"></div>
+        </div>
+        <div>
+          <span class="try">👆 Pasa el ratón o toca</span>
+          <h3>El ritmo de tu película, de un vistazo</h3>
+          <p>La escaleta muestra cada escena con su resumen. Pasa el ratón por una tarjeta y se despliega entera; un clic te lleva a esa escena del guion.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ Carpeta madre ═════ -->
+    <section id="carpeta" aria-labelledby="c">
+      <span class="eyebrow">Carpeta madre</span>
+      <h2 id="c">Cada versión en su sitio, sin pisar nada</h2>
+      <p class="intro">GuionStudio crea las carpetas de producción de cada proyecto en Documentos y numera las versiones. La posición de un archivo es su número de versión.</p>
+      <div class="demo-row">
+        <div class="panel tree">
+          <div class="panel-head"><span>Carpeta madre</span><small style="color:var(--muted)">Documentos/GuionStudio/Mi película</small></div>
+          <div class="row folder"></div>
+          <div id="tree"></div>
+        </div>
+        <div>
+          <span class="try">↕ Pruébalo</span>
+          <h3>Arrastra un archivo para cambiar su versión</h3>
+          <p>Suelta la v3 arriba del todo y pasará a ser la v1: todos los archivos se renombran según su posición, y dentro de cada documento también se corrige la versión.</p>
+          <p>Además: exporta a Final Draft, Word, PDF, HTML, RTF y Fountain, y vuelve a abrirlos con sus resaltados.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ Sincronización ═════ -->
     <section id="sincronizar" aria-labelledby="s">
       <span class="eyebrow">Sincronización LAN</span>
       <h2 id="s">PC y móvil, iguales en un momento</h2>
-      <p class="intro">Sin internet ni servidores: el móvil crea su wifi, el PC se conecta y los dos quedan con lo más reciente de cada lado. Tú eliges qué carpetas se trasladan.</p>
-      <div class="showcase" style="margin-top:2.5rem">
-        <img src="capturas/sincronizacion.png" alt="Menú de Sincronización LAN con el código de emparejamiento" loading="lazy" width="1600" height="828">
-        <ol class="steps" style="grid-template-columns:1fr;margin:0">
-          <li><b>Activa el punto de acceso</b> del móvil y conecta el PC a esa wifi.</li>
-          <li><b>Abre Sincronización LAN</b> en el PC: aparece un código de 6 dígitos.</li>
-          <li><b>Escríbelo en el móvil</b>, elige la sincronización total y las carpetas, y listo.</li>
-        </ol>
+      <p class="intro">Sin internet, sin cuentas, sin nube: el móvil crea su wifi, el PC se conecta y los dos quedan con lo más reciente de cada lado.</p>
+      <div class="demo-row flip">
+        <div class="panel sync" id="sync">
+          <div class="panel-head" style="margin:0"><span>Sincronización LAN</span></div>
+          <div class="stage">
+            <div class="dev pc" id="devPc"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="box"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></span></div>
+            <div class="track"><span class="rail" id="rail"></span><span class="done" id="done"></span><span class="doc" id="doc"><svg width="22" height="24" viewBox="0 0 24 24" fill="#fff" stroke="#cb0f10" stroke-width="2" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6" fill="none"/></svg></span><span class="check" id="check"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+            <div class="dev phone away" id="devPhone"><span class="box"><svg width="24" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></span></div>
+          </div>
+          <div class="status" id="syncStatus">PC y móvil, listos</div>
+          <div class="bar"><i id="syncBar"></i></div>
+          <button class="btn btn-light" id="syncGo" type="button" style="justify-content:center;background:var(--ink);color:#fff">Sincronizar ahora</button>
+        </div>
+        <div>
+          <span class="try">▶ Pruébalo</span>
+          <h3>Pulsa y mira cómo viajan tus archivos</h3>
+          <p>El PC encuentra al móvil, se conectan y los archivos pasan de uno a otro. De cada cosa gana la versión más reciente, y puedes elegir qué carpetas se trasladan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ Apariencia ═════ -->
+    <section aria-labelledby="a">
+      <span class="eyebrow">A tu gusto</span>
+      <h2 id="a">Escribe cómodo, de día o de noche</h2>
+      <div class="demo-row">
+        <div class="themed" id="themed">
+          <div class="app">
+            <div class="app-bar"><span class="dots"><i></i><i></i><i></i></span><span class="seg"><span class="on">Guion</span><span>Historia</span></span><span class="app-title">Tema y papel</span></div>
+            <div class="sheet" style="min-height:190px" id="themeSheet"></div>
+          </div>
+        </div>
+        <div>
+          <span class="try">🎨 Pruébalo</span>
+          <h3>Tema claro u oscuro y seis colores de papel</h3>
+          <div class="modes" role="group" aria-label="Tema"><button type="button" class="on" data-mode="light">Claro</button><button type="button" data-mode="dark">Oscuro</button></div>
+          <div class="themes" id="papers" role="group" aria-label="Color del papel"></div>
+          <p>Y además: corrector ortográfico en varios idiomas, resaltadores por categorías, zoom y la interfaz en español, inglés, francés y portugués.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ Móvil ═════ -->
+    <section id="movil" aria-labelledby="m">
+      <span class="eyebrow">Android</span>
+      <h2 id="m">Tu guion también cabe en el bolsillo</h2>
+      <div class="demo-row flip">
+        <div class="phone-wrap">
+          <div class="mphone" id="phone">
+            <div class="p-top"><span>Guion · Mi película</span><span>☰</span></div>
+            <div class="p-sheet" id="phoneSheet"></div>
+            <button class="edge left" type="button" id="edgeL" aria-label="Abrir la estructura">›</button>
+            <button class="edge right" type="button" id="edgeR" aria-label="Abrir la Carpeta madre">‹</button>
+            <div class="scrim" id="scrim"></div>
+            <div class="drawer left" id="drawerL"><h4>Estructura</h4><div id="phoneCards" style="display:flex;flex-direction:column;gap:6px"></div></div>
+            <div class="drawer right" id="drawerR"><h4>Carpeta madre</h4><div style="display:flex;flex-direction:column;gap:6px;color:var(--muted)"><span>📁 Guion</span><span style="padding-left:1rem">📄 MiPelicula_v1.fdx</span><span style="padding-left:1rem">📄 MiPelicula_v2.fdx</span><span>📁 Sinopsis</span><span>📁 Referencias</span></div></div>
+          </div>
+        </div>
+        <div>
+          <span class="try">👆 Toca las pestañas</span>
+          <h3>La misma app, pensada para el dedo</h3>
+          <p>Toca las pestañas de los bordes (o desliza desde el borde en tu móvil) para abrir la estructura o la Carpeta madre. Al elegir una escena, el panel se aparta y te lleva al texto.</p>
+          <p>Menú «Formato», gesto Atrás que cierra lo que tengas abierto y tus proyectos en <b>Documentos/GuionStudio</b>, igual que en el PC.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="x">
+      <span class="eyebrow">Y mucho más</span>
+      <h2 id="x">Todo lo que necesita un guion</h2>
+      <div class="features">
+        <div class="feature" style="--accent:var(--blue)"><h3>Plantillas narrativas</h3><p>El viaje del héroe, tres actos, ¡Salva al gato!, Freytag… cada una con un ejemplo completo.</p></div>
+        <div class="feature" style="--accent:var(--red)"><h3>Historia completa</h3><p>Logline, storyline, sinopsis y argumento, con exportación a Word.</p></div>
+        <div class="feature" style="--accent:var(--yellow)"><h3>Medias</h3><p>Fotos y vídeos de referencia con miniaturas ligeras y visor con anterior y siguiente.</p></div>
+        <div class="feature" style="--accent:var(--blue)"><h3>Libre y tuyo</h3><p>Sin cuentas ni nube. Software libre con licencia GPL-3.0.</p></div>
       </div>
     </section>
 
@@ -255,11 +407,250 @@
     </section>
   </main>
 
-  <footer>
-    <div class="wrap">
-      GuionStudio · Software libre con licencia GPL-3.0 ·
-      <a href="https://github.com/charlifry97/GuionStudio">Código en GitHub</a>
-    </div>
-  </footer>
+  <footer><div class="wrap">GuionStudio · Software libre con licencia GPL-3.0 · <a href="https://github.com/charlifry97/GuionStudio">Código en GitHub</a></div></footer>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, el = document) => el.querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const LABEL = { scene: 'Escena', action: 'Acción', char: 'Personaje', paren: 'Acotación', dial: 'Diálogo', trans: 'Transición' };
+
+  /* ── 1. Editor: clasifica cada línea como en la app ── */
+  function classify(text, prev) {
+    const t = text.trim();
+    if (/^(INT|EXT|INT\/EXT|I\/E)\.?\s/i.test(t)) return 'scene';
+    if (/^\(.*\)$/.test(t)) return 'paren';
+    if (/^[A-ZÁÉÍÓÚÑ ]+:$/.test(t)) return 'trans';
+    if (t.length <= 30 && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(t)) return 'char';
+    if (prev === 'char' || prev === 'paren') return 'dial';
+    return 'action';
+  }
+  function renderLines(container, lines, withTags) {
+    container.innerHTML = '';
+    let n = 0, prev = null;
+    for (const raw of lines) {
+      const type = classify(raw, prev); prev = type;
+      const p = el('p', 'ln ' + type, esc(raw));
+      if (type === 'scene') p.dataset.n = ++n;
+      container.appendChild(p);
+    }
+    return prev;
+  }
+  const sheet = $('#sheet');
+  const lines = [];
+  let lastType = null;
+  function addLine(text, fresh) {
+    lines.push(text);
+    const type = classify(text, lastType); lastType = type;
+    const p = el('p', 'ln ' + type, esc(text));
+    if (fresh) { const tag = el('span', 'tag', LABEL[type]); p.appendChild(tag); setTimeout(() => tag.remove(), 1600); }
+    sheet.appendChild(p);
+    while (sheet.children.length > 12) sheet.firstChild.remove();
+    renumberScenes();
+  }
+  function renumberScenes() { let n = 0; sheet.querySelectorAll('.ln.scene').forEach((p) => (p.dataset.n = ++n)); }
+  const script = ['EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. LUCÍA, 30, mira el móvil sin decidirse.', 'LUCÍA', '(en voz baja)', 'Si no lo envío ahora, no lo haré nunca.'];
+  let typing = true;
+  async function autoType() {
+    for (const line of script) {
+      if (!typing) return;
+      const input = $('#line');
+      if (!reduce) for (let i = 1; i <= line.length && typing; i += 2) { input.value = line.slice(0, i); await new Promise((r) => setTimeout(r, 22)); }
+      if (!typing) return;
+      input.value = ''; addLine(line, true);
+      await new Promise((r) => setTimeout(r, reduce ? 0 : 450));
+    }
+  }
+  $('#compose').addEventListener('submit', (e) => { e.preventDefault(); typing = false; const v = $('#line').value.trim(); if (!v) return; addLine(v, true); $('#line').value = ''; });
+  $('#line').addEventListener('focus', () => { if (typing) { typing = false; $('#line').value = ''; } });
+  new IntersectionObserver((entries, obs) => { if (entries[0].isIntersecting) { obs.disconnect(); autoType(); } }, { threshold: 0.3 }).observe(sheet);
+
+  /* ── FLIP: anima de la posición vieja a la nueva ── */
+  function flip(container, selector, mutate) {
+    const items = [...container.querySelectorAll(selector)];
+    const before = new Map(items.map((n) => [n, n.getBoundingClientRect().top]));
+    mutate();
+    if (reduce) return;
+    for (const n of container.querySelectorAll(selector)) {
+      const old = before.get(n); if (old == null) continue;
+      const d = old - n.getBoundingClientRect().top;
+      if (Math.abs(d) > 1) n.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    }
+  }
+
+  /* Arrastre genérico de una lista (ratón y dedo con pulsación larga) */
+  function sortable(list, itemSel, onDrop, onMoveLine) {
+    let drag = null, pressTimer = 0;
+    const begin = (item, y) => {
+      const items = [...list.querySelectorAll(itemSel)];
+      drag = { item, startY: y, index: items.indexOf(item), insert: items.indexOf(item) };
+      item.classList.add('lift'); item.style.transition = 'none';
+      navigator.vibrate?.(12);
+    };
+    list.addEventListener('pointerdown', (e) => {
+      const item = e.target.closest(itemSel); if (!item || e.button > 0) return;
+      if (e.pointerType === 'touch') {
+        const y0 = e.clientY;
+        pressTimer = setTimeout(() => begin(item, y0), 350);
+        const cancel = (ev) => { if (Math.abs(ev.clientY - y0) > 8) clearTimeout(pressTimer); };
+        list.addEventListener('pointermove', cancel, { once: true });
+      } else { e.preventDefault(); begin(item, e.clientY); }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      e.preventDefault();
+      const dy = e.clientY - drag.startY;
+      drag.item.style.transform = `translateY(${dy}px)`;
+      const others = [...list.querySelectorAll(itemSel)].filter((n) => n !== drag.item);
+      drag.insert = others.filter((n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
+      others.forEach((n, i) => { n.style.transition = 'transform 300ms cubic-bezier(0.22,1,0.36,1)'; const h = drag.item.offsetHeight + 6; n.style.transform = i >= drag.insert && i < drag.index ? `translateY(${h}px)` : i < drag.insert && i >= drag.index ? `translateY(${-h}px)` : ''; });
+      onMoveLine?.(drag.insert, others);
+    }, { passive: false });
+    window.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
+    const end = () => {
+      clearTimeout(pressTimer);
+      if (!drag) return;
+      const { item, index, insert } = drag; drag = null;
+      const others = [...list.querySelectorAll(itemSel)].filter((n) => n !== item);
+      flip(list, itemSel, () => {
+        item.classList.remove('lift');
+        [item, ...others].forEach((n) => { n.style.transform = ''; n.style.transition = ''; });
+        const ref = others[insert] ?? null;
+        if (ref) list.insertBefore(item, ref); else list.appendChild(item);
+      });
+      onMoveLine?.(-1);
+      if (insert !== index) onDrop();
+    };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', () => { clearTimeout(pressTimer); if (drag) { const it = drag.item; drag = null; [...list.querySelectorAll(itemSel)].forEach((n) => { n.style.transform = ''; n.style.transition = ''; }); it.classList.remove('lift'); onMoveLine?.(-1); } });
+  }
+
+  /* ── 2. Estructura ── */
+  const seqs = [
+    ['EL MUNDO ORDINARIO', 'EXT. PANTANO - DÍA'],
+    ['LA LLAMADA A LA AVENTURA', 'EXT. BOSQUE CERCANO - DÍA'],
+    ['EL RECHAZO', 'INT. CABAÑA - NOCHE'],
+    ['EL ENCUENTRO CON EL MENTOR', 'EXT. CAMINO - AMANECER'],
+  ];
+  const structure = $('#structure');
+  structure.appendChild(el('div', 'card act', '<b>ACTO 1: SEPARACIÓN</b><small>Acto</small>'));
+  const seqWrap = el('div', 'cards'); seqWrap.style.gap = '6px'; structure.appendChild(seqWrap);
+  seqs.forEach(([title, scene], i) => {
+    const b = el('div', 'seqblock');
+    b.innerHTML = `<div class="card"><b class="seq-title" data-title="${title}">SECUENCIA ${i + 1}: ${title}</b><small>Sec</small></div><div class="card scene"><span>${scene}</span><small class="scene-n">Esc ${i + 1}</small></div>`;
+    seqWrap.appendChild(b);
+  });
+  const sceneNumbers = () => seqWrap.querySelectorAll('.scene-n').forEach((s, i) => (s.textContent = 'Esc ' + (i + 1)));
+  sortable(seqWrap, '.seqblock', sceneNumbers);
+  $('#renumber').addEventListener('click', () => {
+    seqWrap.querySelectorAll('.seq-title').forEach((t, i) => {
+      const next = `SECUENCIA ${i + 1}: ${t.dataset.title}`;
+      if (t.textContent !== next) { t.textContent = next; const c = t.closest('.card'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+    });
+  });
+
+  /* ── 3. Escaleta ── */
+  const escData = [
+    ['Escena 01', 'EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. Lucía duda frente al mensaje que podría cambiarlo todo; el viento le arranca la decisión de las manos y lo envía.'],
+    ['Escena 02', 'INT. ASCENSOR - CONTINUO', 'Al bajar, se encuentra con Martín, el destinatario del mensaje. Ninguno de los dos sabe si el otro lo ha leído ya; el silencio se vuelve insoportable entre planta y planta.'],
+    ['Escena 03', 'EXT. CALLE - NOCHE', 'Las puertas se abren a la lluvia. Martín le tiende el paraguas y una sonrisa que responde a todo sin decir nada.'],
+  ];
+  const escBox = $('#escaleta');
+  for (const [n, h, s] of escData) {
+    const c = el('div', 'esc-card', `<small>${n}</small><b>${h}</b><div class="esc-syn">${s}</div>`);
+    c.tabIndex = 0;
+    c.addEventListener('click', () => { const o = c.classList.contains('open'); escBox.querySelectorAll('.open').forEach((x) => x.classList.remove('open')); if (!o) c.classList.add('open'); });
+    escBox.appendChild(c);
+  }
+
+  /* ── 4. Carpeta madre ── */
+  const icoFolder = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#015cab" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  const icoFile = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" opacity=".6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+  const tree = $('#tree');
+  document.querySelector('.tree .row.folder').innerHTML = icoFolder + ' Carpeta madre';
+  tree.innerHTML = `<div class="row folder indent">${icoFolder} Guion</div>`;
+  const files = el('div', 'files'); tree.appendChild(files);
+  const notes = ['primer borrador', 'tras la lectura', 'versión de rodaje'];
+  notes.forEach((note, i) => files.appendChild(el('div', 'file', `${icoFile}<span class="name">MiPelicula_v${i + 1}.fdx</span><small style="color:var(--muted)">${note}</small><span class="v">v${i + 1}</span>`)));
+  const line = el('div', 'drop-line'); files.appendChild(line);
+  ['Sinopsis', 'Referencias', 'Producción'].forEach((f) => tree.appendChild(el('div', 'row folder indent', `${icoFolder} ${f}`)));
+  sortable(files, '.file', () => {
+    files.querySelectorAll('.file').forEach((f, i) => {
+      const name = f.querySelector('.name'); const next = `MiPelicula_v${i + 1}.fdx`;
+      if (name.textContent !== next) { name.textContent = next; f.classList.add('renamed'); setTimeout(() => f.classList.remove('renamed'), 900); f.querySelector('.v').animate([{ transform: 'scale(1.4)' }, { transform: 'none' }], { duration: 400 }); }
+      f.querySelector('.v').textContent = 'v' + (i + 1);
+    });
+  }, (insert, others) => {
+    if (insert < 0) { line.style.opacity = 0; return; }
+    const ref = others[insert];
+    const box = files.getBoundingClientRect();
+    const y = ref ? ref.getBoundingClientRect().top - box.top - 1 : (others.at(-1)?.getBoundingClientRect().bottom ?? box.top) - box.top;
+    line.style.top = y + 'px'; line.style.opacity = 1;
+  });
+
+  /* ── 5. Sincronización (versión mínima) ── */
+  const QUEUE = [['Guion/MiPelicula_v3.fdx', 'pc'], ['Sinopsis/Sinopsis_v2.docx', 'movil'], ['Personajes/Lucía.docx', 'pc']];
+  let running = false;
+  $('#syncGo').addEventListener('click', async () => {
+    if (running) return; running = true;
+    const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+    const pcBox = $('#devPc'), ph = $('#devPhone'), rail = $('#rail'), done = $('#done'), doc = $('#doc'), check = $('#check'), bar = $('#syncBar');
+    const status = (t) => ($('#syncStatus').textContent = t);
+    bar.style.transform = 'scaleX(0)'; done.style.transform = 'scaleX(0)'; check.classList.remove('on'); ph.classList.add('away'); rail.style.transform = 'scaleX(0)';
+    pcBox.classList.add('searching'); status('Buscando el móvil…');
+    await wait(1600);
+    pcBox.classList.remove('searching'); ph.classList.remove('away'); rail.style.transform = 'scaleX(1)'; status('¡Conectados!');
+    await wait(500); check.classList.add('on'); await wait(800); check.classList.remove('on');
+    for (const [k, [path, to]] of QUEUE.entries()) {
+      status((to === 'pc' ? 'Al PC: ' : 'Al móvil: ') + path.split('/').pop());
+      doc.style.opacity = 1;
+      const steps = reduce ? 1 : 26;
+      for (let st = 1; st <= steps; st++) {
+        const frac = st / steps;
+        doc.firstElementChild.style.transform = `translateX(${(to === 'pc' ? 1 - frac : frac) * doc.offsetWidth}px)`;
+        done.style.transformOrigin = to === 'pc' ? 'right' : 'left';
+        done.style.transform = `scaleX(${frac})`;
+        bar.style.transform = `scaleX(${(k + frac) / QUEUE.length})`;
+        await wait(38);
+      }
+      doc.style.opacity = 0;
+      await wait(200);
+    }
+    done.style.transform = 'scaleX(0)'; check.classList.add('on'); status('Listo: los dos quedan iguales');
+    running = false;
+  });
+
+  /* ── 6. Tema y papel ── */
+  renderLines($('#themeSheet'), ['INT. CAFETERÍA - DÍA', 'Ana escribe sin levantar la vista del portátil.', 'ANA', '(sonriendo)', 'Ya casi está.'], false);
+  const PAPERS = [['Marfil', '#f1eee5', '#24221e'], ['Blanco', '#ffffff', '#1c1b18'], ['Sepia', '#ecdcc0', '#3b2f22'], ['Verde suave', '#e3efe2', '#1f2b1f'], ['Gris', '#e6e6e6', '#202020'], ['Noche', '#1f2024', '#e8e6e1']];
+  const themed = $('#themed'), papers = $('#papers');
+  PAPERS.forEach(([name, bg, ink], i) => {
+    const s = el('button', 'swatch' + (i ? '' : ' on')); s.type = 'button'; s.title = name; s.setAttribute('aria-label', 'Papel ' + name); s.style.background = bg;
+    s.addEventListener('click', () => { papers.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('on', x === s)); $('#themeSheet').style.background = bg; $('#themeSheet').style.color = ink; $('#themeSheet').style.transition = 'background 400ms, color 400ms'; });
+    papers.appendChild(s);
+  });
+  document.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.modes button').forEach((x) => x.classList.toggle('on', x === b)); themed.classList.toggle('dark', b.dataset.mode === 'dark'); }));
+
+  /* ── 7. Móvil ── */
+  renderLines($('#phoneSheet'), ['EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. Lucía mira el móvil sin decidirse.', 'LUCÍA', 'Si no lo envío ahora, no lo haré nunca.', 'INT. ASCENSOR - CONTINUO', 'Martín entra justo antes de que se cierren las puertas.', 'MARTÍN', '¿Bajas?'], false);
+  const scrim = $('#scrim'), dL = $('#drawerL'), dR = $('#drawerR');
+  const close = () => { dL.classList.remove('open'); dR.classList.remove('open'); scrim.classList.remove('on'); };
+  $('#edgeL').addEventListener('click', () => { dL.classList.add('open'); scrim.classList.add('on'); });
+  $('#edgeR').addEventListener('click', () => { dR.classList.add('open'); scrim.classList.add('on'); });
+  scrim.addEventListener('click', close);
+  const pc = $('#phoneCards');
+  [['act', 'ACTO 1: EL MENSAJE'], ['', 'SECUENCIA 1: LA DUDA'], ['scene', 'EXT. AZOTEA DEL HOTEL - NOCHE'], ['scene', 'INT. ASCENSOR - CONTINUO']].forEach(([k, t]) => {
+    const c = el('div', 'card ' + k, `<b>${t}</b>`);
+    if (k === 'scene') c.addEventListener('click', () => { close(); const target = [...$('#phoneSheet').querySelectorAll('.ln.scene')].find((p) => p.textContent === t); target?.animate([{ background: 'rgba(245,212,9,.6)' }, { background: 'transparent' }], { duration: 1200 }); });
+    pc.appendChild(c);
+  });
+  // Deslizar desde el borde en pantallas táctiles
+  const phone = $('#phone'); let sx = null;
+  phone.addEventListener('touchstart', (e) => { const r = phone.getBoundingClientRect(); const x = e.touches[0].clientX - r.left; sx = x < 24 ? 'L' : x > r.width - 24 ? 'R' : null; }, { passive: true });
+  phone.addEventListener('touchend', (e) => { if (!sx) return; const r = phone.getBoundingClientRect(); const x = e.changedTouches[0].clientX - r.left; if (sx === 'L' && x > 60) $('#edgeL').click(); if (sx === 'R' && x < r.width - 60) $('#edgeR').click(); sx = null; });
+})();
+</script>
 </body>
 </html>
