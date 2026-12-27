@@ -25,9 +25,50 @@ const androidBridge: Bridge = {
   postMessage: async (msg: string) => JSON.stringify(await androidFolderRequest(JSON.parse(msg))),
 };
 
+// En el Mac (macos/guionstudio_mac.py) la app es pywebview: la ventana abre la interfaz con
+// ?gs-host=pywebview y la Carpeta madre se pide a window.pywebview.api.folders(mensaje)
+type PywebviewApi = { folders: (msg: string) => Promise<string> };
+type PywebviewWindow = { pywebview?: { api?: Partial<PywebviewApi> } };
+
+const HOST_KEY = 'guionstudio.host';
+export const isPywebviewApp = (() => {
+  try {
+    if (new URLSearchParams(window.location.search).get('gs-host') === 'pywebview')
+      sessionStorage.setItem(HOST_KEY, 'pywebview');
+    return sessionStorage.getItem(HOST_KEY) === 'pywebview';
+  } catch {
+    return false;
+  }
+})();
+
+/** El puente de pywebview aparece un poco después de cargar la página (evento pywebviewready) */
+function pywebviewApi(): Promise<PywebviewApi> {
+  const w = window as unknown as PywebviewWindow;
+  if (w.pywebview?.api?.folders) return Promise.resolve(w.pywebview.api as PywebviewApi);
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('La app no responde: ciérrala y vuelve a abrirla')), 15000);
+    window.addEventListener(
+      'pywebviewready',
+      () => {
+        window.clearTimeout(timer);
+        resolve(w.pywebview!.api as PywebviewApi);
+      },
+      { once: true }
+    );
+  });
+}
+
+const pywebviewBridge: Bridge = {
+  postMessage: async (msg: string) => {
+    const reply = JSON.parse(await (await pywebviewApi()).folders(msg)) as { ok: boolean; reply?: unknown; error?: string };
+    if (!reply.ok) throw new Error(reply.error || 'Error de la Carpeta madre');
+    return JSON.stringify(reply.reply);
+  },
+};
+
 export const foldersBridge = (): Bridge | undefined =>
   (window as unknown as { webkit?: { messageHandlers?: { folders?: Bridge } } }).webkit?.messageHandlers
-    ?.folders ?? (isAndroidApp() ? androidBridge : undefined);
+    ?.folders ?? (isPywebviewApp ? pywebviewBridge : isAndroidApp() ? androidBridge : undefined);
 
 export async function folderRequest(
   project: string,

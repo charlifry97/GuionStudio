@@ -16,3 +16,7 @@ Claude outputs/
 # Python
 __pycache__/
 *.pyc
+
+# Compilación para Mac
+macos/build/
+macos/salida/

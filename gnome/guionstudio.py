@@ -454,9 +454,28 @@ def make_thumbnail(target: Path, size: int) -> Path | None:
                     command = ["ffmpeg", "-v", "error", "-ss", "0.5", "-i", str(target), "-frames:v", "1",
                                "-vf", f"scale={size}:{size}:force_original_aspect_ratio=decrease",
                                "-q:v", "5", "-y", str(temporary)]
+                elif sys.platform == "darwin" and shutil.which("qlmanage"):
+                    # macOS: la vista previa del sistema saca un fotograma en PNG; sips lo pasa a JPEG
+                    with tempfile.TemporaryDirectory() as frames:
+                        subprocess.run(["qlmanage", "-t", "-s", str(size), "-o", frames, str(target)],
+                                       capture_output=True, timeout=20, check=True)
+                        made = next(Path(frames).glob("*.png"), None)
+                        if made is None:
+                            return None
+                        subprocess.run(["sips", "-s", "format", "jpeg", str(made), "--out", str(temporary)],
+                                       capture_output=True, timeout=20, check=True)
+                    command = None
                 else:
                     return None  # sin herramientas: la cuadrícula muestra el icono de vídeo
-                subprocess.run(command, capture_output=True, timeout=20, check=True)
+                if command:
+                    subprocess.run(command, capture_output=True, timeout=20, check=True)
+            elif sys.platform == "darwin":
+                # macOS: sips viene con el sistema (respeta la orientación de la foto)
+                subprocess.run(
+                    ["sips", "-Z", str(size), "-s", "format", "jpeg", "-s", "formatOptions", "82",
+                     str(target), "--out", str(temporary)],
+                    capture_output=True, timeout=20, check=True,
+                )
             else:
                 import gi
 
@@ -685,7 +704,16 @@ class QuietSPAHandler(http.server.SimpleHTTPRequestHandler):
         path = self.translate_path(self.path)
         if not os.path.exists(path) and "." not in os.path.basename(self.path.split("?")[0]):
             self.path = "/index.html"
+        # index.html no se guarda en caché: tras actualizar el programa apunta a los
+        # archivos nuevos (los demás llevan su huella en el nombre y sí pueden guardarse)
+        self._no_cache = self.path.split("?")[0] in ("/", "/index.html")
         return super().send_head()
+
+    def end_headers(self) -> None:
+        if getattr(self, "_no_cache", False):
+            self.send_header("Cache-Control", "no-cache")
+            self._no_cache = False
+        super().end_headers()
 
 
 class LocalServer:
@@ -916,6 +944,22 @@ def rename_file(source: Path, new_name: str) -> str:
     return f"Ya existía ese nombre: guardado como «{final.name}»"
 
 
+def move_to_trash(target: Path) -> None:
+    """Mueve un archivo o carpeta a la papelera del sistema (GNOME o macOS)."""
+    if sys.platform == "darwin":
+        from Foundation import NSFileManager, NSURL  # pyobjc, que ya trae pywebview
+
+        ok, _url, error = NSFileManager.defaultManager().trashItemAtURL_resultingItemURL_error_(
+            NSURL.fileURLWithPath_(str(target)), None, None
+        )
+        if not ok:
+            raise OSError(str(error) if error else "sin permiso")
+        return
+    from gi.repository import Gio
+
+    Gio.File.new_for_path(str(target)).trash(None)
+
+
 def folders_request(
     base: Path, request: dict, store: Path, destination: str | None = None
 ) -> tuple[dict, Path | None]:
@@ -1036,9 +1080,7 @@ def folders_request(
             raise ValueError("El archivo ya no existe")
         notice = f"«{target.name}» se ha movido a la papelera"
         try:
-            from gi.repository import Gio
-
-            Gio.File.new_for_path(str(target)).trash(None)
+            move_to_trash(target)
         except Exception as error:
             raise ValueError(
                 f"No se pudo mover «{target.name}» a la papelera ({error})"
@@ -1142,6 +1184,15 @@ def _lan_addresses() -> list[str]:
                     found.append(ip)
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
+    if not found and sys.platform == "darwin":
+        # macOS no tiene «ip»: ifconfig lista «inet 192.168.1.20 netmask …» por interfaz activa
+        try:
+            run = subprocess.run(["ifconfig"], capture_output=True, timeout=5, check=True)
+            for ip in re.findall(r"^\s*inet (\d+\.\d+\.\d+\.\d+)", run.stdout.decode(errors="replace"), re.M):
+                if not ip.startswith("127.") and not ip.startswith("169.254."):
+                    found.append(ip)
+        except (OSError, subprocess.SubprocessError):
+            pass
     _ADDRESS_CACHE = (time.monotonic(), found)
     return found
 
