@@ -61,10 +61,10 @@
 
     /* ── Así arranca ── */
     .bwin { margin-top: 2rem; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 60px -28px rgba(10,30,70,.45); background: #f2f1ee; }
-    .bscreen { position: relative; aspect-ratio: 2000 / 1083; container-type: inline-size; overflow: hidden; }
+    .bscreen { position: relative; aspect-ratio: 1080 / 608; container-type: inline-size; overflow: hidden; }
     .bview { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 450ms var(--ease); pointer-events: none; }
     .bview.on { opacity: 1; }
-    img.bview { object-fit: cover; display: block; }
+    img.bview { object-fit: contain; display: block; background: #f2f1ee; }
     .bboot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; background: #f2f1ee; }
     .bboot img { width: 9cqw; height: auto; filter: drop-shadow(0 1cqw 1.6cqw rgba(0,0,0,.25)); }
     .bboot b { font-family: 'Fraunces', serif; font-size: 3cqw; color: #1c1b18; }
@@ -76,11 +76,11 @@
     @keyframes bpop { from { transform: scale(.55); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } to { transform: scale(1); } }
     @keyframes bfade { from { opacity: 0; transform: translateY(.6cqw); } to { opacity: 1; transform: none; } }
     @keyframes bload { to { transform: scaleX(1); } }
-    .bcursor { position: absolute; left: 0; top: 0; width: 2.4cqw; height: 2.4cqw; fill: #111; stroke: #fff; stroke-width: 1.2; opacity: 0; transform: translate(70cqw, 40cqw); transition: transform 900ms var(--ease), opacity 300ms; z-index: 3; filter: drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.35)); }
+    .bcursor { position: absolute; left: 0; top: 0; width: 2.4cqw; height: 2.4cqw; fill: #111; stroke: #fff; stroke-width: 1.2; opacity: 0; transform: translate(50cqw, 50cqw); transition: transform 1000ms cubic-bezier(.45,.05,.25,1), opacity 300ms, scale 150ms; z-index: 3; filter: drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.35)); }
     .bripple { position: absolute; left: 0; top: 0; width: 3cqw; height: 3cqw; margin: -1.5cqw 0 0 -1.5cqw; border-radius: 50%; background: rgba(1,92,171,.35); opacity: 0; z-index: 2; pointer-events: none; }
     .bripple.go { animation: bripple 500ms ease-out; }
     @keyframes bripple { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
-    .bvideo { position: absolute; left: 29.6%; top: 38.9%; width: 40.8%; height: 47.2%; object-fit: cover; border-radius: .7cqw; opacity: 0; transition: opacity 400ms var(--ease); pointer-events: none; z-index: 2; box-shadow: 0 1cqw 2cqw -1cqw rgba(0,0,0,.4); }
+    .bvideo { position: absolute; left: 20.56%; top: 25.68%; width: 58.89%; height: 65.43%; object-fit: cover; border-radius: .7cqw; opacity: 0; transition: opacity 400ms var(--ease); pointer-events: none; z-index: 2; box-shadow: 0 1cqw 2cqw -1cqw rgba(0,0,0,.4); }
     .bvideo.on { opacity: 1; }
     .bprogress { height: 3px; background: rgba(0,0,0,.06); }
     .bprogress i { display: block; height: 100%; width: 0; background: var(--blue); transition: width 400ms var(--ease); }
@@ -90,7 +90,9 @@
     .bcount { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; margin-left: .3rem; }
     .btitle { font-size: 1rem; }
     .bctrl .breplay { margin-left: auto; color: var(--blue); }
-    .bcaption { color: var(--muted); margin: .6rem 0 0; min-height: 3em; max-width: 70ch; }
+    .bcaption { color: var(--muted); margin: .6rem 0 0; min-height: 3em; max-width: 70ch; transition: opacity 250ms; }
+    .bcaption.fade { opacity: 0; }
+    .bcursor.down { scale: .82; }
     @media (max-width: 560px) { .bctrl .breplay { margin-left: 0; } .bwin { border-radius: 10px; } .btitle { width: 100%; order: 5; } }
     /* Botones de descarga de la portada: todos del mismo tamaño, en cuadrícula */
     .os-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 560px; }
@@ -837,26 +839,26 @@
     const STEPS = [
       ['boot', 'Arranque', 'Al abrir GuionStudio aparece su icono mientras se prepara.'],
       ['inicio', 'Inicio', 'Desde Inicio creas un guion nuevo o abres tus proyectos recientes.'],
-      ['plantillas', 'Plantillas', 'Eliges una plantilla narrativa —el viaje del héroe, tres actos, ¡Salva al gato!, Freytag…— cada una con un ejemplo completo, o empiezas en blanco.', [19, 53.5]],
-      ['guion', 'Guion', 'Escribes y GuionStudio pone el formato: escenas, acción, personajes, diálogos y transiciones. A la izquierda, la estructura de actos, secuencias y escenas.', [68.6, 86]],
-      ['escaleta', 'Escaleta', 'La escaleta resume cada escena en una tarjeta que puedes desplegar.', [10.4, 21.8]],
-      ['personajes', 'Personajes', 'Los personajes del guion se recogen solos, con cuántas veces aparece cada uno.', [16.6, 21.8]],
-      ['locaciones', 'Locaciones', 'Y lo mismo con las locaciones de tus escenas.', [22.6, 21.8]],
-      ['estructura-ver', 'Resaltadores', 'Resalta el texto por categorías (investigación, revisar, personaje, tema…) y muestra solo la que quieras.', [65.4, 91.5]],
-      ['ortografia', 'Ortografía', 'El corrector ortográfico, en varios idiomas, te propone sugerencias y aprende tus palabras.', [92, 91.5]],
-      ['buscar-proyecto', 'Buscar', 'Busca en todo el proyecto: guion, historia y fichas a la vez.', [77.8, 4.4]],
-      ['reemplazar', 'Buscar y reemplazar', 'Buscar y reemplazar respetando los resaltados, con o sin tildes.', [97.2, 4.4]],
-      ['vista-impresa', 'Vista impresa', 'La vista impresa enseña el guion tal como saldrá en papel.', [98, 20]],
-      ['oscuro', 'Tema y papel', 'Tema claro u oscuro y seis colores de papel para escribir cómodo de día o de noche.', [81.4, 4.4]],
-      ['historia', 'Historia', 'La historia completa: argumento, sinopsis, storyline y logline, con la Carpeta madre al lado.', [15.6, 4.4]],
-      ['medias', 'Medias', 'Medias reúne las fotos y vídeos de referencia de la carpeta Referencias, con visor y anterior/siguiente.', [22.4, 4.4]],
-      ['medias', 'Vídeo', 'Los vídeos también se reproducen aquí mismo, sin salir del programa.', [20, 36.8], 'video'],
-      ['carpeta-madre', 'Carpeta madre', 'La Carpeta madre guarda todos los archivos del proyecto ordenados por carpetas y versiones.', [98.6, 55]],
-      ['papel-nuevo', 'Papel nuevo', 'Crea un archivo nuevo en la carpeta que elijas, en el formato que prefieras.', [75.7, 86.6]],
-      ['duplicados', 'Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', [92.7, 86.6]],
-      ['sincronizacion', 'Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', [91.5, 22]],
-      ['menu', 'Menú', 'El menú tiene todo a mano: abrir, guardar, exportar, diccionarios, idioma…', [97.2, 4.4]],
-      ['exportar', 'Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', [79, 54]],
+      ['plantillas', 'Plantillas', 'Eliges una plantilla narrativa —el viaje del héroe, tres actos, ¡Salva al gato!, Freytag…— cada una con un ejemplo completo, o empiezas en blanco.', [27.67, 36.68]],
+      ['guion', 'Guion', 'Escribes y GuionStudio pone el formato: escenas, acción, personajes, diálogos y transiciones. A la izquierda, la estructura de actos, secuencias y escenas.', [75.36, 91.33]],
+      ['escaleta', 'Escaleta', 'La escaleta resume cada escena en una tarjeta que puedes desplegar.', [7.3, 14.57]],
+      ['personajes', 'Personajes', 'Los personajes del guion se recogen solos, con cuántas veces aparece cada uno.', [11.52, 14.57]],
+      ['locaciones', 'Locaciones', 'Y lo mismo con las locaciones de tus escenas.', [15.74, 14.57]],
+      ['estructura-ver', 'Resaltadores', 'Resalta el texto por categorías (investigación, revisar, personaje, tema…) y muestra solo la que quieras.', [45.46, 97.28]],
+      ['ortografia', 'Ortografía', 'El corrector ortográfico, en varios idiomas, te propone sugerencias y aprende tus palabras.', [67.71, 97.28]],
+      ['buscar-proyecto', 'Buscar', 'Busca en todo el proyecto: guion, historia y fichas a la vez.', [84.65, 2.9]],
+      ['reemplazar', 'Buscar y reemplazar', 'Buscar y reemplazar respetando los resaltados, con o sin tildes.', [98.06, 2.9]],
+      ['vista-impresa', 'Vista impresa', 'La vista impresa enseña el guion tal como saldrá en papel.', [95.1, 13.58]],
+      ['oscuro', 'Tema y papel', 'Tema claro u oscuro y seis colores de papel para escribir cómodo de día o de noche.', [87.15, 2.9]],
+      ['historia', 'Historia', 'La historia completa: argumento, sinopsis, storyline y logline, con la Carpeta madre al lado.', [10.85, 2.9]],
+      ['medias', 'Medias', 'Medias reúne las fotos y vídeos de referencia de la carpeta Referencias, con visor y anterior/siguiente.', [15.59, 2.9]],
+      ['medias', 'Vídeo', 'Los vídeos también se reproducen aquí mismo, sin salir del programa.', [13.98, 26.37], 'video'],
+      ['carpeta-madre', 'Carpeta madre', 'La Carpeta madre guarda todos los archivos del proyecto ordenados por carpetas y versiones.', [6.12, 2.9]],
+      ['papel-nuevo', 'Papel nuevo', 'Crea un archivo nuevo en la carpeta que elijas, en el formato que prefieras.', [83.26, 91.11]],
+      ['duplicados', 'Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', [94.93, 91.11]],
+      ['sincronizacion', 'Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', [94.17, 14.81]],
+      ['menu', 'Menú', 'El menú tiene todo a mano: abrir, guardar, exportar, diccionarios, idioma…', [98.06, 2.9]],
+      ['exportar', 'Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', [89.72, 36.17]],
     ];
     let idx = 0, front = 0, playing = true, run = 0;
     const src = (n) => `capturas/recorrido/${n}.svg`;
@@ -867,7 +869,9 @@
       idx = k;
       const [name, title, text, , extra] = STEPS[k];
       $('#btitle').textContent = title;
-      $('#bcaption').textContent = text;
+      const cap = $('#bcaption');
+      cap.classList.add('fade');
+      setTimeout(() => { cap.textContent = text; cap.classList.remove('fade'); }, reduce ? 0 : 200);
       $('#bcount').textContent = `${k + 1} / ${STEPS.length}`;
       $('#bprog').style.width = `${((k + 1) / STEPS.length) * 100}%`;
       boot.classList.toggle('on', name === 'boot');
@@ -889,10 +893,13 @@
         const [x, y] = point(target);
         cursor.style.opacity = '1';
         cursor.style.transform = `translate(${x}px, ${y}px)`;
-        await wait(950, id);
+        await wait(1050, id);
+        cursor.classList.add('down');
         ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
         ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
-        await wait(300, id);
+        await wait(180, id);
+        cursor.classList.remove('down');
+        await wait(200, id);
       }
       render(k);
     };
@@ -901,7 +908,7 @@
       try {
         for (let k = from; k < STEPS.length; k++) {
           await go(k, id, k > from);
-          await wait(k === 0 ? 2200 : STEPS[k][4] === 'video' ? 3200 : 2600, id);
+          await wait(k === 0 ? 2300 : STEPS[k][4] === 'video' ? 4200 : 3000, id);
         }
         cursor.style.opacity = '0'; playing = false; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir');
       } catch { /* parado o cambiado a mano */ }
