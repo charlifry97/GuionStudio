@@ -76,38 +76,22 @@
     @keyframes bpop { from { transform: scale(.55); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } to { transform: scale(1); } }
     @keyframes bfade { from { opacity: 0; transform: translateY(.6cqw); } to { opacity: 1; transform: none; } }
     @keyframes bload { to { transform: scaleX(1); } }
-    .bhome { background: #eae8e3; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1c1b18; }
-    .bh-top { height: 5.7%; display: flex; align-items: center; justify-content: center; position: relative; background: #f2f1ee; border-bottom: 1px solid rgba(0,0,0,.07); }
-    .bh-top b { font-family: 'Fraunces', serif; font-size: 1cqw; }
-    .bh-ico { position: absolute; left: 1.6cqw; width: 1.6cqw; height: 1.6cqw; border-radius: .4cqw; background: rgba(0,0,0,.07); }
-    .bh-icons { position: absolute; right: 2cqw; display: flex; gap: 1.4cqw; }
-    .bh-icons i { width: 1cqw; height: 1cqw; border-radius: 50%; border: .12cqw solid #555; }
-    .bh-tabs { height: 4.7%; display: flex; align-items: center; padding-left: 1.4cqw; background: #f2f1ee; border-bottom: 1px solid rgba(0,0,0,.06); }
-    .bh-tabs span { font-size: .8cqw; padding: .3cqw .8cqw; border-radius: .5cqw; background: rgba(0,0,0,.07); }
-    .bh-hero { position: absolute; left: 19%; width: 61%; top: 14.8%; height: 30%; border-radius: 1.2cqw; display: flex; align-items: center; justify-content: space-between; padding: 0 3cqw; color: #f7f7f4;
-      background: radial-gradient(120% 140% at 85% 10%, #cb0f10 0%, transparent 45%), radial-gradient(90% 120% at 100% 100%, #f5d409 0%, transparent 40%), linear-gradient(115deg, #0b3f8a, #015cab 55%, #2a4f9e); box-shadow: 0 1.6cqw 3cqw -1.6cqw rgba(0,0,0,.4); }
-    .bh-hero strong { font-family: 'Fraunces', serif; font-size: 2.6cqw; display: block; }
-    .bh-hero img { width: 9.5cqw; height: auto; filter: drop-shadow(0 1cqw 1.4cqw rgba(0,0,0,.35)); }
-    .bh-btns { display: flex; gap: 1cqw; margin-top: 2cqw; }
-    .bh-btns span { font-size: .85cqw; font-weight: 600; padding: .9cqw 1.6cqw; border-radius: .7cqw; transition: transform 150ms, background 150ms; }
-    .bh-new { background: #f0efe9; color: #171b22; }
-    .bh-new.press { transform: scale(.94); background: #fff; }
-    .bh-open { border: 1px solid rgba(255,255,255,.35); }
-    .bh-recent { position: absolute; left: 19%; width: 61%; top: 50%; display: flex; flex-direction: column; gap: .8cqw; }
-    .bh-recent b { font-size: 1.1cqw; margin-bottom: .3cqw; }
-    .bh-recent span { display: flex; align-items: center; gap: 1cqw; background: #fff; border-radius: .8cqw; padding: 1cqw 1.2cqw; font-size: .85cqw; font-weight: 600; box-shadow: 0 .1cqw .3cqw rgba(0,0,0,.05); }
-    .bh-recent span i { width: 1.8cqw; height: 1.8cqw; border-radius: .4cqw; background: rgba(0,0,0,.07); }
-    .bh-recent small { font-weight: 400; color: #77736b; margin-left: auto; }
     .bcursor { position: absolute; left: 0; top: 0; width: 2.4cqw; height: 2.4cqw; fill: #111; stroke: #fff; stroke-width: 1.2; opacity: 0; transform: translate(70cqw, 40cqw); transition: transform 900ms var(--ease), opacity 300ms; z-index: 3; filter: drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.35)); }
     .bripple { position: absolute; left: 0; top: 0; width: 3cqw; height: 3cqw; margin: -1.5cqw 0 0 -1.5cqw; border-radius: 50%; background: rgba(1,92,171,.35); opacity: 0; z-index: 2; pointer-events: none; }
     .bripple.go { animation: bripple 500ms ease-out; }
     @keyframes bripple { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
-    .bsteps { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-    .bsteps button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .4rem .9rem; font: 600 .82rem 'Plus Jakarta Sans', sans-serif; cursor: pointer; color: var(--ink); transition: background 150ms, color 150ms; }
-    .bsteps button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-    .bsteps .breplay { margin-left: auto; color: var(--blue); }
-    .bcaption { color: var(--muted); margin: .7rem 0 0; min-height: 1.5em; }
-    @media (max-width: 560px) { .bsteps .breplay { margin-left: 0; } .bwin { border-radius: 10px; } }
+    .bvideo { position: absolute; left: 29.6%; top: 38.9%; width: 40.8%; height: 47.2%; object-fit: cover; border-radius: .7cqw; opacity: 0; transition: opacity 400ms var(--ease); pointer-events: none; z-index: 2; box-shadow: 0 1cqw 2cqw -1cqw rgba(0,0,0,.4); }
+    .bvideo.on { opacity: 1; }
+    .bprogress { height: 3px; background: rgba(0,0,0,.06); }
+    .bprogress i { display: block; height: 100%; width: 0; background: var(--blue); transition: width 400ms var(--ease); }
+    .bctrl { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; }
+    .bctrl button { border: 1px solid var(--line); background: #fff; border-radius: 999px; min-width: 2.3rem; height: 2.3rem; padding: 0 .8rem; font: 600 .9rem 'Plus Jakarta Sans', sans-serif; cursor: pointer; color: var(--ink); }
+    .bctrl button:hover { background: #f4f2ed; }
+    .bcount { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; margin-left: .3rem; }
+    .btitle { font-size: 1rem; }
+    .bctrl .breplay { margin-left: auto; color: var(--blue); }
+    .bcaption { color: var(--muted); margin: .6rem 0 0; min-height: 3em; max-width: 70ch; }
+    @media (max-width: 560px) { .bctrl .breplay { margin-left: 0; } .bwin { border-radius: 10px; } .btitle { width: 100%; order: 5; } }
     /* Botones de descarga de la portada: todos del mismo tamaño, en cuadrícula */
     .os-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 560px; }
     .os-btn { display: flex; align-items: center; gap: 0.6rem; height: 3.4rem; padding: 0 0.9rem; border-radius: 12px; font-weight: 600; font-size: 0.95rem; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); transition: transform 200ms var(--ease), background 200ms; min-width: 0; }
@@ -333,11 +317,11 @@
       <img class="hero-icon" src="icono.svg" alt="Icono de GuionStudio: una página de guion y un lápiz sobre un círculo rojo y un cuadro azul" width="250" height="250">
     </section>
 
-    <!-- ═════ Así arranca: capturas reales con el inicio simulado ═════ -->
+    <!-- ═════ Así se ve: recorrido por todo el programa (capturas vectoriales) ═════ -->
     <section id="arranque" class="boot-demo" aria-labelledby="ar">
       <span class="eyebrow">Así se ve</span>
-      <h2 id="ar">Ábrelo y empieza a escribir</h2>
-      <p class="intro">GuionStudio arranca, eliges una plantilla y ya tienes tu guion, tu historia y tus medias a mano. Son capturas reales del programa.</p>
+      <h2 id="ar">Un recorrido por todo GuionStudio</h2>
+      <p class="intro">Desde que se abre hasta que exportas: estructura, escaleta, personajes, búsqueda, tema oscuro, historia, medias, Carpeta madre y sincronización. Son pantallas reales del programa, en vectores: se ven nítidas a cualquier tamaño.</p>
       <div class="bwin" id="bwin">
         <div class="bscreen" id="bscreen">
           <div class="bview bboot on" data-view="boot">
@@ -345,36 +329,23 @@
             <b>GuionStudio</b>
             <span class="bbar"><i></i></span>
           </div>
-          <div class="bview bhome" data-view="inicio" aria-hidden="true">
-            <div class="bh-top"><span class="bh-ico"></span><b>GuionStudio</b><span class="bh-icons"><i></i><i></i><i></i><i></i><i></i></span></div>
-            <div class="bh-tabs"><span>⌂ Inicio</span></div>
-            <div class="bh-hero">
-              <div>
-                <strong>GuionStudio</strong>
-                <div class="bh-btns"><span class="bh-new" id="bhNew">＋ Crear nuevo guion</span><span class="bh-open">Abrir proyecto</span></div>
-              </div>
-              <img src="icono.svg" alt="">
-            </div>
-            <div class="bh-recent"><b>Proyectos recientes</b>
-              <span><i></i>Shrek<small>Shrek.guion</small></span>
-              <span><i></i>El último pavo real<small>EL_ULTIMO_PAVO_REAL_v2.guion</small></span>
-            </div>
-          </div>
-          <img class="bview" data-view="plantillas" src="capturas/app-plantillas.webp" alt="GuionStudio: elegir una plantilla narrativa" loading="lazy" width="1600" height="866">
-          <img class="bview" data-view="guion" src="capturas/app-guion.webp" alt="GuionStudio: el guion con su estructura" loading="lazy" width="1600" height="866">
-          <img class="bview" data-view="historia" src="capturas/app-historia.webp" alt="GuionStudio: la historia, con logline, sinopsis y Carpeta madre" loading="lazy" width="1600" height="866">
-          <img class="bview" data-view="medias" src="capturas/app-medias.webp" alt="GuionStudio: las medias de referencia" loading="lazy" width="1600" height="866">
+          <img class="bview bshot" id="bshotA" alt="">
+          <img class="bview bshot" id="bshotB" alt="">
+          <video class="bvideo" id="bvideo" muted loop playsinline preload="none" aria-label="Vídeo de muestra: el pantano al amanecer">
+            <source src="capturas/medias/pantano-amanecer.webm" type="video/webm">
+            <source src="capturas/medias/pantano-amanecer.mp4" type="video/mp4">
+          </video>
           <svg class="bcursor" id="bcursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6.5 1.6L16 20l-2.6 1.2-3.4-7.3L5 18z"/></svg>
           <span class="bripple" id="bripple"></span>
         </div>
+        <div class="bprogress" aria-hidden="true"><i id="bprog"></i></div>
       </div>
-      <div class="bsteps" role="tablist" aria-label="Pasos del arranque">
-        <button type="button" role="tab" data-go="boot">Arranque</button>
-        <button type="button" role="tab" data-go="inicio">Inicio</button>
-        <button type="button" role="tab" data-go="plantillas">Plantillas</button>
-        <button type="button" role="tab" data-go="guion">Guion</button>
-        <button type="button" role="tab" data-go="historia">Historia</button>
-        <button type="button" role="tab" data-go="medias">Medias</button>
+      <div class="bctrl">
+        <button type="button" id="bprev" aria-label="Paso anterior">‹</button>
+        <button type="button" id="bplay" aria-label="Pausar">❚❚</button>
+        <button type="button" id="bnext" aria-label="Paso siguiente">›</button>
+        <span class="bcount" id="bcount"></span>
+        <b class="btitle" id="btitle"></b>
         <button type="button" class="breplay" id="breplay">↻ Ver de nuevo</button>
       </div>
       <p class="bcaption" id="bcaption" aria-live="polite"></p>
@@ -857,71 +828,91 @@
   });
 
 
-  /* ── Así arranca: inicio simulado y capturas reales ── */
+  /* ── Así se ve: recorrido por todo el programa ── */
   (() => {
     const screen = $('#bscreen'); if (!screen) return;
-    const views = [...screen.querySelectorAll('.bview')];
-    const cursor = $('#bcursor'), ripple = $('#bripple'), cap = $('#bcaption');
-    const steps = [...document.querySelectorAll('.bsteps [data-go]')];
-    const CAPS = {
-      boot: 'Al abrirlo aparece GuionStudio…',
-      inicio: 'En Inicio creas un guion nuevo o abres tus proyectos recientes.',
-      plantillas: 'Elige una plantilla narrativa: el viaje del héroe, tres actos, ¡Salva al gato!… o empieza en blanco.',
-      guion: 'El guion, con su formato automático y la estructura de actos, secuencias y escenas a la izquierda.',
-      historia: 'La historia: argumento, sinopsis, storyline y logline, junto a la Carpeta madre con todos tus archivos.',
-      medias: 'Medias: tus fotos y vídeos de referencia, siempre a mano.',
-    };
-    let run = 0;
-    const show = (name) => {
-      views.forEach((v) => v.classList.toggle('on', v.dataset.view === name));
-      views.forEach((v) => v.setAttribute('aria-hidden', v.dataset.view === name ? 'false' : 'true'));
-      steps.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.go === name)));
-      cap.textContent = CAPS[name];
-      const boot = $('.bboot', screen);
-      if (name === 'boot') { boot.classList.remove('play'); void boot.offsetWidth; if (!reduce) boot.classList.add('play'); }
-    };
-    // Mueve el puntero a un punto (en % de la pantalla) o al centro de un elemento
-    const point = (target) => {
-      const r = screen.getBoundingClientRect();
-      if (target instanceof Element) { const e = target.getBoundingClientRect(); return [e.left - r.left + e.width / 2, e.top - r.top + e.height / 2]; }
-      return [(target[0] / 100) * r.width, (target[1] / 100) * r.height];
-    };
+    const shots = [$('#bshotA'), $('#bshotB')];
+    const boot = $('.bboot', screen), video = $('#bvideo'), cursor = $('#bcursor'), ripple = $('#bripple');
+    // Cada paso: pantalla (capturas/recorrido/<svg>.svg), título, texto y dónde se pulsa para llegar a ella (%)
+    const STEPS = [
+      ['boot', 'Arranque', 'Al abrir GuionStudio aparece su icono mientras se prepara.'],
+      ['inicio', 'Inicio', 'Desde Inicio creas un guion nuevo o abres tus proyectos recientes.'],
+      ['plantillas', 'Plantillas', 'Eliges una plantilla narrativa —el viaje del héroe, tres actos, ¡Salva al gato!, Freytag…— cada una con un ejemplo completo, o empiezas en blanco.', [19, 53.5]],
+      ['guion', 'Guion', 'Escribes y GuionStudio pone el formato: escenas, acción, personajes, diálogos y transiciones. A la izquierda, la estructura de actos, secuencias y escenas.', [68.6, 86]],
+      ['escaleta', 'Escaleta', 'La escaleta resume cada escena en una tarjeta que puedes desplegar.', [10.4, 21.8]],
+      ['personajes', 'Personajes', 'Los personajes del guion se recogen solos, con cuántas veces aparece cada uno.', [16.6, 21.8]],
+      ['locaciones', 'Locaciones', 'Y lo mismo con las locaciones de tus escenas.', [22.6, 21.8]],
+      ['estructura-ver', 'Resaltadores', 'Resalta el texto por categorías (investigación, revisar, personaje, tema…) y muestra solo la que quieras.', [65.4, 91.5]],
+      ['ortografia', 'Ortografía', 'El corrector ortográfico, en varios idiomas, te propone sugerencias y aprende tus palabras.', [92, 91.5]],
+      ['buscar-proyecto', 'Buscar', 'Busca en todo el proyecto: guion, historia y fichas a la vez.', [77.8, 4.4]],
+      ['reemplazar', 'Buscar y reemplazar', 'Buscar y reemplazar respetando los resaltados, con o sin tildes.', [97.2, 4.4]],
+      ['vista-impresa', 'Vista impresa', 'La vista impresa enseña el guion tal como saldrá en papel.', [98, 20]],
+      ['oscuro', 'Tema y papel', 'Tema claro u oscuro y seis colores de papel para escribir cómodo de día o de noche.', [81.4, 4.4]],
+      ['historia', 'Historia', 'La historia completa: argumento, sinopsis, storyline y logline, con la Carpeta madre al lado.', [15.6, 4.4]],
+      ['medias', 'Medias', 'Medias reúne las fotos y vídeos de referencia de la carpeta Referencias, con visor y anterior/siguiente.', [22.4, 4.4]],
+      ['medias', 'Vídeo', 'Los vídeos también se reproducen aquí mismo, sin salir del programa.', [20, 36.8], 'video'],
+      ['carpeta-madre', 'Carpeta madre', 'La Carpeta madre guarda todos los archivos del proyecto ordenados por carpetas y versiones.', [98.6, 55]],
+      ['papel-nuevo', 'Papel nuevo', 'Crea un archivo nuevo en la carpeta que elijas, en el formato que prefieras.', [75.7, 86.6]],
+      ['duplicados', 'Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', [92.7, 86.6]],
+      ['sincronizacion', 'Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', [91.5, 22]],
+      ['menu', 'Menú', 'El menú tiene todo a mano: abrir, guardar, exportar, diccionarios, idioma…', [97.2, 4.4]],
+      ['exportar', 'Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', [79, 54]],
+    ];
+    let idx = 0, front = 0, playing = true, run = 0;
+    const src = (n) => `capturas/recorrido/${n}.svg`;
+    const preload = (k) => { const st = STEPS[k]; if (st && st[0] !== 'boot') { const im = new Image(); im.src = src(st[0]); } };
     const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no()), reduce ? 0 : ms));
-    const moveTo = async (target, id) => {
-      const [x, y] = point(target);
-      cursor.style.opacity = '1';
-      cursor.style.transform = `translate(${x}px, ${y}px)`;
-      await wait(950, id);
+    const point = ([x, y]) => { const r = screen.getBoundingClientRect(); return [(x / 100) * r.width, (y / 100) * r.height]; };
+    const render = (k) => {
+      idx = k;
+      const [name, title, text, , extra] = STEPS[k];
+      $('#btitle').textContent = title;
+      $('#bcaption').textContent = text;
+      $('#bcount').textContent = `${k + 1} / ${STEPS.length}`;
+      $('#bprog').style.width = `${((k + 1) / STEPS.length) * 100}%`;
+      boot.classList.toggle('on', name === 'boot');
+      if (name === 'boot') { boot.classList.remove('play'); void boot.offsetWidth; if (!reduce) boot.classList.add('play'); shots.forEach((s) => s.classList.remove('on')); }
+      else if (shots[front].dataset.n !== name) {
+        front = 1 - front;
+        const im = shots[front];
+        im.dataset.n = name; im.src = src(name); im.alt = `GuionStudio: ${title}`;
+        const show = () => { im.classList.add('on'); shots[1 - front].classList.remove('on'); };
+        im.complete ? show() : (im.onload = show);
+      }
+      if (extra === 'video') { video.classList.add('on'); video.play().catch(() => {}); }
+      else { video.classList.remove('on'); video.pause(); }
+      preload(k + 1);
     };
-    const click = async (target, id) => {
-      const [x, y] = point(target);
-      ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
-      ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
-      if (target instanceof Element) { target.classList.add('press'); setTimeout(() => target.classList.remove('press'), 180); }
-      await wait(350, id);
+    const go = async (k, id, animate) => {
+      const target = STEPS[k][3];
+      if (animate && target && !reduce) {
+        const [x, y] = point(target);
+        cursor.style.opacity = '1';
+        cursor.style.transform = `translate(${x}px, ${y}px)`;
+        await wait(950, id);
+        ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
+        ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
+        await wait(300, id);
+      }
+      render(k);
     };
-    const play = async () => {
-      const id = ++run;
-      cursor.style.opacity = '0';
+    const play = async (from = 0) => {
+      const id = ++run; playing = true; $('#bplay').textContent = '❚❚'; $('#bplay').setAttribute('aria-label', 'Pausar');
       try {
-        show('boot'); await wait(2300, id);
-        show('inicio'); await wait(900, id);
-        await moveTo($('#bhNew'), id); await click($('#bhNew'), id);
-        show('plantillas'); await wait(1600, id);
-        await moveTo([73.7, 90.4], id); await click([73.7, 90.4], id);
-        show('guion'); await wait(3000, id);
-        await moveTo([10.2, 2.8], id); await click([10.2, 2.8], id);
-        show('historia'); await wait(3000, id);
-        await moveTo([14.6, 2.8], id); await click([14.6, 2.8], id);
-        show('medias'); await wait(1200, id);
-        cursor.style.opacity = '0';
-      } catch { /* otro paso elegido a mano: se para */ }
+        for (let k = from; k < STEPS.length; k++) {
+          await go(k, id, k > from);
+          await wait(k === 0 ? 2200 : STEPS[k][4] === 'video' ? 3200 : 2600, id);
+        }
+        cursor.style.opacity = '0'; playing = false; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir');
+      } catch { /* parado o cambiado a mano */ }
     };
-    steps.forEach((b) => b.addEventListener('click', () => { run++; cursor.style.opacity = '0'; show(b.dataset.go); }));
-    $('#breplay').addEventListener('click', () => play());
-    show('boot');
-    // Empieza al llegar a la sección
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); play(); } }, { threshold: 0.35 });
+    const stop = () => { run++; playing = false; cursor.style.opacity = '0'; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir'); };
+    $('#bprev').addEventListener('click', () => { stop(); render(Math.max(0, idx - 1)); });
+    $('#bnext').addEventListener('click', () => { stop(); render(Math.min(STEPS.length - 1, idx + 1)); });
+    $('#bplay').addEventListener('click', () => (playing ? stop() : play(idx >= STEPS.length - 1 ? 0 : idx)));
+    $('#breplay').addEventListener('click', () => play(0));
+    render(0);
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); play(0); } }, { threshold: 0.35 });
     io.observe(screen);
   })();
 
