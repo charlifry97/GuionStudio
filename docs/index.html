@@ -81,6 +81,19 @@
     .bripple { position: absolute; left: 0; top: 0; width: 3cqw; height: 3cqw; margin: -1.5cqw 0 0 -1.5cqw; border-radius: 50%; background: rgba(1,92,171,.35); opacity: 0; z-index: 2; pointer-events: none; }
     .bripple.go { animation: bripple 500ms ease-out; }
     @keyframes bripple { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
+    /* Escritura simulada sobre la hoja del guion (posición medida en la captura) */
+    .btyper { position: absolute; left: 29.34%; top: 19.6%; width: 59.55%; bottom: 5.6%; background: #f1eee5; opacity: 0; transition: opacity 450ms var(--ease); z-index: 1; overflow: hidden; pointer-events: none;
+      font-family: 'Courier Prime', 'Courier New', monospace; font-size: 1.12cqw; line-height: 1.55; color: #24221e; padding: 3.4cqw 7cqw 0 8.5cqw; }
+    .btyper.on { opacity: 1; }
+    .btyper .ln { animation: none; }
+    .btyper .ln.typing { color: #24221e; font-weight: 400; font-style: normal; text-transform: none; margin-left: 0; margin-right: 0; text-align: left; }
+    .btyper .ln.typing::before { content: none; }
+    .btyper .caret { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; margin-left: 1px; background: #015cab; animation: bcaret 1s steps(1) infinite; }
+    @keyframes bcaret { 50% { opacity: 0; } }
+    .btyper .tag { display: inline-block; position: static; transform: none; margin-left: .8em; font-size: .62em; vertical-align: .15em; animation: btag 1.8s var(--ease) both; }
+    @keyframes btag { 0% { opacity: 0; transform: translateY(4px); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    .btyper .ln.fresh { animation: bfresh 700ms var(--ease); }
+    @keyframes bfresh { from { background: rgba(1,92,171,.14); } to { background: transparent; } }
     .bvideo { position: absolute; left: 20.56%; top: 25.68%; width: 58.89%; height: 65.43%; object-fit: cover; border-radius: .7cqw; opacity: 0; transition: opacity 400ms var(--ease); pointer-events: none; z-index: 2; box-shadow: 0 1cqw 2cqw -1cqw rgba(0,0,0,.4); }
     .bvideo.on { opacity: 1; }
     .bprogress { height: 3px; background: rgba(0,0,0,.06); }
@@ -335,6 +348,7 @@
           </div>
           <img class="bview bshot" id="bshotA" alt="">
           <img class="bview bshot" id="bshotB" alt="">
+          <div class="btyper" id="btyper" aria-hidden="true"><div id="btyperIn"></div></div>
           <video class="bvideo" id="bvideo" muted loop playsinline preload="none" aria-label="Vídeo de muestra: el pantano al amanecer">
             <source src="capturas/medias/pantano-amanecer.webm" type="video/webm">
             <source src="capturas/medias/pantano-amanecer.mp4" type="video/mp4">
@@ -842,7 +856,7 @@
       ['boot', 'Arranque', 'Al abrir GuionStudio aparece su icono mientras se prepara.'],
       ['inicio', 'Inicio', 'Desde Inicio creas un guion nuevo o abres tus proyectos recientes.'],
       ['plantillas', 'Plantillas', 'Eliges una plantilla narrativa —el viaje del héroe, tres actos, ¡Salva al gato!, Freytag…— cada una con un ejemplo completo, o empiezas en blanco.', [27.67, 36.68]],
-      ['guion', 'Guion', 'Escribes y GuionStudio pone el formato: escenas, acción, personajes, diálogos y transiciones. A la izquierda, la estructura de actos, secuencias y escenas.', [75.36, 91.33]],
+      ['guion', 'Guion', 'Escribes y GuionStudio pone el formato: reconoce cada línea —escena, acción, personaje, acotación o diálogo— y la coloca en su sitio.', [75.36, 91.33], 'type'],
       ['escaleta', 'Escaleta', 'La escaleta resume cada escena en una tarjeta que puedes desplegar.', [7.3, 14.57]],
       ['personajes', 'Personajes', 'Los personajes del guion se recogen solos, con cuántas veces aparece cada uno.', [11.52, 14.57]],
       ['locaciones', 'Locaciones', 'Y lo mismo con las locaciones de tus escenas.', [15.74, 14.57]],
@@ -863,6 +877,40 @@
       ['exportar', 'Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', [89.72, 36.17]],
     ];
     let idx = 0, front = 0, playing = true, run = 0;
+    // Escritura simulada: cada línea se escribe y, al terminarla, toma su formato
+    const typer = $('#btyper'), typerIn = $('#btyperIn');
+    const TYPED = ['INT. CAFETERÍA - DÍA', 'Fiona espera junto a la ventana con dos cafés.', 'FIONA', '(nerviosa)', '¿Y si no viene?'];
+    const typeScene = async (id) => {
+      typerIn.innerHTML = ''; typer.classList.add('on');
+      let prev = null, n = 0;
+      await wait(500, id);
+      for (const text of TYPED) {
+        const line = document.createElement('p'); line.className = 'ln typing';
+        const span = document.createElement('span'), caret = document.createElement('i');
+        caret.className = 'caret'; line.append(span, caret); typerIn.appendChild(line);
+        for (let i = 1; i <= text.length; i++) { span.textContent = text.slice(0, i); await wait(text.length > 30 ? 28 : 55, id); }
+        await wait(280, id);
+        const type = classify(text, prev); prev = type;
+        caret.remove();
+        line.className = 'ln fresh ' + type;
+        if (type === 'scene') line.dataset.n = ++n;
+        const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = LABEL[type]; line.appendChild(tag);
+        await wait(650, id);
+      }
+      await wait(1400, id);
+    };
+    const hideTyper = () => { typer.classList.remove('on'); };
+    // Paso visto a mano (flechas): la escena ya escrita y con su formato
+    const typedStatic = () => {
+      typerIn.innerHTML = ''; let prev = null, n = 0;
+      for (const text of TYPED) {
+        const type = classify(text, prev); prev = type;
+        const line = document.createElement('p'); line.className = 'ln ' + type; line.textContent = text;
+        if (type === 'scene') line.dataset.n = ++n;
+        typerIn.appendChild(line);
+      }
+      typer.classList.add('on');
+    };
     const src = (n) => `capturas/recorrido/${n}.svg`;
     const preload = (k) => { const st = STEPS[k]; if (st && st[0] !== 'boot') { const im = new Image(); im.src = src(st[0]); } };
     const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no()), reduce ? 0 : ms));
@@ -889,6 +937,8 @@
       boot.classList.toggle('on', name === 'boot');
       if (name === 'boot') { boot.classList.remove('play'); void boot.offsetWidth; if (!reduce) boot.classList.add('play'); shots.forEach((s) => s.classList.remove('on')); }
       else showShot(name, title);
+      if (extra !== 'type') hideTyper();
+      else if (!playing) typedStatic();
       if (extra === 'video') { video.classList.add('on'); video.play().catch(() => {}); }
       else { video.classList.remove('on'); video.pause(); }
       preload(k + 1);
@@ -947,7 +997,8 @@
       try {
         for (let k = from; k < STEPS.length; k++) {
           await go(k, id, k > from);
-          await wait(k === 0 ? 2300 : STEPS[k][4] === 'video' ? 4200 : 3000, id);
+          if (STEPS[k][4] === 'type' && !reduce) { await wait(900, id); cursor.style.opacity = '0'; await typeScene(id); }
+          else await wait(k === 0 ? 2300 : STEPS[k][4] === 'video' ? 4200 : 3000, id);
         }
         cursor.style.opacity = '0'; playing = false; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir');
       } catch { /* parado o cambiado a mano */ }
