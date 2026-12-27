@@ -441,3 +441,32 @@ html.gs-tablet .gs-brush-on {
   -webkit-touch-callout: none;
   touch-action: none;
 }
+
+/* ── Cabecera compacta: menos alto para la barra superior, las pestañas y las
+   barras del editor, para dejar más pantalla al guion (los botones siguen ≥ 32 px) ── */
+html.gs-phone header.gs-glass-bar {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  row-gap: 0.125rem;
+  min-height: 2.75rem;
+}
+html.gs-phone [role='tablist'][aria-label] {
+  min-height: 2.375rem;
+}
+html.gs-phone [role='tablist'][aria-label] > * {
+  height: 2rem;
+}
+html.gs-phone main .gs-glass-toolbar.border-b,
+html.gs-phone main .gs-glass-toolbar.border-t {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+/* La hoja empieza más arriba: menos margen sobre el papel y dentro de él (las dos
+   capas del editor, el fondo con formato y el textarea, con el mismo relleno) */
+html.gs-phone main .overflow-y-auto:has(> .gs-sheet-swap) {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+html.gs-phone .gs-editor-layer {
+  padding-top: 1.5rem !important;
+}
