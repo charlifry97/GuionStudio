@@ -1,6 +1,6 @@
 import { Save } from 'lucide-react';
 
-/** Guarda lo escrito en la Carpeta madre: actualiza el archivo abierto si el cambio es pequeño (menos de un 5 %) o crea una versión nueva si no. */
+/** Guarda lo escrito en la Carpeta madre: actualiza el archivo abierto si el cambio es pequeño; si pasa del 30 % o de 300 caracteres, pregunta si se guarda como versión nueva. */
 export function SaveVersionButton({ fileName, onClick }: { fileName: string; onClick: () => void }) {
   return (
     <button
@@ -8,7 +8,7 @@ export function SaveVersionButton({ fileName, onClick }: { fileName: string; onC
       onClick={onClick}
       title={
         fileName
-          ? `Guardar ${fileName}: se actualiza si cambia un 5 % o menos (de una página en textos largos); si no, versión nueva`
+          ? `Guardar ${fileName}: se actualiza; si cambia más de un 30 % o de 300 caracteres, te pregunta si es una versión nueva`
           : 'Guardar en la Carpeta madre'
       }
       aria-label="Guardar cambios"

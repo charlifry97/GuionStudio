@@ -3,17 +3,13 @@
 //
 // Se cuentan los caracteres de las palabras quitadas y añadidas (sin mayúsculas ni
 // puntuación; cambiar una palabra por otra cuenta una vez, y mover párrafos no cuenta).
-// El porcentaje se calcula sobre:
-//  - el texto entero, si tiene hasta 2 páginas;
-//  - una sola página, si es más largo: así, en un guion de 90 páginas, reescribir media
-//    página ya es un cambio grande aunque sea poco respecto al total.
+// Se compara siempre con el archivo del que se parte (el abierto, o la última versión
+// nueva). Es una versión nueva solo si cambia más de un 30 % o más de 300 caracteres.
 
-/** Caracteres de una página estándar (cuartilla) */
-export const PAGE_CHARS = 1800;
-/** Por encima de este porcentaje de cambio, se considera una versión nueva */
-export const NEW_VERSION_CHANGE = 0.05;
-/** Tiempo de una sesión de trabajo sobre un elemento */
-export const VERSION_WINDOW_MS = 60 * 60 * 1000;
+/** Una versión nueva solo se plantea si cambia más de este porcentaje del archivo de partida… */
+export const NEW_VERSION_RATIO = 0.3;
+/** …o más de estos caracteres */
+export const NEW_VERSION_CHARS = 300;
 
 const words = (text: string) =>
   text
@@ -31,23 +27,27 @@ export function changedChars(before: string, after: string): number {
   for (const w of words(after)) {
     const n = counts.get(w);
     if (n) counts.set(w, n - 1);
-    else added += w.length;
+    else added += w.length + 1; // la palabra y su espacio, como se teclea
   }
   let removed = 0;
-  for (const [w, n] of counts) removed += w.length * n;
+  for (const [w, n] of counts) removed += (w.length + 1) * n;
   // Solo espacios o puntuación: se cuenta como un cambio mínimo
   if (!added && !removed) return before.trim() === after.trim() ? 0 : 1;
   return Math.max(added, removed);
 }
 
-/** Fracción cambiada (0 = igual), medida sobre el texto o sobre una página */
+/** Fracción cambiada respecto al texto de partida (0 = igual) */
 export function changeRatio(before: string, after: string): number {
   const changed = changedChars(before, after);
   if (!changed) return 0;
-  const length = Math.max(before.trim().length, after.trim().length, 1);
-  const base = length > 2 * PAGE_CHARS ? PAGE_CHARS : length;
-  return changed / base;
+  return changed / Math.max(before.trim().length, after.trim().length, 1);
 }
 
-export const isSmallChange = (before: string, after: string) =>
-  changeRatio(before, after) <= NEW_VERSION_CHANGE;
+/** Cambio grande: más de un 30 % del texto o más de 300 caracteres */
+export function isBigChange(before: string, after: string): boolean {
+  const changed = changedChars(before, after);
+  if (!changed) return false;
+  return changed > NEW_VERSION_CHARS || changed / Math.max(before.trim().length, after.trim().length, 1) > NEW_VERSION_RATIO;
+}
+
+export const isSmallChange = (before: string, after: string) => !isBigChange(before, after);
