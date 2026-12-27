@@ -377,6 +377,13 @@ export interface Translations {
       items: Record<TemplateId, { name: string; author: string; description: string }>;
     };
   };
+  quit: {
+    title: string;
+    body: string;
+    saveAll: string;
+    discard: string;
+    finishSaving: string;
+  };
   update: {
     title: string;
     current: (v: string) => string;
@@ -833,7 +840,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       recovery: {
         title: 'Sesiones recuperables',
-        subtitle: 'Se encontraron borradores guardados automáticamente en este navegador.',
+        subtitle: 'GuionStudio se cerró con cambios sin guardar. Puedes recuperarlos aquí.',
         newDraft: 'Borrador nuevo',
         recover: 'Recuperar',
         notNow: 'Ahora no',
@@ -906,6 +913,13 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    quit: {
+      title: 'Tienes cambios sin guardar',
+      body: 'Antes de cerrar GuionStudio, ¿guardas estos proyectos?',
+      saveAll: 'Guardar todo y cerrar',
+      discard: 'Cerrar sin guardar',
+      finishSaving: 'Termina de guardar los proyectos nuevos y vuelve a cerrar el programa.',
     },
     update: {
       title: 'Actualizar programa',
@@ -1365,7 +1379,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       recovery: {
         title: 'Recoverable sessions',
-        subtitle: 'Auto-saved drafts were found in this browser.',
+        subtitle: 'GuionStudio closed with unsaved changes. You can recover them here.',
         newDraft: 'New draft',
         recover: 'Recover',
         notNow: 'Not now',
@@ -1437,6 +1451,13 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    quit: {
+      title: 'You have unsaved changes',
+      body: 'Before closing GuionStudio, save these projects?',
+      saveAll: 'Save all and close',
+      discard: 'Close without saving',
+      finishSaving: 'Finish saving the new projects and close the app again.',
     },
     update: {
       title: 'Update app',
@@ -1894,7 +1915,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       recovery: {
         title: 'Sessions récupérables',
-        subtitle: 'Des brouillons enregistrés automatiquement ont été trouvés.',
+        subtitle: 'GuionStudio s’est fermé avec des modifications non enregistrées. Vous pouvez les récupérer ici.',
         newDraft: 'Nouveau brouillon',
         recover: 'Récupérer',
         notNow: 'Plus tard',
@@ -1966,6 +1987,13 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    quit: {
+      title: 'Vous avez des modifications non enregistrées',
+      body: 'Avant de fermer GuionStudio, enregistrer ces projets ?',
+      saveAll: 'Tout enregistrer et fermer',
+      discard: 'Fermer sans enregistrer',
+      finishSaving: 'Terminez d’enregistrer les nouveaux projets puis refermez le programme.',
     },
     update: {
       title: 'Mettre à jour le programme',
@@ -2425,7 +2453,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       recovery: {
         title: 'Sessões recuperáveis',
-        subtitle: 'Rascunhos salvos automaticamente foram encontrados neste navegador.',
+        subtitle: 'O GuionStudio fechou com alterações por guardar. Pode recuperá-las aqui.',
         newDraft: 'Novo rascunho',
         recover: 'Recuperar',
         notNow: 'Agora não',
@@ -2497,6 +2525,13 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    quit: {
+      title: 'Tem alterações por guardar',
+      body: 'Antes de fechar o GuionStudio, guarda estes projetos?',
+      saveAll: 'Guardar tudo e fechar',
+      discard: 'Fechar sem guardar',
+      finishSaving: 'Termine de guardar os projetos novos e feche o programa de novo.',
     },
     update: {
       title: 'Atualizar programa',

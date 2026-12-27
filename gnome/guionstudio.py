@@ -1976,12 +1976,14 @@ def main() -> int:
             if self._closing or self.webview.is_loading():
                 return False
             self._closing = True
+            # La página avisa si hay cambios sin guardar («close-hold» para el reloj y
+            # «close-cancel» deja seguir trabajando); si no, se despide y pide «quit»
             self.webview.evaluate_javascript(
-                "window.gsGoodbye ? window.gsGoodbye() : "
+                "window.gsRequestClose ? window.gsRequestClose() : window.gsGoodbye ? window.gsGoodbye() : "
                 "window.webkit.messageHandlers.gs.postMessage('quit')",
                 -1, None, None, None, None, None,
             )
-            GLib.timeout_add(4000, self._quit)  # por si la página no responde
+            self._close_timer = GLib.timeout_add(4000, self._quit)  # por si la página no responde
             return True
 
         def _quit(self):
@@ -2119,6 +2121,13 @@ def main() -> int:
             action = value.to_string()
             if action == "quit":
                 self.destroy()
+            elif action == "close-hold":
+                # Se está preguntando si guardar: no se cierra solo
+                if getattr(self, "_close_timer", None):
+                    GLib.source_remove(self._close_timer)
+                    self._close_timer = None
+            elif action == "close-cancel":
+                self._closing = False
             elif action == "close":
                 self.close()
             elif action == "minimize":

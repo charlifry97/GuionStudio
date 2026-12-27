@@ -126,7 +126,7 @@ export function readBase(): Base {
 
 export function writeBase(base: Base) {
   localStorage.setItem(RECENT_KEY, JSON.stringify(base.recent));
-  localStorage.setItem(RECOVERY_KEY, JSON.stringify(base.recovery));
+  // La recuperación es de este aparato (lo que quedó sin guardar al cerrarlo): no se sustituye
   for (const [suffix, words] of Object.entries(base.dictionaries)) {
     if (/^[\w.-]+$/.test(suffix)) localStorage.setItem(`${DICT_PREFIX}${suffix}`, JSON.stringify(words));
   }

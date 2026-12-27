@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import appIcon from '../assets/icono.svg';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION, DOWNLOADS_PAGE, applyUpdate, checkForUpdate, desktopRestart, desktopStatus, updateMode, type UpdateStatus } from '../lib/updater';
 import {
@@ -1373,51 +1375,73 @@ export function RecoveryModal({
     }
   };
 
-  return (
-    <ModalFrame
-      title={t.modals.recovery.title}
-      subtitle={t.modals.recovery.subtitle}
-      onClose={onClose}
+  // Con el aspecto de la tarjeta de Inicio: colores de GuionStudio, icono y botones claros
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return createPortal(
+    <div
+      className="gs-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[3px]"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="flex flex-col gap-2.5">
-        {entries.map((entry) => (
-          <div
-            key={entry.id}
-            className="rounded-xl border border-[var(--gs-border)] bg-black/[0.03] dark:bg-white/[0.05] p-3 flex items-center justify-between gap-3"
-          >
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-[var(--gs-text)] truncate">
-                {entry.title || t.common.untitled}
-              </div>
-              <div className="text-xs text-[var(--gs-muted)] tabular-nums">
-                {entry.baseFile || t.modals.recovery.newDraft} · {formatTime(entry.savedAt)}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => onDiscard(entry.id)}
-                className={btnSecondary}
-              >
-                {t.common.discard}
-              </button>
-              <button
-                type="button"
-                onClick={(e) => onRecover(entry, e.currentTarget)}
-                className={btnPrimary}
-              >
-                {t.modals.recovery.recover}
-              </button>
-            </div>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.modals.recovery.title}
+        className="gs-hero gs-modal-panel relative w-full max-w-lg rounded-2xl p-6 sm:p-7 text-[#f7f7f4] flex flex-col gap-4 max-h-[88vh] overflow-hidden"
+      >
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-2xl sm:text-[28px] font-bold leading-tight">{t.modals.recovery.title}</h2>
+            <p className="text-sm text-white/85 mt-1.5 leading-relaxed">{t.modals.recovery.subtitle}</p>
           </div>
-        ))}
-        <div className="pt-3 border-t border-[var(--gs-border)] flex justify-end">
-          <button type="button" onClick={onClose} className={btnSecondary}>
+          <img src={appIcon} alt="" aria-hidden="true" className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 drop-shadow-[0_8px_14px_rgba(0,0,0,0.35)]" />
+        </div>
+        <div className="flex flex-col gap-2.5 overflow-y-auto min-h-0 -mx-1 px-1">
+          {entries.map((entry) => (
+            <div
+              key={entry.id}
+              className="rounded-xl bg-white/12 border border-white/20 backdrop-blur-sm p-3 flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-semibold truncate">{entry.title || t.common.untitled}</div>
+                <div className="text-xs text-white/75 tabular-nums truncate">
+                  {entry.baseFile || t.modals.recovery.newDraft} · {formatTime(entry.savedAt)}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onDiscard(entry.id)}
+                  className="gs-press h-9 px-3.5 rounded-lg border border-white/30 text-xs font-semibold text-white hover:bg-white/12 cursor-pointer"
+                >
+                  {t.common.discard}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => onRecover(entry, e.currentTarget)}
+                  className="gs-press h-9 px-3.5 rounded-lg bg-[#f0efe9] text-[#171b22] text-xs font-bold hover:bg-white shadow-sm cursor-pointer"
+                >
+                  {t.modals.recovery.recover}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="gs-press h-9 px-4 rounded-lg border border-white/30 text-sm font-medium text-white hover:bg-white/12 cursor-pointer"
+          >
             {t.modals.recovery.notNow}
           </button>
         </div>
       </div>
-    </ModalFrame>
+    </div>,
+    document.body
   );
 }
 
@@ -1489,6 +1513,59 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
         <button type="button" onClick={onClose} className={`${btnPrimary} mt-1`}>
           {t.common.close}
         </button>
+      </div>
+    </ModalFrame>
+  );
+}
+
+// ────────────────────────── Cerrar con cambios sin guardar ──────────────────────────
+
+export function QuitUnsavedModal({
+  titles,
+  onSaveAll,
+  onDiscard,
+  onCancel,
+}: {
+  titles: string[];
+  onSaveAll: () => Promise<void> | void;
+  onDiscard: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useI18n();
+  const [saving, setSaving] = useState(false);
+  return (
+    <ModalFrame title={t.quit.title} subtitle={t.quit.body} onClose={onCancel} maxWidth="max-w-md">
+      <div className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-1.5 text-sm text-[var(--gs-text)]">
+          {titles.map((title, i) => (
+            <li key={`${title}-${i}`} className="rounded-lg border border-[var(--gs-border)] px-3 py-2 font-medium truncate">
+              {title}
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <button type="button" className={btnSecondary} onClick={onCancel} disabled={saving}>
+            {t.common.cancel}
+          </button>
+          <button type="button" className={btnSecondary} onClick={onDiscard} disabled={saving}>
+            {t.quit.discard}
+          </button>
+          <button
+            type="button"
+            className={btnPrimary}
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await onSaveAll();
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {t.quit.saveAll}
+          </button>
+        </div>
       </div>
     </ModalFrame>
   );

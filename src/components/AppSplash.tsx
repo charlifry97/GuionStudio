@@ -6,9 +6,15 @@ const EASE = 'cubic-bezier(0.45, 0, 0.2, 1)';
 
 type Mode = 'idle' | 'outro';
 
-const post = (msg: string) =>
-  (window as unknown as { webkit?: { messageHandlers?: { gs?: { postMessage: (m: string) => void } } } })
-    .webkit?.messageHandlers?.gs?.postMessage(msg);
+/** Mensajes al lanzador: GNOME (webkit) o Mac/Windows (pywebview, solo «quit») */
+export const post = (msg: string) => {
+  const w = window as unknown as {
+    webkit?: { messageHandlers?: { gs?: { postMessage: (m: string) => void } } };
+    pywebview?: { api?: { quit?: () => unknown } };
+  };
+  if (w.webkit?.messageHandlers?.gs) w.webkit.messageHandlers.gs.postMessage(msg);
+  else if (msg === 'quit') void w.pywebview?.api?.quit?.();
+};
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

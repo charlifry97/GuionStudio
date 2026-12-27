@@ -284,6 +284,22 @@ export function saveRecoverySession(entry: RecoveryEntry): void {
   writeJson(KEYS.recovery, next);
 }
 
+/**
+ * Al arrancar: las sesiones que quedaron sin guardar al cerrar se ofrecen una sola vez.
+ * Devuelve las que hay que ofrecer ahora y las deja marcadas; las ya ofrecidas hace más
+ * de 7 días se borran.
+ */
+export function takeRecoveryToOffer(): RecoveryEntry[] {
+  const all = loadRecoverySessions();
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const fresh = all.filter((e) => !e.offered);
+  const kept = all
+    .filter((e) => !e.offered || Date.now() - e.savedAt < week)
+    .map((e) => ({ ...e, offered: true }));
+  writeJson(KEYS.recovery, kept);
+  return fresh;
+}
+
 export function removeRecoverySession(id: string): RecoveryEntry[] {
   const next = loadRecoverySessions().filter((item) => item.id !== id);
   writeJson(KEYS.recovery, next);

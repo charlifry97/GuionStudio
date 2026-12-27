@@ -203,6 +203,30 @@ class Api:
             except Exception:
                 pass
 
+    # Cerrar la ventana: si hay cambios sin guardar la página pregunta antes (gsRequestClose)
+    _allow_close = False
+
+    def quit(self) -> None:
+        """La página ya ha preguntado (o no había nada sin guardar): se cierra de verdad."""
+        self._allow_close = True
+        if self._window is not None:
+            self._window.destroy()
+
+    def on_closing(self):
+        if self._allow_close or self._window is None:
+            return True
+
+        def ask():
+            try:
+                asked = self._window.evaluate_js("window.gsRequestClose ? (window.gsRequestClose(), 'si') : 'no'")
+            except Exception:  # la página no responde: se cierra
+                asked = "no"
+            if asked != "si":
+                self.quit()
+
+        threading.Thread(target=ask, daemon=True).start()
+        return False
+
     def stop(self) -> None:
         if self._lan_sync is not None:
             try:
@@ -289,6 +313,7 @@ def main() -> int:
     )
     api._window = window
     window.events.loaded += lambda: window.evaluate_js(ON_LOADED_JS)
+    window.events.closing += api.on_closing
     window.events.closed += api.stop
 
     # Las exportaciones (PDF, Word…) se descargan con el diálogo «Guardar» del sistema

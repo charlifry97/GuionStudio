@@ -17,10 +17,11 @@ import {
   type EnvelopeLaunch,
   type EnvelopeOrigin,
 } from './components/EnvelopeTransition';
-import { AppSplash } from './components/AppSplash';
+import { AppSplash, post as postToLauncher } from './components/AppSplash';
 import {
   AboutModal,
   UpdateModal,
+  QuitUnsavedModal,
   ExportCompleteModal,
   ExportPartialModal,
   ExportScriptModal,
@@ -59,7 +60,7 @@ import {
   loadPaperPreset,
   loadPersonalDictionary,
   loadRecentProjects,
-  loadRecoverySessions,
+  takeRecoveryToOffer,
   loadShortcuts,
   loadSpellEnabled,
   loadSpellExtraLanguages,
@@ -128,6 +129,7 @@ type ActiveModal =
   | { type: 'unsaved'; docId: string; title: string }
   | { type: 'about' }
   | { type: 'update' }
+  | { type: 'quit-unsaved' }
   | { type: 'templates' };
 
 function makeId(prefix = 'doc'): string {
@@ -223,8 +225,9 @@ export default function App() {
   const [activeTabId, setActiveTabId] = useState<'home' | string>('home');
   const [recents, setRecents] = useState<RecentProjectEntry[]>(() => loadRecentProjects());
   const [selectedRecentId, setSelectedRecentId] = useState<string | null>(null);
+  // Solo las sesiones que quedaron sin guardar al cerrar el programa (se ofrecen una vez)
   const [recoveryEntries, setRecoveryEntries] = useState<RecoveryEntry[]>(() =>
-    loadRecoverySessions()
+    takeRecoveryToOffer()
   );
 
   const [paperName, setPaperName] = useState<PaperPresetName>(() => loadPaperPreset());
@@ -346,7 +349,7 @@ export default function App() {
     root.style.setProperty('--gs-paper-border', paper.border);
   }, [isDark, paper]);
 
-  const scanLocalFiles = useCallback(async (openRecoveryIfFound = false) => {
+  const scanLocalFiles = useCallback(async () => {
     try {
       const statusRes = await fetch('/api/local/status', { cache: 'no-store' });
       const statusCt = statusRes.headers.get('content-type') ?? '';
@@ -365,27 +368,12 @@ export default function App() {
       const data = (await scanRes.json()) as {
         docsRoots?: string[];
         projects?: LocalProjectSummary[];
-        recoveries?: RecoveryEntry[];
       };
       if (data.docsRoots) setLocalDocsRoots(data.docsRoots);
       setLocalProjects(Array.isArray(data.projects) ? data.projects : []);
 
-      if (Array.isArray(data.recoveries) && data.recoveries.length > 0) {
-        setRecoveryEntries((prev) => {
-          const seen = new Set(prev.map((e) => e.id));
-          const merged = [...prev];
-          for (const rec of data.recoveries ?? []) {
-            if (!seen.has(rec.id) && rec.project) {
-              seen.add(rec.id);
-              merged.push(rec);
-            }
-          }
-          return merged;
-        });
-        if (openRecoveryIfFound) {
-          setModal((m) => (m.type === 'none' ? { type: 'recovery' } : m));
-        }
-      }
+      // Los borradores antiguos que encuentra el lanzador (instalaciones viejas) ya no abren
+      // la recuperación: solo se ofrece lo que quedó sin guardar al cerrar este programa.
     } catch {
       // Running in pure web/browser mode; silently ignore.
     }
@@ -396,7 +384,7 @@ export default function App() {
     if (recoveryEntries.length > 0) {
       setModal({ type: 'recovery' });
     }
-    void scanLocalFiles(true);
+    void scanLocalFiles();
     // Only check on initial mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -432,7 +420,6 @@ export default function App() {
           project: serializeProject(doc),
         });
       }
-      setRecoveryEntries(loadRecoverySessions());
     }, 2000);
     return () => window.clearTimeout(timer);
   }, [docs, t.common.untitled]);
@@ -803,7 +790,7 @@ export default function App() {
           });
           if (res.ok) {
             savedDirectly = true;
-            void scanLocalFiles(false);
+            void scanLocalFiles();
           }
         } catch {
           savedDirectly = false;
@@ -823,7 +810,8 @@ export default function App() {
         project,
       });
       setRecents(nextRecents);
-      setRecoveryEntries(removeRecoverySession(doc.autosaveId));
+      removeRecoverySession(doc.autosaveId);
+      setRecoveryEntries((prev) => prev.filter((e) => e.id !== doc.autosaveId));
 
       updateDoc(doc.id, (prev) => ({
         ...prev,
@@ -832,6 +820,8 @@ export default function App() {
       }));
       flashSavedCheck();
       notify(t.toasts.savedAs(targetName));
+      // false: hizo falta el diálogo de guardar (no se debe cerrar el programa a mitad)
+      return savedDirectly;
     },
     [localNative, scanLocalFiles, updateDoc, flashSavedCheck, notify, t.toasts.savedAs]
   );
@@ -843,7 +833,8 @@ export default function App() {
       const target = docs.find((d) => d.id === id);
       if (target) {
         checkFolderFilesRef.current(target);
-        setRecoveryEntries(removeRecoverySession(target.autosaveId));
+        removeRecoverySession(target.autosaveId);
+        setRecoveryEntries((prev) => prev.filter((e) => e.id !== target.autosaveId));
       }
       setDocs((prev) => {
         const idx = prev.findIndex((d) => d.id === id);
@@ -1121,6 +1112,29 @@ export default function App() {
     [writeWorkspace, askVersion]
   );
   checkFolderFilesRef.current = checkFolderFiles;
+
+  // Cerrar el programa: si hay cambios sin guardar, se pregunta antes (el lanzador espera)
+  const goodbye = () => {
+    const w = window as unknown as { gsGoodbye?: () => void };
+    if (w.gsGoodbye) w.gsGoodbye();
+    else postToLauncher('quit');
+  };
+  useEffect(() => {
+    const w = window as unknown as { gsRequestClose?: () => void };
+    w.gsRequestClose = () => {
+      checkFolderFilesRef.current();
+      if (!docsRef.current.some((d) => d.modified)) {
+        goodbye();
+        return;
+      }
+      postToLauncher('close-hold');
+      setModal({ type: 'quit-unsaved' });
+    };
+    return () => {
+      delete w.gsRequestClose;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     const timer = window.setInterval(() => checkFolderFiles(), 60 * 1000);
     // Al pasar la app a segundo plano (móvil) o esconder la ventana, se revisa al momento
@@ -1715,7 +1729,7 @@ export default function App() {
               localDocsRoots={localDocsRoots}
               localProjects={localProjects}
               onOpenLocalProject={(item, sourceEl) => void handleOpenLocalProject(item, sourceEl)}
-              onRefreshLocal={() => void scanLocalFiles(false)}
+              onRefreshLocal={() => void scanLocalFiles()}
             />
           </div>
         ) : activeDoc.viewMode === 'script' ? (
@@ -2041,7 +2055,8 @@ export default function App() {
             notify(t.toasts.recovered(entry.title));
           }}
           onDiscard={(id) => {
-            const next = removeRecoverySession(id);
+            removeRecoverySession(id);
+            const next = recoveryEntries.filter((e) => e.id !== id);
             setRecoveryEntries(next);
             if (next.length === 0) setModal({ type: 'none' });
           }}
@@ -2067,6 +2082,32 @@ export default function App() {
 
       {modal.type === 'about' && <AboutModal onClose={() => setModal({ type: 'none' })} />}
       {modal.type === 'update' && <UpdateModal onClose={() => setModal({ type: 'none' })} />}
+      {modal.type === 'quit-unsaved' && (
+        <QuitUnsavedModal
+          titles={docs.filter((d) => d.modified).map((d) => d.projectTitle || d.fileName || t.common.untitled)}
+          onSaveAll={async () => {
+            let allDirect = true;
+            for (const d of docsRef.current.filter((x) => x.modified)) {
+              if (!(await handleSaveDoc(d))) allDirect = false;
+            }
+            setModal({ type: 'none' });
+            if (allDirect) goodbye();
+            else {
+              postToLauncher('close-cancel');
+              notify(t.quit.finishSaving, { duration: 7000 });
+            }
+          }}
+          onDiscard={() => {
+            for (const d of docsRef.current) if (d.modified) removeRecoverySession(d.autosaveId);
+            setModal({ type: 'none' });
+            goodbye();
+          }}
+          onCancel={() => {
+            setModal({ type: 'none' });
+            postToLauncher('close-cancel');
+          }}
+        />
+      )}
       {lanSyncOpen && (
         <LanSyncDialog
           project={activeDoc?.projectTitle ?? ''}

@@ -119,6 +119,8 @@ export interface RecoveryEntry {
   savedAt: number;
   baseFile: string;
   project: GuionProjectFile;
+  /** Ya se ofreció al arrancar: no vuelve a salir sola (se borra a los 7 días) */
+  offered?: boolean;
 }
 
 export type PaperPresetName =
