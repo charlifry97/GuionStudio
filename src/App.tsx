@@ -834,10 +834,13 @@ export default function App() {
     [localNative, scanLocalFiles, updateDoc, flashSavedCheck, notify, t.toasts.savedAs]
   );
 
+  // Revisión de la Carpeta madre (definida más abajo): se hace al momento antes de cerrar
+  const checkFolderFilesRef = useRef<(only?: ProjectDocument) => void>(() => {});
   const actuallyCloseDoc = useCallback(
     (id: string) => {
       const target = docs.find((d) => d.id === id);
       if (target) {
+        checkFolderFilesRef.current(target);
         setRecoveryEntries(removeRecoverySession(target.autosaveId));
       }
       setDocs((prev) => {
@@ -1085,34 +1088,49 @@ export default function App() {
     [writeWorkspace, askVersion]
   );
 
-  // Guardado automático en el archivo abierto de la Carpeta madre, unos segundos después
-  // de dejar de escribir. Mientras lo cambiado respecto al archivo de partida no pase de
-  // un 30 % ni de 300 caracteres, solo actualiza el archivo. Si pasa, pregunta si se sigue
-  // en el mismo documento o se guarda como versión nueva (y no toca el archivo hasta la respuesta).
-  const autoDoc = activeDoc && synced[activeDoc.id] ? activeDoc : null;
-  useEffect(() => {
-    if (!autoDoc) return;
-    const doc = autoDoc;
-    const timer = window.setTimeout(() => {
+  // Guardado automático en la Carpeta madre: una sola revisión cada minuto (nada mientras
+  // se escribe). En cada revisión, para cada elemento con su archivo abierto, en todos los
+  // proyectos abiertos y solo si ha cambiado: si lo cambiado respecto al archivo de partida
+  // no pasa de un 30 % ni de 300 caracteres, se actualiza y se guarda ese archivo; si pasa,
+  // pregunta si se sigue en el mismo documento o se guarda como versión nueva (y no toca el
+  // archivo hasta la respuesta; si no se contesta, vuelve a preguntar a los 10 minutos).
+  const docsRef = useRef(docs);
+  docsRef.current = docs;
+  const checkFolderFiles = useCallback(
+    (only?: ProjectDocument) => {
       const now = Date.now();
-      for (const [key, current] of Object.entries(syncedRef.current[doc.id] ?? {})) {
-        const section = key as Workspace;
-        if (!current) continue;
-        const text = workspaceText(doc, section);
-        if (text === current.text) continue;
-        const id = `${doc.id}:${section}`;
-        const session = (versionSessions.current[id] ??= { base: current.text });
-        if (isSmallChange(session.base, text)) {
-          void writeWorkspace(doc, section, { update: true, quiet: true });
-          continue;
+      for (const doc of only ? [only] : docsRef.current) {
+        for (const [key, current] of Object.entries(syncedRef.current[doc.id] ?? {})) {
+          const section = key as Workspace;
+          if (!current) continue;
+          const text = workspaceText(doc, section);
+          if (text === current.text) continue;
+          const id = `${doc.id}:${section}`;
+          const session = (versionSessions.current[id] ??= { base: current.text });
+          if (isSmallChange(session.base, text)) {
+            void writeWorkspace(doc, section, { update: true, quiet: true });
+            continue;
+          }
+          if (session.askedAt && now - session.askedAt < 10 * 60 * 1000) continue;
+          askVersion(doc, section);
         }
-        // Ya se ha preguntado: no se vuelve a molestar hasta pasados 10 minutos
-        if (session.askedAt && now - session.askedAt < 10 * 60 * 1000) continue;
-        askVersion(doc, section);
       }
-    }, 4000);
-    return () => window.clearTimeout(timer);
-  }, [autoDoc, writeWorkspace, askVersion]);
+    },
+    [writeWorkspace, askVersion]
+  );
+  checkFolderFilesRef.current = checkFolderFiles;
+  useEffect(() => {
+    const timer = window.setInterval(() => checkFolderFiles(), 60 * 1000);
+    // Al pasar la app a segundo plano (móvil) o esconder la ventana, se revisa al momento
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') checkFolderFiles();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [checkFolderFiles]);
 
   // Un doble clic no abre el mismo archivo dos veces a la vez
   const openingFile = useRef<string | null>(null);
