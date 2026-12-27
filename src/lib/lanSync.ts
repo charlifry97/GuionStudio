@@ -3,7 +3,7 @@
 // El móvil crea el punto de acceso wifi, el PC se conecta a él y el móvil
 // busca al PC en esa red. Solo se copia en una dirección cada vez y nunca se
 // borra nada en el destino sin que la persona lo pida.
-import { androidFs, androidLan, type LanHost, type LanManifest } from './androidBridge';
+import { androidFs, androidLan, isIOSApp, type LanHost, type LanManifest } from './androidBridge';
 import { androidFolderRequest, androidProjectRoot, androidRootPath, androidStorage, storageDir } from './androidFolders';
 import { folderRequest } from './folderBridge';
 import { loadIdentity, mergeBase, planBase, readBase, writeBase, type Base, type BaseChange, type BasePlan, type Identity } from './lanBase';
@@ -112,7 +112,7 @@ export async function desktopTakeBase(): Promise<number | null> {
 // ── Android: el cliente ──
 function lan() {
   const plugin = androidLan();
-  if (!plugin) throw new Error('Falta el módulo de red de GuionStudio para Android: reinstala la app');
+  if (!plugin) throw new Error('Falta el módulo de red de GuionStudio en este dispositivo: reinstala la app');
   return plugin;
 }
 
@@ -186,7 +186,7 @@ export async function pairPc(host: LanHost, code: string): Promise<PcLink> {
   const me = loadIdentity();
   const data = await call<{ token: string; id: string; name: string; author: string }>({ ip: host.ip }, 'POST', '/emparejar', {
     code: code.replace(/\D/g, ''),
-    device: me.device || 'Móvil Android',
+    device: me.device || (isIOSApp() ? 'iPhone o iPad' : 'Móvil Android'),
     author: me.author,
   });
   const link = { ip: host.ip, id: data.id, name: data.name, token: data.token, author: data.author };
@@ -340,7 +340,7 @@ export async function runSync(
   options: { quiet?: boolean; onBytes?: (path: string, bytes: number, size: number) => void; onFileDone?: (path: string, size: number) => void } = {}
 ): Promise<string> {
   const fs = androidFs();
-  if (!fs) throw new Error('Falta el módulo de archivos de Android');
+  if (!fs) throw new Error('Falta el módulo de archivos del móvil');
   const net = lan();
   const headers = authHeaders(link.token);
   const total = plan.mkdirs.length + plan.copy.length + plan.remove.length;

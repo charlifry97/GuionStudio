@@ -400,12 +400,13 @@ export function LanSyncDialog({
           <X className="w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:rotate-90" strokeWidth={2.25} />
         </button>
       </div>
-      {isIOSApp() ? (
+      {isIOSApp() && !androidLan() ? (
+        // App de Apple antigua, sin el módulo de red: no puede sincronizar
         <p className="text-sm text-[var(--gs-muted)]">
-          La Sincronización LAN todavía no está disponible en iPhone, iPad y Mac. Mientras tanto, pasa tus archivos con la app
+          Esta versión de la app no tiene la Sincronización LAN. Actualízala; mientras tanto, pasa tus archivos con la app
           Archivos (carpeta GuionStudio) o AirDrop.
         </p>
-      ) : isAndroidApp() ? (
+      ) : isAndroidApp() || isIOSApp() ? (
         <PhoneSide project={project} onClose={onClose} />
       ) : (
         <DesktopSide />

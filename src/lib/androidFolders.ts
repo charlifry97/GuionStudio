@@ -300,7 +300,7 @@ class AndroidFolder {
 /** Ruta absoluta de la Carpeta madre en el móvil (sin «file://») */
 export async function androidRootPath(project: string): Promise<string> {
   const fs = androidFs();
-  if (!fs) throw new Error('Falta el módulo de archivos de Android');
+  if (!fs) throw new Error('Falta el módulo de archivos del móvil');
   const { uri } = await fs.getUri({ path: androidProjectRoot(project), directory: storageDir() });
   return decodeURIComponent(uri.replace(/^file:\/\//, ''));
 }
@@ -308,7 +308,7 @@ export async function androidRootPath(project: string): Promise<string> {
 /** Equivalente Android de folders_request() del lanzador de escritorio */
 export async function androidFolderRequest(request: Record<string, string>): Promise<FolderReply> {
   const fs = androidFs();
-  if (!fs) throw new Error('Falta el módulo de archivos de Android');
+  if (!fs) throw new Error('Falta el módulo de archivos del móvil');
   const project = request.project ?? '';
   await androidStorage();
   const folder = new AndroidFolder(fs, androidProjectRoot(project));
@@ -340,7 +340,7 @@ export async function androidFolderRequest(request: Record<string, string>): Pro
     const info = await folder.exists(source);
     if (!info || info.type !== 'file') throw new Error('El archivo ya no existe');
     if (action === 'read') {
-      if (source.toLowerCase().endsWith('.pdf')) throw new Error('Leer PDF no está disponible en Android');
+      if (source.toLowerCase().endsWith('.pdf')) throw new Error('Leer PDF no está disponible en el móvil');
       if (info.size > 20 * 1024 * 1024) throw new Error('El archivo es demasiado grande para abrirlo aquí');
       extra.data = (await fs.readFile({ path: join(androidProjectRoot(project), source), directory: storageDir() })).data;
       extra.mtime = Number(info.mtime) || 0;

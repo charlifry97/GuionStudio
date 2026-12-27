@@ -104,7 +104,7 @@ export async function androidSaveFile(blob: Blob, fileName: string): Promise<voi
   const plugins = cap()?.Plugins ?? {};
   const fs = plugins.Filesystem;
   if (!fs) {
-    androidToast('No se pudo guardar: falta el módulo de archivos de Android.');
+    androidToast('No se pudo guardar: falta el módulo de archivos del móvil.');
     return;
   }
   const safeName = fileName.replace(/[\\/:*?"<>|]/g, '_');
