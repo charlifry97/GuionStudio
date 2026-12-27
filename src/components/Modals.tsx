@@ -52,6 +52,7 @@ import {
 import { UI_LANGUAGES } from '../lib/i18n';
 import { useI18n } from '../contexts/I18nContext';
 import { useHeroMotion } from '../lib/heroMotion';
+import { isPhone, isTablet } from '../lib/device';
 import type {
   ExportFormat,
   GuionProjectFile,
@@ -1363,9 +1364,10 @@ export function RecoveryModal({
   onClose: () => void;
 }) {
   const { t, lang } = useI18n();
-  // Se mueve como la tarjeta de Inicio (imán y colores que siguen al ratón)
+  // Se mueve como la tarjeta de Inicio (imán y colores que siguen al ratón); en el móvil
+  // y la tableta solo flota, sin seguir el dedo
   const heroRef = useRef<HTMLDivElement>(null);
-  useHeroMotion(heroRef);
+  useHeroMotion(heroRef, !isPhone() && !isTablet());
   const formatTime = (ts: number) => {
     try {
       return new Intl.DateTimeFormat(lang, {

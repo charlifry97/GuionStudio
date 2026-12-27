@@ -6,10 +6,10 @@ import { useEffect, type RefObject } from 'react';
  * y sus colores también lo siguen. Escribe --hx/--hy (colores) y --mx/--my (imán)
  * en el elemento; solo se redibuja mientras el movimiento no se ha asentado.
  */
-export function useHeroMotion(ref: RefObject<HTMLElement | null>) {
+export function useHeroMotion(ref: RefObject<HTMLElement | null>, enabled = true) {
   useEffect(() => {
     const hero = ref.current;
-    if (!hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!enabled || !hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const target = { x: 0, y: 0, mx: 0, my: 0 };
     const pos = { x: 0, y: 0, mx: 0, my: 0 };
     let frame = 0;
@@ -51,5 +51,5 @@ export function useHeroMotion(ref: RefObject<HTMLElement | null>) {
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
     };
-  }, [ref]);
+  }, [ref, enabled]);
 }
