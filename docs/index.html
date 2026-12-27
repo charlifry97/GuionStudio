@@ -1152,14 +1152,14 @@
       try {
         ['blanco', 'linea1', 'historia', 'medias', 'tema', 'oscuro'].forEach(preload);
         step('Inicio'); await show('inicio'); await wait(1400, id);
-        await tap(43.7, 49.4, id); step('Guion en blanco'); await show('blanco'); await wait(900, id);
+        await tap(43.9, 45.43, id); step('Guion en blanco'); await show('blanco'); await wait(900, id);
         step('Escribiendo una escena…');
         for (let k = 1; k <= 7; k++) { if (k < 7) preload('linea' + (k + 1)); await typeFrame('linea' + k, id); await wait(380, id); }
         step('El formato lo pone el programa'); await wait(1600, id);
-        await tap(44.6, 7.4, id); step('Historia'); await show('historia'); await wait(2200, id);
-        await tap(64.6, 7.4, id); step('Medias'); await show('medias'); await wait(1800, id);
-        await tap(46.7, 12.7, id); step('Tema y papel'); await show('tema'); await wait(1300, id);
-        await tap(55.4, 20.3, id); step('Modo oscuro'); await show('oscuro');
+        await tap(44.61, 3.34, id); step('Historia'); await show('historia'); await wait(2200, id);
+        await tap(64.75, 3.34, id); step('Medias'); await show('medias'); await wait(1800, id);
+        await tap(46.93, 8.74, id); step('Tema y papel'); await show('tema'); await wait(1300, id);
+        await tap(55.64, 20.31, id); step('Modo oscuro'); await show('oscuro');
         $('#mReplay').hidden = false;
       } catch { /* reiniciado */ }
     }
