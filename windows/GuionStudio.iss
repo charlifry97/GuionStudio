@@ -59,6 +59,8 @@ Name: "{autodesktop}\GuionStudio"; Filename: "{app}\GuionStudio.exe"; Tasks: des
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""GuionStudio LAN"""; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""GuionStudio LAN"" dir=in action=allow program=""{app}\GuionStudio.exe"" protocol=TCP localport=47831 remoteip=localsubnet profile=private,public enable=yes"; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{app}\GuionStudio.exe"; Description: "{cm:LaunchProgram,GuionStudio}"; Flags: nowait postinstall skipifsilent
+; «Actualizar programa» instala en silencio: al terminar se vuelve a abrir GuionStudio
+Filename: "{app}\GuionStudio.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""GuionStudio LAN"""; Flags: runhidden; RunOnceId: "QuitarReglaLAN"; Check: IsAdminInstallMode

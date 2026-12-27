@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { APP_VERSION, DOWNLOADS_PAGE, applyUpdate, checkForUpdate, desktopRestart, desktopStatus, updateMode, type UpdateStatus } from '../lib/updater';
 import {
   X,
   Plus,
@@ -1475,7 +1476,9 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
         </div>
         <div>
           <h3 className="font-display text-2xl font-bold text-[var(--gs-text)]">GuionStudio</h3>
-          <p className="text-xs text-[var(--gs-muted)] mt-0.5">{t.modals.about.version}</p>
+          <p className="text-xs text-[var(--gs-muted)] mt-0.5">
+            {t.modals.about.version} {APP_VERSION}
+          </p>
         </div>
         <p className="text-sm text-[var(--gs-text)]/85 leading-relaxed">
           {t.modals.about.description}
@@ -1486,6 +1489,141 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
         <button type="button" onClick={onClose} className={`${btnPrimary} mt-1`}>
           {t.common.close}
         </button>
+      </div>
+    </ModalFrame>
+  );
+}
+
+// ────────────────────────── Actualizar programa ──────────────────────────
+
+export function UpdateModal({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  const mode = updateMode();
+  const [status, setStatus] = useState<UpdateStatus>({ state: 'checking' });
+  const [progress, setProgress] = useState(0);
+  const [androidOpened, setAndroidOpened] = useState(false);
+
+  const check = useCallback(async () => {
+    setStatus({ state: 'checking' });
+    setStatus(await checkForUpdate().catch((e) => ({ state: 'error' as const, error: String(e instanceof Error ? e.message : e) })));
+  }, []);
+  useEffect(() => {
+    void check();
+  }, [check]);
+
+  // En el PC, el Mac y Windows el lanzador trabaja en segundo plano: se pregunta cómo va
+  const busy = status.state === 'checking' || status.state === 'downloading' || status.state === 'installing';
+  useEffect(() => {
+    if (mode !== 'desktop' || !busy) return;
+    const timer = window.setInterval(async () => {
+      const next = await desktopStatus().catch(() => null);
+      if (next) {
+        setStatus(next);
+        if (typeof next.progress === 'number') setProgress(next.progress);
+      }
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [mode, busy]);
+
+  const update = async () => {
+    setProgress(0);
+    setStatus((s) => ({ ...s, state: 'downloading' }));
+    try {
+      const next = await applyUpdate(setProgress);
+      if (mode === 'android') {
+        setAndroidOpened(true);
+        setStatus((s) => ({ ...s, state: 'done' }));
+      } else setStatus(next);
+    } catch (e) {
+      setStatus({ state: 'error', error: String(e instanceof Error ? e.message : e) });
+    }
+  };
+
+  const latest = status.latest ?? '';
+  return (
+    <ModalFrame title={t.update.title} subtitle={t.update.current(APP_VERSION)} onClose={onClose} maxWidth="max-w-md">
+      <div className="flex flex-col gap-3 text-sm text-[var(--gs-text)]">
+        {status.state === 'checking' && <p className="text-[var(--gs-muted)]">{t.update.checking}</p>}
+        {status.state === 'uptodate' && <p>{t.update.upToDate(latest || APP_VERSION)}</p>}
+        {status.state === 'error' && <p className="text-red-600 dark:text-red-400 break-words">{status.error}</p>}
+
+        {(status.state === 'available' || status.state === 'downloading' || status.state === 'installing') && (
+          <>
+            <p className="font-semibold">{t.update.available(latest)}</p>
+            {status.notes && (
+              <details className="rounded-lg border border-[var(--gs-border)] px-3 py-2 text-xs text-[var(--gs-muted)]">
+                <summary className="cursor-pointer font-medium text-[var(--gs-text)]">{t.update.notes}</summary>
+                <p className="mt-2 whitespace-pre-wrap">{status.notes.replace(/\*\*/g, '')}</p>
+              </details>
+            )}
+          </>
+        )}
+
+        {status.state === 'available' && mode === 'ios' && (
+          <div className="rounded-lg bg-black/5 dark:bg-white/8 p-3 flex flex-col gap-2">
+            <p className="font-medium">{t.update.iosAvailable}</p>
+            <ol className="list-decimal pl-5 flex flex-col gap-1 text-[13px]">
+              {t.update.iosSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {status.state === 'available' && mode === 'web' && <p className="text-[var(--gs-muted)]">{t.update.webHint}</p>}
+        {status.state === 'available' && mode === 'desktop' && (
+          <p className="text-xs text-[var(--gs-muted)]">
+            {t.update.saveFirst} {navigator.userAgent.includes('Linux') ? t.update.passwordHint : ''}
+          </p>
+        )}
+        {status.state === 'available' && mode === 'android' && <p className="text-xs text-[var(--gs-muted)]">{t.update.androidUnknown}</p>}
+
+        {(status.state === 'downloading' || status.state === 'installing') && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-[var(--gs-muted)]">
+              {status.state === 'downloading' ? `${t.update.downloading} ${Math.round(progress * 100)} %` : t.update.installing}
+            </span>
+            <div className="h-1.5 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
+              <div
+                className="h-full bg-[#015cab] transition-[width] duration-300"
+                style={{ width: `${Math.round((status.state === 'installing' ? 1 : progress) * 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {status.state === 'done' && (
+          <p className="font-medium">
+            {mode === 'android' && androidOpened ? t.update.androidDone : status.closing ? t.update.closing : t.update.doneRestart}
+          </p>
+        )}
+
+        <div className="flex justify-end gap-2 pt-1">
+          {(mode === 'ios' || mode === 'web') && status.state === 'available' && (
+            <a href={DOWNLOADS_PAGE} target="_blank" rel="noreferrer" className={btnSecondary}>
+              {t.update.openPage}
+            </a>
+          )}
+          {status.state === 'error' && (
+            <button type="button" className={btnSecondary} onClick={() => void check()}>
+              {t.update.retry}
+            </button>
+          )}
+          {status.state === 'available' && (mode === 'desktop' || mode === 'android') && (
+            <button type="button" className={btnPrimary} onClick={() => void update()}>
+              {t.update.updateNow}
+            </button>
+          )}
+          {status.state === 'done' && status.restart && (
+            <button type="button" className={btnPrimary} onClick={() => void desktopRestart()}>
+              {t.update.restartNow}
+            </button>
+          )}
+          {!busy && (
+            <button type="button" className={btnSecondary} onClick={onClose}>
+              {t.common.close}
+            </button>
+          )}
+        </div>
       </div>
     </ModalFrame>
   );

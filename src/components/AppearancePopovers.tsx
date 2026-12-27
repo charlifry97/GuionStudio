@@ -196,6 +196,7 @@ export function MainMenuPopover({
       {item(t.menu.lanSync, 'lan-sync')}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
+      {item(t.menu.update, 'update')}
       {item(t.menu.about, 'about')}
     </div>
   );

@@ -117,6 +117,8 @@ class Api:
         try:
             request = json.loads(message)
             action = str(request.get("action", ""))
+            if action.startswith("app-update"):
+                return json.dumps({"ok": True, "reply": self._update_request(action, request)})
             if action.startswith("lan-"):
                 return json.dumps({"ok": True, "reply": self._lan_request(action, request)})
             destination = None
@@ -169,6 +171,12 @@ class Api:
                     DATA_DIR / "lan-emparejados.json", resolve_root, list_projects, self.refresh
                 )
             return self._lan_sync
+
+    # «Actualizar programa»: descarga e instala la última versión desde GitHub
+    def _update_request(self, action: str, request: dict) -> dict:
+        if getattr(self, "_updater", None) is None:
+            self._updater = core.AppUpdater(CACHE_DIR, lambda: self._window.destroy() if self._window else os._exit(0))
+        return self._updater.request(action, request)
 
     def _lan_request(self, action: str, request: dict) -> dict:
         lan = self._lan()

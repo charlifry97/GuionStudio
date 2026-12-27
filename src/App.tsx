@@ -20,6 +20,7 @@ import {
 import { AppSplash } from './components/AppSplash';
 import {
   AboutModal,
+  UpdateModal,
   ExportCompleteModal,
   ExportPartialModal,
   ExportScriptModal,
@@ -126,6 +127,7 @@ type ActiveModal =
   | { type: 'recovery' }
   | { type: 'unsaved'; docId: string; title: string }
   | { type: 'about' }
+  | { type: 'update' }
   | { type: 'templates' };
 
 function makeId(prefix = 'doc'): string {
@@ -1504,6 +1506,9 @@ export default function App() {
         case 'shortcuts':
           setModal({ type: 'shortcuts' });
           break;
+        case 'update':
+          setModal({ type: 'update' });
+          break;
         case 'about':
           setModal({ type: 'about' });
           break;
@@ -2061,6 +2066,7 @@ export default function App() {
       )}
 
       {modal.type === 'about' && <AboutModal onClose={() => setModal({ type: 'none' })} />}
+      {modal.type === 'update' && <UpdateModal onClose={() => setModal({ type: 'none' })} />}
       {lanSyncOpen && (
         <LanSyncDialog
           project={activeDoc?.projectTitle ?? ''}

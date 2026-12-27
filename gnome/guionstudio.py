@@ -1337,6 +1337,184 @@ def _lan_manifest(root: Path) -> dict:
     return {"files": files, "dirs": dirs}
 
 
+# ── «Actualizar programa»: busca la última versión en GitHub, la descarga y la instala ──
+UPDATE_REPO = "charlifry97/GuionStudio"
+
+
+def _version_tuple(text: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in re.findall(r"\d+", text or "")[:3]) or (0,)
+
+
+def _update_asset() -> str | None:
+    """Nombre fijo del archivo de esta plataforma en las releases (ver .github/workflows)."""
+    if sys.platform.startswith("linux"):
+        return "GuionStudio-linux.deb"
+    if sys.platform == "win32":
+        return "GuionStudio-windows-setup.exe"
+    if sys.platform == "darwin":
+        import platform
+
+        return "GuionStudio-mac-apple-silicon.dmg" if platform.machine() == "arm64" else "GuionStudio-mac-intel.dmg"
+    return None
+
+
+class AppUpdater:
+    """Actualización del programa en segundo plano; la interfaz pregunta el estado.
+
+    Estados: idle, checking, uptodate, available, downloading, installing, done, error.
+    En Windows y en el Mac el programa se cierra y se vuelve a abrir solo; en Linux pide
+    la contraseña (pkexec) e invita a reiniciar.
+    """
+
+    def __init__(self, cache_dir: Path, quit_app) -> None:
+        self.cache_dir = Path(cache_dir) / "actualizacion"
+        self.quit_app = quit_app
+        self.lock = threading.Lock()
+        self.state: dict[str, Any] = {"state": "idle"}
+        self.release: dict[str, Any] = {}
+
+    def _set(self, **changes: Any) -> None:
+        with self.lock:
+            self.state = {**self.state, **changes}
+
+    def status(self) -> dict:
+        with self.lock:
+            return dict(self.state)
+
+    def request(self, action: str, request: dict) -> dict:
+        busy = self.status().get("state") in ("checking", "downloading", "installing")
+        if action == "app-update-check" and not busy:
+            current = str(request.get("current", ""))
+            self._set(state="checking", current=current, error="", progress=0)
+            threading.Thread(target=self._check, args=(current,), daemon=True).start()
+        elif action == "app-update-apply" and not busy and self.status().get("state") == "available":
+            self._set(state="downloading", progress=0, error="")
+            threading.Thread(target=self._apply, daemon=True).start()
+        elif action == "app-update-restart" and self.status().get("state") == "done":
+            self._restart()
+        return self.status()
+
+    def _fetch_json(self, url: str) -> dict:
+        import urllib.request
+
+        req = urllib.request.Request(url, headers={"User-Agent": "GuionStudio-actualizador", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=20) as reply:
+            return json.loads(reply.read().decode("utf-8"))
+
+    def _check(self, current: str) -> None:
+        try:
+            name = _update_asset()
+            if not name:
+                raise ValueError("Este sistema no puede actualizarse solo")
+            data = self._fetch_json(f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest")
+            latest = str(data.get("tag_name", "")).lstrip("vV")
+            asset = next((a for a in data.get("assets", []) if a.get("name") == name), None)
+            self.release = {"url": asset.get("browser_download_url") if asset else "", "size": asset.get("size", 0) if asset else 0, "name": name}
+            notes = str(data.get("body") or "")[:1200]
+            if _version_tuple(latest) <= _version_tuple(current):
+                self._set(state="uptodate", latest=latest, notes=notes)
+            elif not asset:
+                self._set(state="error", latest=latest, error="La versión nueva todavía no tiene el archivo de este sistema; prueba en unos minutos")
+            else:
+                self._set(state="available", latest=latest, notes=notes, size=self.release["size"])
+        except Exception as error:  # sin red, GitHub caído…
+            self._set(state="error", error=f"No se pudo comprobar: {error}")
+
+    def _download(self) -> Path:
+        import urllib.request
+
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        target = self.cache_dir / self.release["name"]
+        part = target.with_suffix(target.suffix + ".part")
+        req = urllib.request.Request(self.release["url"], headers={"User-Agent": "GuionStudio-actualizador"})
+        with urllib.request.urlopen(req, timeout=60) as reply, open(part, "wb") as out:
+            total = int(reply.headers.get("Content-Length") or self.release.get("size") or 0)
+            done = 0
+            while chunk := reply.read(256 * 1024):
+                out.write(chunk)
+                done += len(chunk)
+                self._set(progress=round(done / total, 3) if total else 0)
+        if self.release.get("size") and part.stat().st_size != self.release["size"]:
+            part.unlink(missing_ok=True)
+            raise ValueError("La descarga llegó incompleta; vuelve a intentarlo")
+        part.replace(target)
+        return target
+
+    def _apply(self) -> None:
+        try:
+            path = self._download()
+            self._set(state="installing", progress=1)
+            if sys.platform.startswith("linux"):
+                self._install_linux(path)
+                self._set(state="done", restart=True)
+            elif sys.platform == "win32":
+                self._set(state="done", restart=False, closing=True)
+                flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                # El instalador cierra y vuelve a abrir GuionStudio (ver windows/GuionStudio.iss)
+                subprocess.Popen([str(path), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"], creationflags=flags, close_fds=True)
+                threading.Timer(1.5, self.quit_app).start()
+            elif sys.platform == "darwin":
+                self._install_mac(path)
+                self._set(state="done", restart=True)
+        except Exception as error:
+            self._set(state="error", error=str(error))
+
+    def _install_linux(self, deb: Path) -> None:
+        if shutil.which("pkexec") and shutil.which("apt-get"):
+            run = subprocess.run(["pkexec", "apt-get", "install", "-y", "--reinstall", str(deb)], capture_output=True, text=True)
+            if run.returncode in (126, 127):
+                raise ValueError("Instalación cancelada: no se dio la contraseña")
+            if run.returncode != 0:
+                lines = (run.stderr or run.stdout or "").strip().splitlines()
+                raise ValueError("No se pudo instalar" + (f": {lines[-1]}" if lines else ""))
+            return
+        # Sin pkexec: se abre con el instalador de paquetes del sistema
+        subprocess.Popen(["xdg-open", str(deb)])
+        raise ValueError("Se ha abierto el instalador del sistema: termina allí la instalación")
+
+    def _mac_bundle(self) -> Path:
+        exe = Path(sys.executable).resolve()
+        for parent in exe.parents:
+            if parent.suffix == ".app":
+                return parent
+        raise ValueError("Este GuionStudio no se está ejecutando como app instalada")
+
+    def _install_mac(self, dmg: Path) -> None:
+        bundle = self._mac_bundle()
+        mount = Path(tempfile.mkdtemp(prefix="gs-dmg-"))
+        subprocess.run(["hdiutil", "attach", "-nobrowse", "-quiet", "-mountpoint", str(mount), str(dmg)], check=True)
+        try:
+            source = next(mount.glob("*.app"), None)
+            if not source:
+                raise ValueError("El .dmg no contiene la app")
+            fresh = bundle.with_name(bundle.name + ".nuevo")
+            shutil.rmtree(fresh, ignore_errors=True)
+            subprocess.run(["ditto", str(source), str(fresh)], check=True)
+            old = bundle.with_name(bundle.name + ".anterior")
+            shutil.rmtree(old, ignore_errors=True)
+            bundle.rename(old)
+            fresh.rename(bundle)
+            shutil.rmtree(old, ignore_errors=True)
+        finally:
+            subprocess.run(["hdiutil", "detach", "-quiet", str(mount)], check=False)
+
+    def _restart(self) -> None:
+        """Cierra el programa y lo vuelve a abrir cuando ya no queda nada de él."""
+        if sys.platform == "darwin":
+            command = f"sleep 1.5; open -n {shlex_quote(str(self._mac_bundle()))}"
+        else:
+            command = "sleep 1.5; exec " + " ".join(shlex_quote(a) for a in [sys.executable, *sys.argv])
+        subprocess.Popen(["/bin/sh", "-c", command], start_new_session=True, close_fds=True)
+        threading.Timer(0.3, self.quit_app).start()
+
+
+def shlex_quote(text: str) -> str:
+    import shlex
+
+    return shlex.quote(text)
+
+
+
 class LanSync:
     """Servidor HTTP de sincronización para la red local."""
 
@@ -1826,6 +2004,10 @@ def main() -> int:
                 try:
                     base, store = self._folder_places()
                     action = str(request.get("action", ""))
+                    if action.startswith("app-update"):
+                        result = self._update_request(action, request)
+                        reply.return_value(string_type.new_string(context, json.dumps(result)))
+                        return
                     if action.startswith("lan-"):
                         result = self._lan_request(action, request)
                         reply.return_value(string_type.new_string(context, json.dumps(result)))
@@ -1900,6 +2082,12 @@ def main() -> int:
                     data_root / "lan-emparejados.json", resolve_root, list_projects, changed
                 )
             return self._lan_sync
+
+        def _update_request(self, action: str, request: dict) -> dict:
+            if getattr(self, "_updater", None) is None:
+                app = self.get_application()
+                self._updater = AppUpdater(cache_root, lambda: GLib.idle_add(app.quit))
+            return self._updater.request(action, request)
 
         def _lan_request(self, action: str, request: dict) -> dict:
             lan = self._lan()

@@ -124,6 +124,7 @@ export interface Translations {
     shortcuts: string;
     lanSync: string;
     about: string;
+    update: string;
   };
   search: {
     placeholder: string;
@@ -376,6 +377,29 @@ export interface Translations {
       items: Record<TemplateId, { name: string; author: string; description: string }>;
     };
   };
+  update: {
+    title: string;
+    current: (v: string) => string;
+    checking: string;
+    upToDate: (v: string) => string;
+    available: (v: string) => string;
+    notes: string;
+    updateNow: string;
+    downloading: string;
+    installing: string;
+    passwordHint: string;
+    saveFirst: string;
+    doneRestart: string;
+    restartNow: string;
+    closing: string;
+    androidDone: string;
+    androidUnknown: string;
+    iosAvailable: string;
+    iosSteps: string[];
+    webHint: string;
+    openPage: string;
+    retry: string;
+  };
   toasts: {
     welcomeOpened: string;
     templateOpened: (name: string, story?: string) => string;
@@ -504,6 +528,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcuts: 'Atajos de teclado…',
       lanSync: 'Sincronización LAN…',
       about: 'Acerca de GuionStudio',
+      update: 'Actualizar programa…',
     },
     search: {
       placeholder: 'Buscar en todo el proyecto',
@@ -821,7 +846,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       about: {
         title: 'Acerca de GuionStudio',
-        version: 'Versión 2.1.19',
+        version: 'Versión',
         description:
           'Editor de guiones cinematográficos con fichas narrativas, escaleta, resaltadores y exportación profesional a DOCX, PDF, HTML, RTF, Fountain y paquetes ZIP.',
         author: 'Diseño y desarrollo: Carlos A. Rguez Padrón',
@@ -881,6 +906,29 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    update: {
+      title: 'Actualizar programa',
+      current: (v) => `Versión instalada: ${v}`,
+      checking: 'Buscando actualizaciones…',
+      upToDate: (v) => `Tienes la última versión (${v}).`,
+      available: (v) => `Hay una versión nueva: ${v}.`,
+      notes: 'Novedades',
+      updateNow: 'Actualizar ahora',
+      downloading: 'Descargando…',
+      installing: 'Instalando…',
+      passwordHint: 'El sistema te pedirá tu contraseña para instalarla.',
+      saveFirst: 'Guarda tus cambios antes de actualizar: el programa se reiniciará.',
+      doneRestart: 'Actualizado. Reinicia GuionStudio para usar la versión nueva.',
+      restartNow: 'Reiniciar ahora',
+      closing: 'Instalando: GuionStudio se cerrará y se volverá a abrir solo.',
+      androidDone: 'Se ha abierto el instalador de Android: pulsa «Instalar».',
+      androidUnknown: 'Si el móvil lo pide, permite «instalar apps de esta fuente» para GuionStudio (solo la primera vez).',
+      iosAvailable: 'Para actualizar en iPhone o iPad:',
+      iosSteps: ['En tu Mac, abre la página de GuionStudio y pulsa «iPhone · iPad» para descargar el proyecto nuevo.', 'Ábrelo en Xcode, conecta tu iPhone o iPad con el cable y pulsa ▶.', 'La app se actualiza sin perder tus proyectos.'],
+      webHint: 'Descarga la versión nueva desde la página de GuionStudio.',
+      openPage: 'Abrir la página de descargas',
+      retry: 'Reintentar',
     },
     toasts: {
       welcomeOpened: 'Se abrió el ejemplo de Shrek con 3 actos y las 12 etapas del viaje del héroe.',
@@ -1012,6 +1060,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcuts: 'Keyboard shortcuts…',
       lanSync: 'LAN sync…',
       about: 'About GuionStudio',
+      update: 'Update app…',
     },
     search: {
       placeholder: 'Search entire project',
@@ -1329,7 +1378,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       about: {
         title: 'About GuionStudio',
-        version: 'Version 2.1.19',
+        version: 'Version',
         description:
           'Screenplay editor featuring story sheets, step outline, highlighters, and professional export to DOCX, PDF, HTML, RTF, Fountain, and ZIP packages.',
         author: 'Design & development: Carlos A. Rguez Padrón',
@@ -1388,6 +1437,29 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    update: {
+      title: 'Update app',
+      current: (v) => `Installed version: ${v}`,
+      checking: 'Checking for updates…',
+      upToDate: (v) => `You have the latest version (${v}).`,
+      available: (v) => `A new version is available: ${v}.`,
+      notes: 'What’s new',
+      updateNow: 'Update now',
+      downloading: 'Downloading…',
+      installing: 'Installing…',
+      passwordHint: 'Your system will ask for your password to install it.',
+      saveFirst: 'Save your changes before updating: the app will restart.',
+      doneRestart: 'Updated. Restart GuionStudio to use the new version.',
+      restartNow: 'Restart now',
+      closing: 'Installing: GuionStudio will close and reopen by itself.',
+      androidDone: 'The Android installer is open: tap “Install”.',
+      androidUnknown: 'If your phone asks, allow “install apps from this source” for GuionStudio (only the first time).',
+      iosAvailable: 'To update on iPhone or iPad:',
+      iosSteps: ['On your Mac, open the GuionStudio page and tap “iPhone · iPad” to download the new project.', 'Open it in Xcode, connect your iPhone or iPad with the cable and press ▶.', 'The app updates without losing your projects.'],
+      webHint: 'Download the new version from the GuionStudio page.',
+      openPage: 'Open the downloads page',
+      retry: 'Try again',
     },
     toasts: {
       welcomeOpened: 'Opened the Shrek example with 3 acts and all 12 Hero’s Journey stages.',
@@ -1517,6 +1589,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcuts: 'Raccourcis clavier…',
       lanSync: 'Synchronisation LAN…',
       about: 'À propos de GuionStudio',
+      update: 'Mettre à jour…',
     },
     search: {
       placeholder: 'Rechercher dans tout le projet',
@@ -1834,7 +1907,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       about: {
         title: 'À propos de GuionStudio',
-        version: 'Version 2.1.19',
+        version: 'Version',
         description:
           'Éditeur de scénarios avec fiches narratives, séquencier, surligneurs et export professionnel en DOCX, PDF, HTML, RTF, Fountain et ZIP.',
         author: 'Conception et développement : Carlos A. Rguez Padrón',
@@ -1893,6 +1966,29 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    update: {
+      title: 'Mettre à jour le programme',
+      current: (v) => `Version installée : ${v}`,
+      checking: 'Recherche de mises à jour…',
+      upToDate: (v) => `Vous avez la dernière version (${v}).`,
+      available: (v) => `Une nouvelle version est disponible : ${v}.`,
+      notes: 'Nouveautés',
+      updateNow: 'Mettre à jour',
+      downloading: 'Téléchargement…',
+      installing: 'Installation…',
+      passwordHint: 'Le système vous demandera votre mot de passe pour l’installer.',
+      saveFirst: 'Enregistrez vos modifications avant : le programme va redémarrer.',
+      doneRestart: 'Mis à jour. Redémarrez GuionStudio pour utiliser la nouvelle version.',
+      restartNow: 'Redémarrer',
+      closing: 'Installation : GuionStudio va se fermer et se rouvrir tout seul.',
+      androidDone: 'L’installateur Android est ouvert : touchez « Installer ».',
+      androidUnknown: 'Si le téléphone le demande, autorisez « installer des applis de cette source » pour GuionStudio (la première fois seulement).',
+      iosAvailable: 'Pour mettre à jour sur iPhone ou iPad :',
+      iosSteps: ['Sur votre Mac, ouvrez la page de GuionStudio et touchez « iPhone · iPad » pour télécharger le nouveau projet.', 'Ouvrez-le dans Xcode, branchez votre iPhone ou iPad et appuyez sur ▶.', 'L’app se met à jour sans perdre vos projets.'],
+      webHint: 'Téléchargez la nouvelle version depuis la page de GuionStudio.',
+      openPage: 'Ouvrir la page de téléchargement',
+      retry: 'Réessayer',
     },
     toasts: {
       welcomeOpened: 'Exemple de Shrek ouvert avec 3 actes et les 12 étapes du voyage du héros.',
@@ -2024,6 +2120,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcuts: 'Atalhos de teclado…',
       lanSync: 'Sincronização LAN…',
       about: 'Sobre o GuionStudio',
+      update: 'Atualizar programa…',
     },
     search: {
       placeholder: 'Buscar em todo o projeto',
@@ -2341,7 +2438,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       },
       about: {
         title: 'Sobre o GuionStudio',
-        version: 'Versão 2.1.19',
+        version: 'Versão',
         description:
           'Editor de roteiros com fichas narrativas, escaleta, marcadores e exportação profissional para DOCX, PDF, HTML, RTF, Fountain e ZIP.',
         author: 'Design e desenvolvimento: Carlos A. Rguez Padrón',
@@ -2400,6 +2497,29 @@ export const UI_DICT: Record<UILanguage, Translations> = {
           },
         },
       },
+    },
+    update: {
+      title: 'Atualizar programa',
+      current: (v) => `Versão instalada: ${v}`,
+      checking: 'A procurar atualizações…',
+      upToDate: (v) => `Tem a versão mais recente (${v}).`,
+      available: (v) => `Há uma versão nova: ${v}.`,
+      notes: 'Novidades',
+      updateNow: 'Atualizar agora',
+      downloading: 'A transferir…',
+      installing: 'A instalar…',
+      passwordHint: 'O sistema vai pedir a sua palavra-passe para a instalar.',
+      saveFirst: 'Guarde as suas alterações antes: o programa vai reiniciar.',
+      doneRestart: 'Atualizado. Reinicie o GuionStudio para usar a versão nova.',
+      restartNow: 'Reiniciar agora',
+      closing: 'A instalar: o GuionStudio vai fechar e abrir-se sozinho.',
+      androidDone: 'O instalador do Android está aberto: toque em «Instalar».',
+      androidUnknown: 'Se o telemóvel pedir, permita «instalar apps desta fonte» para o GuionStudio (só da primeira vez).',
+      iosAvailable: 'Para atualizar no iPhone ou iPad:',
+      iosSteps: ['No seu Mac, abra a página do GuionStudio e toque em «iPhone · iPad» para transferir o projeto novo.', 'Abra-o no Xcode, ligue o iPhone ou iPad com o cabo e prima ▶.', 'A app atualiza-se sem perder os seus projetos.'],
+      webHint: 'Transfira a versão nova na página do GuionStudio.',
+      openPage: 'Abrir a página de transferências',
+      retry: 'Tentar de novo',
     },
     toasts: {
       welcomeOpened: 'Exemplo do Shrek aberto com 3 atos e as 12 etapas da jornada do herói.',

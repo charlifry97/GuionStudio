@@ -1,5 +1,5 @@
 project('guionstudio',
-  version: '3.3.11',
+  version: '3.3.12',
   meson_version: '>= 0.60.0',
 )
 
