@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, CopyX, File, FilePen, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, RefreshCw, Trash2, Wifi } from 'lucide-react';
+import { ChevronRight, CopyX, File, FilePen, FilePlus, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, RefreshCw, Trash2, Wifi } from 'lucide-react';
 import { findDuplicates, type Duplicate } from '../lib/duplicates';
 import { LanSyncDialog } from './LanSyncDialog';
 import { isAndroidApp } from '../lib/androidBridge';
@@ -20,6 +20,7 @@ import { folderRequest, foldersBridge, fromBase64, toBase64, type FolderEntry as
 import { READABLE_EXTS, marksToHighlights, readDocument } from '../lib/importers';
 import { buildWorkspaceFile, sectionForPath } from '../lib/exporters';
 import type { ExportFormat, ProjectMetadata } from '../types/guion';
+import { FORMAT_EXTENSIONS, loadCompleteFormat } from '../lib/constants';
 
 export interface MotherFolderActions {
   metadata: ProjectMetadata;
@@ -50,6 +51,8 @@ export function MotherFolder({
   const [dupScan, setDupScan] = useState<{ done: number; total: number } | null>(null);
   const [dups, setDups] = useState<Duplicate[] | null>(null);
   const [dupNotice, setDupNotice] = useState('');
+  // Papel nuevo: nombre y formato del archivo que se va a crear en la carpeta seleccionada
+  const [newPaper, setNewPaper] = useState<{ name: string; fmt: ExportFormat } | null>(null);
   const [data, setData] = useState<Reply | null>(null);
   const [parent, setParent] = useState('');
   const [name, setName] = useState('');
@@ -157,6 +160,33 @@ export function MotherFolder({
       onDeleted(path);
       if (selected === path || selected.startsWith(`${path}/`)) setSelected('');
       if (parent === path || parent.startsWith(`${path}/`)) setParent('');
+    }
+  };
+
+  /** Crea un archivo vacío en la carpeta seleccionada, sin pisar ninguno que ya exista, y lo abre */
+  const createPaper = async () => {
+    if (!newPaper) return;
+    const { fmt } = newPaper;
+    const stem = newPaper.name.trim().replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]/g, '') || 'Papel nuevo';
+    setNewPaper(null);
+    const prefix = parent ? `${parent}/` : '';
+    const taken = new Set((data?.entries ?? []).map((e) => e.path.toLowerCase()));
+    let file = `${stem}.${fmt}`;
+    for (let n = 2; taken.has(`${prefix}${file}`.toLowerCase()); n++) file = `${stem} ${n}.${fmt}`;
+    const section = sectionForPath(`${prefix}${file}`) ?? 'Sinopsis';
+    try {
+      const bytes = await buildWorkspaceFile(section, '', project, metadata, fmt, undefined, true);
+      const reply = await folderRequest(project, 'save', { folder: parent, name: file, data: toBase64(bytes) });
+      setData(reply);
+      setError('');
+      if (reply.saved) {
+        setSelected(reply.saved);
+        setExpanded((prev) => new Set(prev).add(parent));
+        // Se abre para escribir en él si es de un espacio de trabajo (Guion, Sinopsis…)
+        if (sectionForPath(reply.saved) && fmt !== 'pdf') onOpenFile(reply.saved);
+      }
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e));
     }
   };
 
@@ -299,7 +329,7 @@ export function MotherFolder({
       pressRef.current = null;
       if (!pending) return;
       // Con un diálogo abierto (borrar, editar información…) no se coge nada
-      if (editing || deleting || renaming || document.querySelector('.gs-modal-backdrop, [role="alertdialog"]')) return;
+      if (editing || deleting || renaming || newPaper || dups || document.querySelector('.gs-modal-backdrop, [role="alertdialog"]')) return;
       navigator.vibrate?.(12);
       // Al soltar llega un clic: no debe abrir el archivo ni plegar la carpeta
       draggedRef.current = true;
@@ -708,6 +738,58 @@ export function MotherFolder({
           document.body
         )}
 
+      {newPaper &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/35 p-4 text-[var(--gs-text)]"
+            onKeyDown={(e) => e.key === 'Escape' && setNewPaper(null)}
+          >
+            <div role="dialog" aria-label="Papel nuevo" className="gs-glass-popover rounded-xl w-full max-w-[420px] p-5 flex flex-col gap-3">
+              <h2 className="text-base font-bold">Papel nuevo</h2>
+              <p className="text-xs text-[var(--gs-muted)] break-all">
+                Se crea en <b className="text-[var(--gs-text)]">{parent || 'Carpeta madre'}</b>
+              </p>
+              <input
+                autoFocus
+                value={newPaper.name}
+                onChange={(e) => setNewPaper({ ...newPaper, name: e.target.value })}
+                onKeyDown={(e) => e.key === 'Enter' && void createPaper()}
+                placeholder="Nombre del archivo"
+                aria-label="Nombre del archivo"
+                className="w-full h-9 px-3 rounded-lg border border-[var(--gs-border)] bg-transparent text-sm select-text"
+              />
+              <div role="radiogroup" aria-label="Tipo de archivo" className="grid grid-cols-2 gap-1.5">
+                {(Object.keys(FORMAT_EXTENSIONS) as ExportFormat[]).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    role="radio"
+                    aria-checked={newPaper.fmt === fmt}
+                    onClick={() => setNewPaper({ ...newPaper, fmt })}
+                    className={`px-2.5 py-1.5 rounded-lg border text-left text-xs truncate cursor-pointer ${
+                      newPaper.fmt === fmt
+                        ? 'border-neutral-800 dark:border-neutral-200 bg-black/8 dark:bg-white/12 font-semibold'
+                        : 'border-[var(--gs-border)] hover:bg-black/5 dark:hover:bg-white/8'
+                    }`}
+                  >
+                    {FORMAT_EXTENSIONS[fmt]}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-[var(--gs-muted)]">Por defecto, el formato con el que exportas el proyecto completo.</p>
+              <div className="flex justify-end gap-2 pt-1">
+                <button type="button" className="h-8 px-4 rounded-lg border border-[var(--gs-border)] text-xs font-medium cursor-pointer" onClick={() => setNewPaper(null)}>
+                  Cancelar
+                </button>
+                <button type="button" className="h-8 px-4 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-xs font-bold cursor-pointer" onClick={() => void createPaper()}>
+                  Crear
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
       {dups &&
         createPortal(
           <div
@@ -767,6 +849,15 @@ export function MotherFolder({
       <div className="p-3 border-t border-[var(--gs-border)] flex flex-col gap-2 shrink min-h-0 max-h-[70%] overflow-y-auto">
         {/* Acciones en una fila de botones cuadrados; el nombre sale al pasar el ratón */}
         <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Acciones de la Carpeta madre">
+          <button
+            type="button"
+            className={square}
+            onClick={() => setNewPaper({ name: '', fmt: loadCompleteFormat() })}
+            title={`Papel nuevo: crea un archivo en ${parent.split('/').pop() || 'Carpeta madre'}`}
+            aria-label="Papel nuevo"
+          >
+            <FilePlus className="w-4 h-4" />
+          </button>
           <button
             type="button"
             className={`${square} disabled:opacity-40`}

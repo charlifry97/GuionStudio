@@ -139,6 +139,24 @@ export const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
   fdx: 'Final Draft (.fdx)',
 };
 
+/** Formato elegido la última vez al exportar el proyecto completo (y por defecto del papel nuevo) */
+const COMPLETE_FORMAT_KEY = 'guionstudio.completeFormat.v1';
+export function loadCompleteFormat(): ExportFormat {
+  try {
+    const v = localStorage.getItem(COMPLETE_FORMAT_KEY) as ExportFormat | null;
+    return v && v in FORMAT_EXTENSIONS ? v : 'docx';
+  } catch {
+    return 'docx';
+  }
+}
+export function saveCompleteFormat(fmt: ExportFormat) {
+  try {
+    localStorage.setItem(COMPLETE_FORMAT_KEY, fmt);
+  } catch {
+    /* sin almacenamiento: no se recuerda */
+  }
+}
+
 export const SPANISH_COMPOSE_MAP: Record<string, string> = {
   a: 'á',
   e: 'é',

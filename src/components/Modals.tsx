@@ -27,6 +27,8 @@ import {
   PARTIAL_SECTION_ORDER,
   SHADE_LABELS,
   SHORTCUT_ACTIONS,
+  loadCompleteFormat,
+  saveCompleteFormat,
 } from '../lib/constants';
 import { foldForSearch, replaceRangePreservingHighlights } from '../lib/parser';
 import {
@@ -794,7 +796,11 @@ export function ExportCompleteModal({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const [fmt, setFmt] = useState<ExportFormat>('docx');
+  const [fmt, setFmtState] = useState<ExportFormat>(loadCompleteFormat);
+  const setFmt = (next: ExportFormat) => {
+    setFmtState(next);
+    saveCompleteFormat(next);
+  };
   const [busy, setBusy] = useState(false);
 
   const handleExport = async () => {
