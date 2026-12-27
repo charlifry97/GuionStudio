@@ -160,6 +160,12 @@ export function MotherFolder({
     }
   };
 
+  useEffect(() => {
+    if (!dupNotice) return;
+    const t = window.setTimeout(() => setDupNotice(''), 4000);
+    return () => window.clearTimeout(t);
+  }, [dupNotice]);
+
   const scanDuplicates = async () => {
     if (dupScan) return;
     setDupNotice('');
@@ -839,8 +845,6 @@ export function MotherFolder({
         )}
         {error && <p className="text-xs text-red-600 break-words">{error}</p>}
         {!error && data?.notice && <p className="text-xs text-[var(--gs-muted)] break-words">{data.notice}</p>}
-        <p className="text-[11px] text-[var(--gs-muted)]">Arrastra los archivos dentro de su carpeta: el primero es la versión 1.</p>
-        <p className="text-[11px] text-[var(--gs-muted)] break-all">{data?.root}</p>
         <div className="flex gap-1.5">
           <input
             value={name}
