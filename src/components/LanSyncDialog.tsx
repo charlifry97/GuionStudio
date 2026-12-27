@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, FileText, Folder, Laptop, Loader2, Pencil, RefreshCw, Smartphone, UserRound, X } from 'lucide-react';
-import { androidLan, isAndroidApp, type LanHost } from '../lib/androidBridge';
+import { androidLan, isAndroidApp, isIOSApp, type LanHost } from '../lib/androidBridge';
 import { baseIsEmpty, identityLabel, loadIdentity, sameAuthor, saveIdentity, type Identity } from '../lib/lanBase';
 import {
   allProjectPairs,
@@ -400,7 +400,16 @@ export function LanSyncDialog({
           <X className="w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:rotate-90" strokeWidth={2.25} />
         </button>
       </div>
-      {isAndroidApp() ? <PhoneSide project={project} onClose={onClose} /> : <DesktopSide />}
+      {isIOSApp() ? (
+        <p className="text-sm text-[var(--gs-muted)]">
+          La Sincronización LAN todavía no está disponible en iPhone, iPad y Mac. Mientras tanto, pasa tus archivos con la app
+          Archivos (carpeta GuionStudio) o AirDrop.
+        </p>
+      ) : isAndroidApp() ? (
+        <PhoneSide project={project} onClose={onClose} />
+      ) : (
+        <DesktopSide />
+      )}
     </div>,
     document.body
   );

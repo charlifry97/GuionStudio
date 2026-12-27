@@ -14,7 +14,7 @@ export type FilesystemPlugin = {
   rmdir: (o: { path: string; directory: Dir; recursive?: boolean }) => Promise<void>;
   deleteFile: (o: { path: string; directory: Dir }) => Promise<void>;
   rename: (o: { from: string; to: string; directory: Dir; toDirectory?: Dir }) => Promise<void>;
-  stat: (o: { path: string; directory: Dir }) => Promise<{ type: 'file' | 'directory'; size: number; uri: string }>;
+  stat: (o: { path: string; directory: Dir }) => Promise<{ type: 'file' | 'directory'; size: number; uri: string; mtime?: number }>;
   getUri: (o: { path: string; directory: Dir }) => Promise<{ uri: string }>;
 };
 
@@ -62,12 +62,21 @@ export const isAndroidApp = (): boolean => {
   return Boolean(c?.isNativePlatform?.() && c.getPlatform?.() === 'android');
 };
 
+/** GuionStudio para iPhone, iPad y Mac (Capacitor iOS, carpeta guionstudio-apple) */
+export const isIOSApp = (): boolean => {
+  const c = cap();
+  return Boolean(c?.isNativePlatform?.() && c.getPlatform?.() === 'ios');
+};
+
+/** Cualquier versión móvil (Android o iOS): misma interfaz táctil y Carpeta madre en el dispositivo */
+export const isMobileApp = (): boolean => isAndroidApp() || isIOSApp();
+
 export const androidFs = (): FilesystemPlugin | undefined => cap()?.Plugins?.Filesystem;
 export const androidLan = (): GsLanPlugin | undefined => cap()?.Plugins?.GsLan;
 export const androidFileSrc = (uri: string): string => cap()?.convertFileSrc?.(uri) ?? uri;
 
 export const ANDROID_FOLDER_NOTICE =
-  'Esta función no está disponible en Android. Usa la Sincronización LAN para pasar la Carpeta madre al PC.';
+  'Esta función no está disponible en el móvil. Usa la Sincronización LAN para pasar la Carpeta madre al PC.';
 
 export function androidToast(message: string) {
   const el = document.createElement('div');

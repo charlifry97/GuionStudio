@@ -2,14 +2,22 @@
 // Pone en <html> la clase gs-phone / gs-tablet / gs-desktop y data-device, que
 // usan las reglas de src/mobile.css. En escritorio (lanzador GTK o navegador con
 // ratón) siempre es «desktop», así que el programa de escritorio no cambia.
-import { isAndroidApp } from './androidBridge';
+import { isAndroidApp, isIOSApp } from './androidBridge';
 
 export type Device = 'phone' | 'tablet' | 'desktop';
 
 /** Lado corto de la pantalla, en píxeles CSS: no cambia al girar el móvil */
 const shortSide = () => Math.min(window.screen.width, window.screen.height);
 
+/**
+ * App de Apple abierta en un Mac (app de iPad en Apple Silicon o Mac Catalyst):
+ * hay ratón o trackpad y ninguna pantalla táctil, así que lleva la interfaz de PC.
+ */
+const isAppleMac = () =>
+  isIOSApp() && navigator.maxTouchPoints === 0 && !window.matchMedia('(any-pointer: coarse)').matches;
+
 export function detectDevice(): Device {
+  if (isAppleMac()) return 'desktop';
   const touch = isAndroidApp() || window.matchMedia('(pointer: coarse)').matches;
   if (!touch) return 'desktop';
   // Convención de Android: menos de 600 dp en el lado corto es un móvil

@@ -1,6 +1,7 @@
 import { folderRequest, fromBase64, toBase64 } from './lib/folderBridge';
 import { MARKED_EXTS, marksToHighlights, readDocument } from './lib/importers';
 import { buildWorkspaceFile, sectionForPath, type Workspace } from './lib/exporters';
+import { isSmallChange, VERSION_WINDOW_MS } from './lib/similarity';
 import type { ExportFormat } from './types/guion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar, type TopBarPopover } from './components/TopBar';
@@ -437,13 +438,27 @@ export default function App() {
   const notify = useCallback(
     (
       message: string,
-      opts?: { actionLabel?: string; onAction?: () => void; duration?: number }
+      opts?: {
+        actionLabel?: string;
+        onAction?: () => void;
+        secondaryLabel?: string;
+        onSecondary?: () => void;
+        duration?: number;
+      }
     ) => {
       const id = makeId('toast');
       const duration = opts?.duration ?? 3800;
       setToasts((prev) => [
         ...prev.slice(-2),
-        { id, message, actionLabel: opts?.actionLabel, onAction: opts?.onAction, duration },
+        {
+          id,
+          message,
+          actionLabel: opts?.actionLabel,
+          onAction: opts?.onAction,
+          secondaryLabel: opts?.secondaryLabel,
+          onSecondary: opts?.onSecondary,
+          duration,
+        },
       ]);
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -939,15 +954,32 @@ export default function App() {
     [activeDoc, updateDoc]
   );
 
-  // Qué archivo de la Carpeta madre está cargado en cada espacio, y con qué texto
-  const [synced, setSynced] = useState<Record<string, Partial<Record<Workspace, { text: string; path: string }>>>>({});
+  // Qué archivo de la Carpeta madre está cargado en cada espacio, con qué texto y con
+  // qué fecha de modificación (para no pisarlo si otro lo ha cambiado)
+  const [synced, setSynced] = useState<
+    Record<string, Partial<Record<Workspace, { text: string; path: string; mtime?: number }>>>
+  >({});
+  const syncedRef = useRef(synced);
+  syncedRef.current = synced;
+  // Sesión de trabajo sobre cada elemento (proyecto + espacio): el texto al empezar,
+  // cuándo empezó y si hay una pregunta de «¿versión nueva?» sin contestar
+  const versionSessions = useRef<Record<string, { base: string; start: number; askedAt?: number }>>({});
 
   const workspaceText = (doc: ProjectDocument, section: Workspace) =>
     section === 'Guion' ? doc.content : doc.storySections[section];
 
-  const saveVersion = useCallback(
-    async (doc: ProjectDocument, section: Workspace) => {
-      const current = synced[doc.id]?.[section];
+  /**
+   * Guarda lo escrito en la Carpeta madre. Con «update» reescribe el archivo abierto
+   * (si se puede: no es un PDF y nadie lo ha cambiado desde que se abrió); si no, lo
+   * guarda como una versión nueva junto a él.
+   */
+  const writeWorkspace = useCallback(
+    async (
+      doc: ProjectDocument,
+      section: Workspace,
+      opts: { update: boolean; quiet?: boolean; text?: string }
+    ) => {
+      const current = syncedRef.current[doc.id]?.[section];
       const file = current?.path.split('/').pop() ?? '';
       const oldExt = file.split('.').pop()?.toLowerCase() ?? '';
       // Se mantiene el formato abierto; un PDF no puede reescribirse sin perder formato
@@ -958,8 +990,8 @@ export default function App() {
         ? file.replace(/\.[^.]+$/, '').replace(/(?:[ _-]+v\d+| \(v\d+\))$/i, '')
         : `${section}_${safeFileStem(doc.projectTitle) || 'Proyecto'}`;
       const folder = current?.path.split('/').slice(0, -1).join('/') || section;
+      const text = opts.text ?? workspaceText(doc, section);
       try {
-        const text = workspaceText(doc, section);
         const bytes = await buildWorkspaceFile(
           section,
           text,
@@ -968,27 +1000,108 @@ export default function App() {
           ext,
           section === 'Guion' ? doc.highlights : undefined
         );
-        const reply = await folderRequest(doc.projectTitle, 'save', {
-          folder,
-          name: `${base}.${ext}`,
-          data: toBase64(bytes),
-        });
+        const data = toBase64(bytes);
+        let reply: Awaited<ReturnType<typeof folderRequest>> | null = null;
+        let changedOutside = false;
+        if (opts.update && current && oldExt !== 'pdf') {
+          try {
+            reply = await folderRequest(doc.projectTitle, 'overwrite', {
+              path: current.path,
+              data,
+              mtime: String(current.mtime ?? 0),
+            });
+          } catch (e) {
+            // Cambió fuera (otra app, la sincronización) o ya no existe: versión nueva
+            changedOutside = true;
+            console.info('No se actualiza el archivo:', e);
+          }
+        }
+        const updated = Boolean(reply);
+        if (!reply) reply = await folderRequest(doc.projectTitle, 'save', { folder, name: `${base}.${ext}`, data });
         const path = reply.saved!;
-        setSynced((prev) => ({ ...prev, [doc.id]: { ...prev[doc.id], [section]: { text, path } } }));
+        if (opts.text === undefined) {
+          setSynced((prev) => ({
+            ...prev,
+            [doc.id]: { ...prev[doc.id], [section]: { text, path, mtime: reply.mtime } },
+          }));
+          versionSessions.current[`${doc.id}:${section}`] = { base: text, start: Date.now() };
+        }
         window.dispatchEvent(new Event('gs-refresh'));
-        notify(`Versión guardada: ${path}`);
+        if (!opts.quiet || !updated) {
+          notify(
+            updated
+              ? `Actualizado: ${path}`
+              : changedOutside
+                ? `El archivo había cambiado fuera; guardado aparte como ${path}`
+                : `Versión guardada: ${path}`
+          );
+        }
         return true;
       } catch (e) {
         notify(String(e instanceof Error ? e.message : e), { duration: 6000 });
         return false;
       }
     },
-    [synced, notify]
+    [notify]
   );
 
+  /** «Guardar cambios»: si ha cambiado un 5 % o menos (del texto, o de una página si pasa de 2) actualiza el archivo; si no, versión nueva */
+  const saveVersion = useCallback(
+    (doc: ProjectDocument, section: Workspace) => {
+      const current = syncedRef.current[doc.id]?.[section];
+      const update = Boolean(current) && isSmallChange(current!.text, workspaceText(doc, section));
+      return writeWorkspace(doc, section, { update });
+    },
+    [writeWorkspace]
+  );
+
+  // Guardado automático en el archivo abierto de la Carpeta madre, unos segundos después
+  // de dejar de escribir. Durante una hora de trabajo sobre un elemento, mientras lo
+  // cambiado no pase de un 5 %, solo actualiza el archivo. Si pasa, pregunta con un aviso
+  // discreto si se guarda como versión nueva (y no toca el archivo hasta la respuesta).
+  const autoDoc = activeDoc && synced[activeDoc.id] ? activeDoc : null;
+  useEffect(() => {
+    if (!autoDoc) return;
+    const doc = autoDoc;
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      for (const [key, current] of Object.entries(syncedRef.current[doc.id] ?? {})) {
+        const section = key as Workspace;
+        if (!current) continue;
+        const text = workspaceText(doc, section);
+        if (text === current.text) continue;
+        const id = `${doc.id}:${section}`;
+        let session = versionSessions.current[id];
+        if (!session || now - session.start > VERSION_WINDOW_MS) {
+          session = { base: current.text, start: now };
+          versionSessions.current[id] = session;
+        }
+        if (isSmallChange(session.base, text)) {
+          void writeWorkspace(doc, section, { update: true, quiet: true });
+          continue;
+        }
+        // Ya se ha preguntado: no se vuelve a molestar hasta pasados 10 minutos
+        if (session.askedAt && now - session.askedAt < 10 * 60 * 1000) continue;
+        session.askedAt = now;
+        const name = current.path.split('/').pop();
+        notify(`Has cambiado bastante «${name}». ¿Guardarlo como una versión nueva?`, {
+          actionLabel: 'Versión nueva',
+          onAction: () => void writeWorkspace(doc, section, { update: false }),
+          secondaryLabel: 'No',
+          onSecondary: () => void writeWorkspace(doc, section, { update: true, quiet: true }),
+          duration: 30000,
+        });
+      }
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [autoDoc, writeWorkspace, notify]);
+
+  // Un doble clic no abre el mismo archivo dos veces a la vez
+  const openingFile = useRef<string | null>(null);
   const openFolderFile = useCallback(
     async (path: string) => {
-      if (!activeDoc) return;
+      if (!activeDoc || openingFile.current === path) return;
+      openingFile.current = path;
       const doc = activeDoc;
       const name = path.split('/').pop() ?? '';
       try {
@@ -1007,9 +1120,17 @@ export default function App() {
         // Los formatos que guardan resaltados traen los suyos; en los demás se conservan los actuales
         const carriesMarks = MARKED_EXTS.includes(name.split('.').pop()?.toLowerCase() ?? '');
         const before = workspaceText(doc, section);
-        // Lo que no está guardado en ningún archivo se guarda antes de reemplazarlo
-        if (before.trim() && before !== text && before !== synced[doc.id]?.[section]?.text) {
-          if (!(await saveVersion(doc, section))) return;
+        const previous = syncedRef.current[doc.id]?.[section];
+        // Ya no se guarda nada solo al abrir otro archivo. Si lo anterior era un retoque
+        // del archivo abierto, se actualiza ese archivo; si no, queda en Deshacer y se
+        // ofrece guardarlo, sin crear archivos que no se han pedido.
+        let offerKeep = false;
+        if (before.trim() && before !== text && before !== previous?.text) {
+          if (previous && isSmallChange(previous.text, before)) {
+            await writeWorkspace(doc, section, { update: true, quiet: true });
+          } else {
+            offerKeep = true;
+          }
         }
         updateDoc(doc.id, (d) => {
           if (section === 'Guion') {
@@ -1041,13 +1162,25 @@ export default function App() {
             modified: d.modified || changed,
           };
         });
-        setSynced((prev) => ({ ...prev, [doc.id]: { ...prev[doc.id], [section]: { text, path } } }));
-        notify(`Abierto: ${name}`);
+        setSynced((prev) => ({ ...prev, [doc.id]: { ...prev[doc.id], [section]: { text, path, mtime: reply.mtime } } }));
+        versionSessions.current[`${doc.id}:${section}`] = { base: text, start: Date.now() };
+        if (offerKeep) {
+          notify(`Abierto: ${name}. Lo que tenías antes no estaba guardado.`, {
+            actionLabel: 'Guardarlo aparte',
+            onAction: () =>
+              void writeWorkspace(doc, section, { update: false, text: before }),
+            duration: 12000,
+          });
+        } else {
+          notify(`Abierto: ${name}`);
+        }
       } catch (e) {
         notify(String(e instanceof Error ? e.message : e), { duration: 6000 });
+      } finally {
+        openingFile.current = null;
       }
     },
-    [activeDoc, synced, saveVersion, updateDoc, notify]
+    [activeDoc, writeWorkspace, updateDoc, notify]
   );
 
   const handleRenamedFile = useCallback((oldPath: string, newPath: string) => {

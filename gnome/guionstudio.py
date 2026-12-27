@@ -1000,6 +1000,7 @@ def folders_request(
             raise ValueError("El archivo ya no existe")
         if action == "read":
             extra = read_document(source)
+            extra["mtime"] = int(source.stat().st_mtime * 1000)
         elif action == "info":
             data = base64.b64decode(request["data"]) if request.get("data") else None
             extra["saved"] = file_info(
@@ -1050,6 +1051,21 @@ def folders_request(
             inside(request.get("folder", "")), name, base64.b64decode(request.get("data", ""))
         )
         extra["saved"] = target.relative_to(root).as_posix()
+        extra["mtime"] = int(target.stat().st_mtime * 1000)
+    elif action == "overwrite":
+        # Actualiza el archivo abierto en lugar de crear otra versión. Si alguien lo ha
+        # cambiado desde que se abrió (otra app, la sincronización), no se pisa.
+        target = inside(request.get("path", ""))
+        if target == root or not target.is_file():
+            raise ValueError("El archivo ya no existe")
+        expected = int(request.get("mtime") or 0)
+        if expected and abs(int(target.stat().st_mtime * 1000) - expected) > 2000:
+            raise ValueError("changed: el archivo ha cambiado desde que se abrió")
+        temp = target.with_name(f".{target.name}.gs-tmp")
+        temp.write_bytes(base64.b64decode(request.get("data", "")))
+        os.replace(temp, target)
+        extra["saved"] = target.relative_to(root).as_posix()
+        extra["mtime"] = int(target.stat().st_mtime * 1000)
 
     entries: list[dict] = []
 

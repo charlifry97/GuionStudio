@@ -8,7 +8,7 @@
 // el permiso «Acceso a todos los archivos»; sin él se usa la carpeta privada de la app
 //   Android/data/<app>/files/GuionStudio/<proyecto>/Carpeta madre
 import JSZip from 'jszip';
-import { ANDROID_FOLDER_NOTICE, androidFileSrc, androidFs, androidLan, type FilesystemPlugin } from './androidBridge';
+import { ANDROID_FOLDER_NOTICE, androidFileSrc, androidFs, androidLan, isIOSApp, type FilesystemPlugin } from './androidBridge';
 import type { FolderEntry, FolderReply } from './folderBridge';
 
 export type AndroidStorage = { dir: 'DOCUMENTS' | 'EXTERNAL'; granted: boolean; documents: string; private: string };
@@ -34,7 +34,11 @@ export const storageDir = () => storage.dir;
 export async function androidStorage(): Promise<AndroidStorage> {
   const lan = androidLan();
   const status = await Promise.resolve(lan?.storageStatus?.()).catch(() => null);
-  if (!status) return storage;
+  if (!status) {
+    // iOS: la carpeta Documentos de la app ya es visible en la app Archivos; no hace falta permiso
+    if (isIOSApp()) storage = { dir: 'DOCUMENTS', granted: true, documents: '', private: '' };
+    return storage;
+  }
   if (status.granted && !migrated) {
     migrated = true;
     const done = await Promise.resolve(lan?.migrateStorage?.()).catch(() => null);
@@ -339,6 +343,7 @@ export async function androidFolderRequest(request: Record<string, string>): Pro
       if (source.toLowerCase().endsWith('.pdf')) throw new Error('Leer PDF no está disponible en Android');
       if (info.size > 20 * 1024 * 1024) throw new Error('El archivo es demasiado grande para abrirlo aquí');
       extra.data = (await fs.readFile({ path: join(androidProjectRoot(project), source), directory: storageDir() })).data;
+      extra.mtime = Number(info.mtime) || 0;
     } else if (action === 'info') {
       extra.saved = await folder.fileInfo(source, request.title ?? '', request.version ?? '', request.data || null);
     } else {
@@ -361,6 +366,19 @@ export async function androidFolderRequest(request: Record<string, string>): Pro
     const name = folderName(request.name ?? '');
     if (!name) throw new Error('Falta el nombre del archivo');
     extra.saved = await folder.storeVersioned(folder.inside(request.folder ?? ''), name, request.data ?? '');
+    extra.mtime = Number((await folder.exists(extra.saved))?.mtime) || 0;
+  } else if (action === 'overwrite') {
+    // Actualiza el archivo abierto en lugar de crear otra versión; si ha cambiado
+    // desde que se abrió (la sincronización, otra app), no se pisa.
+    const target = folder.inside(request.path ?? '');
+    const info = target ? await folder.exists(target) : null;
+    if (!info || info.type !== 'file') throw new Error('El archivo ya no existe');
+    const expected = Number(request.mtime) || 0;
+    if (expected && Math.abs((Number(info.mtime) || 0) - expected) > 2000)
+      throw new Error('changed: el archivo ha cambiado desde que se abrió');
+    await folder.write(target, request.data ?? '');
+    extra.saved = target;
+    extra.mtime = Number((await folder.exists(target))?.mtime) || 0;
   }
 
   const root = await androidRootPath(project);

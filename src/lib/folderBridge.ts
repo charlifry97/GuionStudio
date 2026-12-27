@@ -14,6 +14,8 @@ export type FolderReply = {
   renamed?: Record<string, string>;
   data?: string;
   text?: string;
+  /** Fecha de modificación (ms) del archivo leído o guardado */
+  mtime?: number;
 };
 
 type Bridge = { postMessage: (msg: string) => Promise<string> };

@@ -35,6 +35,18 @@ export function ToastHost({ toasts, onDismiss }: ToastHostProps) {
               {toast.actionLabel}
             </button>
           )}
+          {toast.secondaryLabel && toast.onSecondary && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.onSecondary?.();
+                onDismiss(toast.id);
+              }}
+              className="gs-press px-2.5 py-1 rounded-md text-xs font-semibold border border-[var(--gs-border)] hover:bg-black/5 dark:hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {toast.secondaryLabel}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}

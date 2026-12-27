@@ -180,6 +180,9 @@ export interface ToastMessage {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Segundo botón, más discreto (p. ej. «No») */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
   duration?: number;
 }
 

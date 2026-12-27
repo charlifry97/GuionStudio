@@ -68,6 +68,8 @@ export function MediaThumb({
           void androidThumb(`${root}/${path}`).then((u) => {
             if (!alive) return;
             if (u) setUrl(u);
+            // Sin miniatura nativa (iOS): la foto original; los vídeos, con icono
+            else if (kind === 'photo' && original) setUrl(original);
             else setFailed(true);
           });
         },
