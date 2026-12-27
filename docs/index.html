@@ -81,6 +81,16 @@
     .bripple { position: absolute; left: 0; top: 0; width: 3cqw; height: 3cqw; margin: -1.5cqw 0 0 -1.5cqw; border-radius: 50%; background: rgba(1,92,171,.35); opacity: 0; z-index: 2; pointer-events: none; }
     .bripple.go { animation: bripple 500ms ease-out; }
     @keyframes bripple { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
+    /* Escritura en las demos: la línea se escribe neutra y, al acabar, toma su formato */
+    .sheet[contenteditable] { outline: none; cursor: text; }
+    .sheet[contenteditable]:focus { box-shadow: inset 0 0 0 2px rgba(1,92,171,.25); }
+    .sheet .ln:empty::after { content: '\200b'; }
+    .sheet .ln.typing, .p-sheet .ln.typing { color: inherit; font-weight: 400; font-style: normal; text-transform: none; margin-left: 0; margin-right: 0; text-align: left; }
+    .sheet .ln.typing::before, .p-sheet .ln.typing::before { content: none; }
+    .caret { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; margin-left: 1px; background: #015cab; animation: bcaret 1s steps(1) infinite; }
+    .sheet .tag, .p-sheet .tag { display: inline-block; position: static; transform: none; margin-left: .7em; font-size: .62rem; vertical-align: .1em; animation: btag 1.8s var(--ease) both; }
+    .ln.fresh { animation: bfresh 700ms var(--ease); }
+    .ptouch { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(1,92,171,.28); border: 2px solid rgba(1,92,171,.55); z-index: 8; opacity: 0; pointer-events: none; }
     /* Escritura simulada sobre la hoja del guion (posición medida en la captura) */
     .btyper { position: absolute; left: 29.34%; top: 19.6%; width: 59.55%; bottom: 5.6%; background: #f1eee5; opacity: 0; transition: opacity 450ms var(--ease); z-index: 1; overflow: hidden; pointer-events: none;
       font-family: 'Courier Prime', 'Courier New', monospace; font-size: 1.12cqw; line-height: 1.55; color: #24221e; padding: 3.4cqw 7cqw 0 8.5cqw; }
@@ -379,13 +389,9 @@
       <div class="try-editor">
         <div class="app" role="group" aria-label="Demostración del editor">
           <div class="app-bar"><span class="dots"><i></i><i></i><i></i></span><span class="seg"><span class="on">Guion</span><span>Historia</span><span>Medias</span></span><span class="app-title">Mi película</span></div>
-          <div class="sheet" id="sheet" aria-live="polite"></div>
-          <form class="compose" id="compose" autocomplete="off">
-            <input id="line" aria-label="Escribe una línea del guion" placeholder="Escribe: EXT. PLAYA - NOCHE">
-            <button class="chip" type="submit">Añadir</button>
-          </form>
+          <div class="sheet" id="sheet" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Hoja del guion: escribe aquí"></div>
         </div>
-        <p class="hint">Pruébalo: escribe una escena (INT./EXT.), un PERSONAJE en mayúsculas, su diálogo o una (acotación), y pulsa Intro.</p>
+        <p class="hint">Pruébalo: pincha en la hoja y escribe. Una escena (INT. o EXT.), un PERSONAJE en mayúsculas, su diálogo o una (acotación): cada línea toma su formato al escribirla.</p>
       </div>
     </section>
 
@@ -661,33 +667,83 @@
     }
     return prev;
   }
-  const sheet = $('#sheet');
-  const lines = [];
-  let lastType = null;
-  function addLine(text, fresh) {
-    lines.push(text);
-    const type = classify(text, lastType); lastType = type;
-    const p = el('p', 'ln ' + type, esc(text));
-    if (fresh) { const tag = el('span', 'tag', LABEL[type]); p.appendChild(tag); setTimeout(() => tag.remove(), 1600); }
-    sheet.appendChild(p);
-    while (sheet.children.length > 12) sheet.firstChild.remove();
-    renumberScenes();
-  }
-  function renumberScenes() { let n = 0; sheet.querySelectorAll('.ln.scene').forEach((p) => (p.dataset.n = ++n)); }
-  const script = ['EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. LUCÍA, 30, mira el móvil sin decidirse.', 'LUCÍA', '(en voz baja)', 'Si no lo envío ahora, no lo haré nunca.'];
-  let typing = true;
-  async function autoType() {
-    for (const line of script) {
-      if (!typing) return;
-      const input = $('#line');
-      if (!reduce) for (let i = 1; i <= line.length && typing; i += 2) { input.value = line.slice(0, i); await new Promise((r) => setTimeout(r, 22)); }
-      if (!typing) return;
-      input.value = ''; addLine(line, true);
-      await new Promise((r) => setTimeout(r, reduce ? 0 : 450));
+  // Escribe líneas letra a letra en una hoja; al acabar cada una la clasifica y le pone formato
+  const nap = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+  const renumber = (box) => { let n = 0; box.querySelectorAll('.ln.scene').forEach((p) => (p.dataset.n = ++n)); };
+  async function typeLines(box, list, alive, { speed = 42, max = 12, prev = null } = {}) {
+    for (const text of list) {
+      if (!alive()) return prev;
+      const p = el('p', 'ln typing'), span = el('span'), caret = el('i', 'caret');
+      p.append(span, caret); box.appendChild(p);
+      while (box.querySelectorAll('.ln').length > max) box.querySelector('.ln').remove();
+      for (let i = 1; i <= text.length; i++) {
+        if (!alive()) { p.remove(); return prev; }
+        span.textContent = text.slice(0, i);
+        await nap(text.length > 34 ? speed * 0.6 : speed);
+      }
+      await nap(260);
+      if (!alive()) { p.remove(); return prev; }
+      const type = classify(text, prev); prev = type;
+      p.className = 'ln fresh ' + type; p.textContent = text;
+      const tag = el('span', 'tag', LABEL[type]); p.appendChild(tag); setTimeout(() => tag.remove(), 1700);
+      renumber(box);
+      await nap(520);
     }
+    return prev;
   }
-  $('#compose').addEventListener('submit', (e) => { e.preventDefault(); typing = false; const v = $('#line').value.trim(); if (!v) return; addLine(v, true); $('#line').value = ''; });
-  $('#line').addEventListener('focus', () => { if (typing) { typing = false; $('#line').value = ''; } });
+
+  /* ── 1b. Editor «Pruébalo aquí»: escribe solo, en bucle, hasta que lo pruebes tú ── */
+  const sheet = $('#sheet');
+  let lastType = null, typing = true;
+  const SCENES = [
+    ['EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. LUCÍA, 30, mira el móvil sin decidirse.', 'LUCÍA', '(en voz baja)', 'Si no lo envío ahora, no lo haré nunca.'],
+    ['INT. ASCENSOR - CONTINUO', 'Martín entra justo antes de que se cierren las puertas.', 'MARTÍN', '¿Bajas?', 'CORTE A:'],
+    ['EXT. CALLE - NOCHE', 'Llueve. Lucía sale corriendo del portal.', 'LUCÍA', '¡Espera!'],
+  ];
+  async function autoType() {
+    for (let k = 0; typing; k = (k + 1) % SCENES.length) {
+      sheet.style.transition = 'opacity 400ms'; sheet.style.opacity = '0'; await nap(420);
+      if (!typing) break;
+      sheet.innerHTML = ''; sheet.style.opacity = '1';
+      lastType = await typeLines(sheet, SCENES[k], () => typing);
+      await nap(2600);
+    }
+    sheet.style.opacity = '1';
+  }
+  const stopAuto = () => {
+    if (!typing) return;
+    typing = false;
+    sheet.querySelectorAll('.ln.typing, .tag').forEach((n) => n.remove());
+    sheet.style.opacity = '1';
+    // Una línea vacía al final para empezar a escribir
+    const last = el('p', 'ln action'); sheet.appendChild(last);
+    const r = document.createRange(); r.setStart(last, 0); r.collapse(true);
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  };
+  // Cada vez que cambias la hoja, se vuelve a reconocer el tipo de cada línea (como en la app)
+  function reformat() {
+    // El navegador puede meter texto suelto o <div>: todo pasa a ser una línea <p>
+    [...sheet.childNodes].forEach((n) => {
+      if (n.nodeType === 3 && n.textContent.trim()) { const p = el('p', 'ln'); sheet.replaceChild(p, n); p.appendChild(n); }
+      else if (n.nodeType === 1 && n.tagName !== 'P') { const p = el('p', 'ln'); p.textContent = n.textContent; sheet.replaceChild(p, n); }
+    });
+    let prev = null, n = 0;
+    for (const p of sheet.querySelectorAll('p')) {
+      const text = p.textContent.replace(/\u200b/g, '');
+      const type = text.trim() ? classify(text, prev) : 'action';
+      const before = [...p.classList].find((c) => LABEL[c]);
+      p.className = 'ln ' + type;
+      if (type === 'scene') p.dataset.n = ++n; else delete p.dataset.n;
+      if (text.trim() && before && before !== type) p.animate([{ background: 'rgba(1,92,171,.14)' }, { background: 'transparent' }], { duration: 600 });
+      if (text.trim()) prev = type;
+    }
+    if (!sheet.querySelector('p')) sheet.appendChild(el('p', 'ln action'));
+  }
+  sheet.addEventListener('pointerdown', stopAuto);
+  sheet.addEventListener('focus', stopAuto);
+  sheet.addEventListener('input', reformat);
+  // Pegar: solo texto, una línea por párrafo
+  sheet.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
   new IntersectionObserver((entries, obs) => { if (entries[0].isIntersecting) { obs.disconnect(); autoType(); } }, { threshold: 0.3 }).observe(sheet);
 
   /* ── FLIP: anima de la posición vieja a la nueva ── */
@@ -1039,6 +1095,45 @@
   });
   // Deslizar desde el borde en pantallas táctiles
   const phone = $('#phone'); let sx = null;
+  // Animación en bucle: escribe, abre la estructura y la Carpeta madre con un dedo; se para si lo tocas
+  let phoneAuto = true;
+  const touch = el('span', 'ptouch'); phone.appendChild(touch);
+  const swipe = async (from, to) => {
+    if (reduce) return;
+    const r = phone.getBoundingClientRect(), y = r.height * 0.42;
+    const a = touch.animate([{ left: `${from * r.width}px`, top: `${y}px`, opacity: 0 }, { left: `${from * r.width}px`, top: `${y}px`, opacity: 1, offset: 0.2 }, { left: `${to * r.width}px`, top: `${y}px`, opacity: 1, offset: 0.85 }, { left: `${to * r.width}px`, top: `${y}px`, opacity: 0 }], { duration: 750, easing: 'ease-in-out' });
+    await a.finished.catch(() => {});
+  };
+  const tapOn = async (node) => {
+    if (reduce || !node) return;
+    const r = phone.getBoundingClientRect(), b = node.getBoundingClientRect();
+    const x = b.left - r.left + b.width / 2, y = b.top - r.top + b.height / 2;
+    const a = touch.animate([{ left: `${x}px`, top: `${y}px`, opacity: 0, transform: 'scale(1.4)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.5 }, { left: `${x}px`, top: `${y}px`, opacity: 0, transform: 'scale(1)' }], { duration: 520 });
+    await a.finished.catch(() => {});
+  };
+  const PHONE_START = ['EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. Lucía mira el móvil sin decidirse.', 'LUCÍA', 'Si no lo envío ahora, no lo haré nunca.'];
+  const PHONE_MORE = ['INT. ASCENSOR - CONTINUO', 'Martín entra justo antes de que se cierren las puertas.', 'MARTÍN', '¿Bajas?'];
+  async function phoneLoop() {
+    const sheetP = $('#phoneSheet'), alive = () => phoneAuto;
+    while (phoneAuto) {
+      close();
+      const prev = renderLines(sheetP, PHONE_START, false);
+      await nap(700);
+      await typeLines(sheetP, PHONE_MORE, alive, { speed: 38, prev });
+      if (!alive()) break; await nap(900);
+      await swipe(0.02, 0.45); if (!alive()) break;
+      dL.classList.add('open'); scrim.classList.add('on'); await nap(1300);
+      const card = [...pc.querySelectorAll('.card.scene')].pop();
+      await tapOn(card); if (!alive()) break; card?.click(); await nap(1400);
+      await swipe(0.98, 0.55); if (!alive()) break;
+      dR.classList.add('open'); scrim.classList.add('on'); await nap(2000);
+      if (!alive()) break; close(); await nap(1800);
+    }
+  }
+  const stopPhone = () => { phoneAuto = false; touch.getAnimations().forEach((a) => a.cancel()); };
+  phone.addEventListener('pointerdown', stopPhone);
+  phone.addEventListener('touchstart', stopPhone, { passive: true });
+  new IntersectionObserver((es, obs) => { if (es[0].isIntersecting) { obs.disconnect(); phoneLoop(); } }, { threshold: 0.4 }).observe(phone);
   phone.addEventListener('touchstart', (e) => { const r = phone.getBoundingClientRect(); const x = e.touches[0].clientX - r.left; sx = x < 24 ? 'L' : x > r.width - 24 ? 'R' : null; }, { passive: true });
   phone.addEventListener('touchend', (e) => { if (!sx) return; const r = phone.getBoundingClientRect(); const x = e.changedTouches[0].clientX - r.left; if (sx === 'L' && x > 60) $('#edgeL').click(); if (sx === 'R' && x < r.width - 60) $('#edgeR').click(); sx = null; });
 })();
