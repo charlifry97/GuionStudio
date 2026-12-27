@@ -166,7 +166,7 @@ export function HomeView({
         <div className="gs-hero-float">
         <section
           ref={heroRef}
-          className="gs-hero rounded-2xl p-8 md:p-10 text-[#f7f7f4] flex items-center gap-6 md:gap-10"
+          className="gs-hero rounded-2xl p-8 md:p-10 text-[#f7f7f4] flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6 md:gap-10"
         >
           <div className="min-w-0 flex-1">
           <h1 className="font-display text-4xl md:text-[46px] font-bold tracking-tight leading-tight text-balance">
@@ -198,7 +198,7 @@ export function HomeView({
             width={170}
             height={170}
             draggable={false}
-            className="gs-hero-icon shrink-0 w-[72px] sm:w-[clamp(110px,16vw,170px)] h-auto select-none"
+            className="gs-hero-icon order-first sm:order-none shrink-0 w-[84px] sm:w-[clamp(110px,16vw,170px)] h-auto select-none"
           />
         </section>
         </div>
