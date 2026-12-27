@@ -76,7 +76,8 @@
     @keyframes bpop { from { transform: scale(.55); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } to { transform: scale(1); } }
     @keyframes bfade { from { opacity: 0; transform: translateY(.6cqw); } to { opacity: 1; transform: none; } }
     @keyframes bload { to { transform: scaleX(1); } }
-    .bcursor { position: absolute; left: 0; top: 0; width: 2.4cqw; height: 2.4cqw; fill: #111; stroke: #fff; stroke-width: 1.2; opacity: 0; transform: translate(50cqw, 50cqw); transition: transform 1000ms cubic-bezier(.45,.05,.25,1), opacity 300ms, scale 150ms; z-index: 3; filter: drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.35)); }
+    .bcursor { position: absolute; left: 0; top: 0; width: 2.9cqw; height: 2.9cqw; opacity: 0; transition: opacity 300ms; z-index: 3; pointer-events: none; will-change: transform; }
+    .bcursor svg { display: block; width: 100%; height: 100%; fill: #fff; stroke: #1c1b18; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; transform-origin: 40.6% 10.9%; transition: transform 120ms ease-out; filter: drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.35)); }
     .bripple { position: absolute; left: 0; top: 0; width: 3cqw; height: 3cqw; margin: -1.5cqw 0 0 -1.5cqw; border-radius: 50%; background: rgba(1,92,171,.35); opacity: 0; z-index: 2; pointer-events: none; }
     .bripple.go { animation: bripple 500ms ease-out; }
     @keyframes bripple { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
@@ -92,7 +93,8 @@
     .bctrl .breplay { margin-left: auto; color: var(--blue); }
     .bcaption { color: var(--muted); margin: .6rem 0 0; min-height: 3em; max-width: 70ch; transition: opacity 250ms; }
     .bcaption.fade { opacity: 0; }
-    .bcursor.down { scale: .82; }
+    .bcursor .bfold { fill: none; stroke-width: 1.2; opacity: .55; }
+    .bcursor.down svg { transform: translateY(7%) scale(.9); }
     @media (max-width: 560px) { .bctrl .breplay { margin-left: 0; } .bwin { border-radius: 10px; } .btitle { width: 100%; order: 5; } }
     /* Botones de descarga de la portada: todos del mismo tamaño, en cuadrícula */
     .os-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 560px; }
@@ -337,7 +339,7 @@
             <source src="capturas/medias/pantano-amanecer.webm" type="video/webm">
             <source src="capturas/medias/pantano-amanecer.mp4" type="video/mp4">
           </video>
-          <svg class="bcursor" id="bcursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6.5 1.6L16 20l-2.6 1.2-3.4-7.3L5 18z"/></svg>
+          <span class="bcursor" id="bcursor" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M13 3.5c1.4 0 2.5 1.1 2.5 2.5v8.2c0-1.3 1-2.2 2.2-2.2s2.3 1 2.3 2.2v.8c0-1.2 1-2.1 2.2-2.1s2.2 1 2.2 2.1v1c0-1.1.9-2 2-2s2 .9 2 2V22c0 4.4-3.6 8-8 8h-2.2c-2.6 0-5-1.3-6.5-3.4L5.2 20.7c-.8-1.1-.6-2.6.4-3.4 1-.8 2.5-.7 3.3.3l1.6 1.9V6c0-1.4 1.1-2.5 2.5-2.5z"/><path class="bfold" d="M15.5 14.2v4.3M20 15v3.5M24.4 16.1v2.4"/></svg></span>
           <span class="bripple" id="bripple"></span>
         </div>
         <div class="bprogress" aria-hidden="true"><i id="bprog"></i></div>
@@ -855,8 +857,8 @@
       ['medias', 'Vídeo', 'Los vídeos también se reproducen aquí mismo, sin salir del programa.', [13.98, 26.37], 'video'],
       ['carpeta-madre', 'Carpeta madre', 'La Carpeta madre guarda todos los archivos del proyecto ordenados por carpetas y versiones.', [6.12, 2.9]],
       ['papel-nuevo', 'Papel nuevo', 'Crea un archivo nuevo en la carpeta que elijas, en el formato que prefieras.', [83.26, 91.11]],
-      ['duplicados', 'Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', [94.93, 91.11]],
-      ['sincronizacion', 'Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', [94.17, 14.81]],
+      ['duplicados', 'Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', [[55.11, 67.84, 'carpeta-madre'], [94.93, 91.11]]],
+      ['sincronizacion', 'Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', [[50.87, 59.51, 'carpeta-madre'], [94.17, 14.81]]],
       ['menu', 'Menú', 'El menú tiene todo a mano: abrir, guardar, exportar, diccionarios, idioma…', [98.06, 2.9]],
       ['exportar', 'Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', [89.72, 36.17]],
     ];
@@ -865,6 +867,16 @@
     const preload = (k) => { const st = STEPS[k]; if (st && st[0] !== 'boot') { const im = new Image(); im.src = src(st[0]); } };
     const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no()), reduce ? 0 : ms));
     const point = ([x, y]) => { const r = screen.getBoundingClientRect(); return [(x / 100) * r.width, (y / 100) * r.height]; };
+    // Muestra una pantalla con un fundido entre las dos imágenes
+    const showShot = (name, title) => {
+      boot.classList.remove('on');
+      if (shots[front].dataset.n === name) { shots[front].classList.add('on'); shots[1 - front].classList.remove('on'); return; }
+      front = 1 - front;
+      const im = shots[front];
+      im.dataset.n = name; im.src = src(name); im.alt = `GuionStudio: ${title}`;
+      const show = () => { im.classList.add('on'); shots[1 - front].classList.remove('on'); };
+      im.complete && im.naturalWidth ? show() : (im.onload = show);
+    };
     const render = (k) => {
       idx = k;
       const [name, title, text, , extra] = STEPS[k];
@@ -876,35 +888,62 @@
       $('#bprog').style.width = `${((k + 1) / STEPS.length) * 100}%`;
       boot.classList.toggle('on', name === 'boot');
       if (name === 'boot') { boot.classList.remove('play'); void boot.offsetWidth; if (!reduce) boot.classList.add('play'); shots.forEach((s) => s.classList.remove('on')); }
-      else if (shots[front].dataset.n !== name) {
-        front = 1 - front;
-        const im = shots[front];
-        im.dataset.n = name; im.src = src(name); im.alt = `GuionStudio: ${title}`;
-        const show = () => { im.classList.add('on'); shots[1 - front].classList.remove('on'); };
-        im.complete ? show() : (im.onload = show);
-      }
+      else showShot(name, title);
       if (extra === 'video') { video.classList.add('on'); video.play().catch(() => {}); }
       else { video.classList.remove('on'); video.pause(); }
       preload(k + 1);
     };
+    // Posición actual del puntero (px dentro de la pantalla)
+    let cur = null;
+    const TIP = [13 / 32, 3.5 / 32]; // la punta del índice dentro del dibujo de la mano
+    const place = (x, y) => { const w = cursor.getBoundingClientRect().width || 20; return `translate(${x - w * TIP[0]}px, ${y - w * TIP[1]}px)`; };
+    // Lleva la punta del puntero a (x, y) por una curva suave, como una mano.
+    // Se calcula cada fotograma, así que termina exactamente sobre el botón, sin saltos.
+    const moveTo = (x, y, id) => new Promise((ok, no) => {
+      cursor.style.opacity = '1';
+      if (!cur) { const r = screen.getBoundingClientRect(); cur = [r.width * 0.62, r.height * 0.58]; }
+      const [x0, y0] = cur;
+      const dx = x - x0, dy = y - y0, dist = Math.hypot(dx, dy);
+      const bend = Math.min(60, dist * 0.18);
+      const cx = x0 + dx / 2 - (dy / (dist || 1)) * bend, cy = y0 + dy / 2 + (dx / (dist || 1)) * bend;
+      const ms = Math.min(1150, 450 + dist * 0.9);
+      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const t0 = performance.now();
+      const frame = (now) => {
+        if (id !== run) return no();
+        const t = Math.min(1, (now - t0) / ms), e = ease(t), u = 1 - e;
+        const px = u * u * x0 + 2 * u * e * cx + e * e * x, py = u * u * y0 + 2 * u * e * cy + e * e * y;
+        cursor.style.transform = place(px, py);
+        if (t < 1) requestAnimationFrame(frame);
+        else { cur = [x, y]; cursor.style.transform = place(x, y); setTimeout(ok, 90); }
+      };
+      requestAnimationFrame(frame);
+    });
+    const click = async (x, y, id) => {
+      cursor.classList.add('down');
+      await wait(90, id);
+      ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
+      ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
+      await wait(120, id);
+      cursor.classList.remove('down');
+      await wait(260, id);
+    };
     const go = async (k, id, animate) => {
       const target = STEPS[k][3];
       if (animate && target && !reduce) {
-        const [x, y] = point(target);
-        cursor.style.opacity = '1';
-        cursor.style.transform = `translate(${x}px, ${y}px)`;
-        await wait(1050, id);
-        cursor.classList.add('down');
-        ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
-        ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
-        await wait(180, id);
-        cursor.classList.remove('down');
-        await wait(200, id);
+        // Un clic [x, y] o varios: [[x, y, 'pantalla que queda tras el clic'], [x, y]]
+        const clicks = Array.isArray(target[0]) ? target : [target];
+        for (const [px, py, after] of clicks) {
+          const [x, y] = point([px, py]);
+          await moveTo(x, y, id);
+          await click(x, y, id);
+          if (after) { showShot(after, STEPS[k][1]); await wait(650, id); }
+        }
       }
       render(k);
     };
     const play = async (from = 0) => {
-      const id = ++run; playing = true; $('#bplay').textContent = '❚❚'; $('#bplay').setAttribute('aria-label', 'Pausar');
+      const id = ++run; playing = true; cur = null; $('#bplay').textContent = '❚❚'; $('#bplay').setAttribute('aria-label', 'Pausar');
       try {
         for (let k = from; k < STEPS.length; k++) {
           await go(k, id, k > from);
@@ -913,7 +952,7 @@
         cursor.style.opacity = '0'; playing = false; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir');
       } catch { /* parado o cambiado a mano */ }
     };
-    const stop = () => { run++; playing = false; cursor.style.opacity = '0'; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir'); };
+    const stop = () => { run++; playing = false; cursor.style.opacity = '0'; cur = null; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir'); };
     $('#bprev').addEventListener('click', () => { stop(); render(Math.max(0, idx - 1)); });
     $('#bnext').addEventListener('click', () => { stop(); render(Math.min(STEPS.length - 1, idx + 1)); });
     $('#bplay').addEventListener('click', () => (playing ? stop() : play(idx >= STEPS.length - 1 ? 0 : idx)));
