@@ -1,0 +1,63 @@
+# Compila GuionStudio para Windows en los PC de GitHub y sube el instalador a la release.
+# Se lanza al publicar una release o a mano (Actions › GuionStudio para Windows).
+name: GuionStudio para Windows
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release a la que subir el instalador (p. ej. v3.3.9); vacío = solo artefacto"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      # Al publicar una release se compila su etiqueta. A mano se compila la rama desde la
+      # que se lanza (así sirve para releases anteriores a la carpeta windows/), y antes de
+      # subir nada se comprueba que su versión coincide con la de la etiqueta.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Compilar
+        shell: pwsh
+        run: ./windows/build-windows.ps1
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: GuionStudio-windows
+          path: windows/salida/*.exe
+
+      - name: Subir a la release
+        if: github.event.release.tag_name || inputs.tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        # Además del instalador con versión, una copia con nombre fijo: la página del proyecto
+        # enlaza a releases/latest/download/GuionStudio-windows-setup.exe y el clic descarga directamente.
+        run: |
+          $version = (node -p "require('./package.json').version").Trim()
+          if ($env:TAG.TrimStart('v') -ne $version) {
+            throw "La versión compilada ($version) no coincide con la release $env:TAG"
+          }
+          $f = Get-ChildItem windows/salida/*-windows-setup.exe | Select-Object -First 1
+          $fijo = Join-Path $env:RUNNER_TEMP "GuionStudio-windows-setup.exe"
+          Copy-Item $f.FullName $fijo
+          gh release upload $env:TAG $f.FullName $fijo --clobber
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo subir a la release $env:TAG" }

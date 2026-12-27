@@ -58,6 +58,23 @@ mimetypes.add_type("text/plain; charset=utf-8", ".aff")
 mimetypes.add_type("text/plain; charset=utf-8", ".dic")
 mimetypes.add_type("image/svg+xml", ".svg")
 
+IS_WINDOWS = sys.platform == "win32"
+
+
+def run_quiet(command: list[str], **kwargs) -> subprocess.CompletedProcess:
+    """subprocess.run sin que Windows abra una consola negra encima de la ventana."""
+    if IS_WINDOWS:
+        kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return subprocess.run(command, **kwargs)
+
+
+def host_name() -> str:
+    """Nombre del equipo (os.uname no existe en Windows)."""
+    import platform
+    import socket
+
+    return platform.node() or socket.gethostname() or "PC"
+
 
 def find_dist_dir() -> Optional[Path]:
     env_dist = os.environ.get("GUIONSTUDIO_DIST")
@@ -468,7 +485,20 @@ def make_thumbnail(target: Path, size: int) -> Path | None:
                 else:
                     return None  # sin herramientas: la cuadrícula muestra el icono de vídeo
                 if command:
-                    subprocess.run(command, capture_output=True, timeout=20, check=True)
+                    run_quiet(command, capture_output=True, timeout=20, check=True)
+            elif IS_WINDOWS:
+                # Windows: Pillow va dentro de la app (respeta la orientación de la foto)
+                from PIL import Image, ImageOps
+
+                with Image.open(target) as image:
+                    image = ImageOps.exif_transpose(image)
+                    image.thumbnail((size, size))
+                    if image.mode in ("RGBA", "LA", "P"):  # JPEG no tiene transparencia: fondo blanco
+                        image = image.convert("RGBA")
+                        flat = Image.new("RGB", image.size, (255, 255, 255))
+                        flat.paste(image, mask=image.getchannel("A"))
+                        image = flat
+                    image.convert("RGB").save(temporary, "JPEG", quality=82)
             elif sys.platform == "darwin":
                 # macOS: sips viene con el sistema (respeta la orientación de la foto)
                 subprocess.run(
@@ -800,8 +830,16 @@ def store_versioned(folder: Path, name: str, data: bytes) -> Path:
     return target
 
 
+# Nombres que Windows reserva para dispositivos (no se pueden usar ni con extensión)
+_WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"{p}{n}" for p in ("COM", "LPT") for n in range(1, 10)}
+
+
 def _folder_name(name: str) -> str:
-    return re.sub(r"[\\/\x00-\x1f]", " ", str(name)).strip().strip(".").strip()[:80]
+    bad = r'[\\/\x00-\x1f<>:"|?*]' if IS_WINDOWS else r"[\\/\x00-\x1f]"
+    clean = re.sub(bad, " ", str(name)).strip().strip(".").strip()[:80]
+    if IS_WINDOWS and clean.split(".")[0].strip().upper() in _WINDOWS_RESERVED:
+        clean = f"{clean}_"
+    return clean
 
 
 _VERSION_RE = re.compile(r"^(.*?)(?:[ _-]+v(\d+)| \(v(\d+)\))$", re.IGNORECASE)
@@ -838,17 +876,32 @@ def read_document(source: Path) -> dict:
         raise ValueError("El archivo es demasiado grande para abrirlo aquí")
     reply = {"data": base64.b64encode(source.read_bytes()).decode("ascii")}
     if source.suffix.lower() == ".pdf":
-        try:
-            run = subprocess.run(
-                ["pdftotext", "-layout", "-enc", "UTF-8", str(source), "-"],
-                capture_output=True, timeout=30, check=True,
-            )
-        except (OSError, subprocess.SubprocessError) as error:
-            raise ValueError("No se pudo leer el PDF (instala poppler-utils)") from error
-        reply["text"] = run.stdout.decode("utf-8", "replace")
+        reply["text"] = _pdf_text(source)
         if not reply["text"].strip():
             raise ValueError("Este PDF no contiene texto: probablemente es una imagen")
     return reply
+
+
+def _pdf_text(source: Path) -> str:
+    """Texto de un PDF con pdftotext (poppler) o, si no está, con pypdf."""
+    if shutil.which("pdftotext"):
+        try:
+            run = run_quiet(
+                ["pdftotext", "-layout", "-enc", "UTF-8", str(source), "-"],
+                capture_output=True, timeout=30, check=True,
+            )
+            return run.stdout.decode("utf-8", "replace")
+        except (OSError, subprocess.SubprocessError) as error:
+            raise ValueError("No se pudo leer el PDF") from error
+    try:
+        from pypdf import PdfReader
+    except ImportError as error:
+        raise ValueError("No se pudo leer el PDF (instala poppler-utils)") from error
+    try:
+        pages = PdfReader(str(source)).pages
+        return "\n\f".join(page.extract_text(extraction_mode="layout") or "" for page in pages)
+    except Exception as error:
+        raise ValueError(f"No se pudo leer el PDF ({error})") from error
 
 
 def file_info(source: Path, title: str, version: str, data: bytes | None) -> Path:
@@ -945,7 +998,10 @@ def rename_file(source: Path, new_name: str) -> str:
 
 
 def move_to_trash(target: Path) -> None:
-    """Mueve un archivo o carpeta a la papelera del sistema (GNOME o macOS)."""
+    """Mueve un archivo o carpeta a la papelera del sistema (GNOME, macOS o Windows)."""
+    if IS_WINDOWS:
+        _windows_recycle(target)
+        return
     if sys.platform == "darwin":
         from Foundation import NSFileManager, NSURL  # pyobjc, que ya trae pywebview
 
@@ -958,6 +1014,33 @@ def move_to_trash(target: Path) -> None:
     from gi.repository import Gio
 
     Gio.File.new_for_path(str(target)).trash(None)
+
+
+def _windows_recycle(target: Path) -> None:
+    """Papelera de reciclaje de Windows (SHFileOperationW con «permitir deshacer»)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT),
+            ("pFrom", wintypes.LPCWSTR), ("pTo", wintypes.LPCWSTR),
+            ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", wintypes.BOOL),
+            ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR),
+        ]
+
+    FO_DELETE = 0x0003
+    # FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI
+    flags = 0x0004 | 0x0010 | 0x0040 | 0x0400
+    # pFrom es una lista terminada en dos caracteres nulos y con rutas completas
+    operation = SHFILEOPSTRUCTW(
+        wFunc=FO_DELETE, pFrom=str(Path(target).resolve()) + "\0", fFlags=flags
+    )
+    result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(operation))
+    if result or operation.fAnyOperationsAborted:
+        raise OSError(f"código {result:#x}" if result else "cancelado")
+    if Path(target).exists():
+        raise OSError("sin permiso")
 
 
 def folders_request(
@@ -1174,7 +1257,7 @@ def _lan_addresses() -> list[str]:
         return list(_ADDRESS_CACHE[1])
     found: list[str] = []
     try:
-        run = subprocess.run(["ip", "-j", "-4", "addr"], capture_output=True, timeout=5, check=True)
+        run = run_quiet(["ip", "-j", "-4", "addr"], capture_output=True, timeout=5, check=True)
         for link in json.loads(run.stdout or b"[]"):
             if link.get("ifname") == "lo" or "UP" not in link.get("flags", []):
                 continue
@@ -1193,7 +1276,36 @@ def _lan_addresses() -> list[str]:
                     found.append(ip)
         except (OSError, subprocess.SubprocessError):
             pass
+    if not found:
+        found = _socket_addresses()
     _ADDRESS_CACHE = (time.monotonic(), found)
+    return found
+
+
+def _socket_addresses() -> list[str]:
+    """IPv4 locales sin herramientas del sistema (Windows): primero la de la ruta por
+    defecto (un «connect» UDP no envía nada) y después las demás del equipo."""
+    import socket
+
+    def usable(ip: str) -> bool:
+        return bool(ip) and not ip.startswith("127.") and not ip.startswith("169.254.") and ip != "0.0.0.0"
+
+    found: list[str] = []
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))  # dirección de documentación: no sale ningún paquete
+            ip = probe.getsockname()[0]
+            if usable(ip):
+                found.append(ip)
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = str(info[4][0])
+            if usable(ip) and ip not in found:
+                found.append(ip)
+    except OSError:
+        pass
     return found
 
 
@@ -1243,7 +1355,7 @@ class LanSync:
         self.lock = threading.Lock()
         # Identidad «dispositivo · autor» y base (almacenamiento local de la interfaz):
         # las manda la interfaz al abrir el diálogo, porque Python no puede leerlas
-        self.identity = {"device": os.uname().nodename, "author": ""}
+        self.identity = {"device": host_name(), "author": ""}
         self.base_text = ""
         self.incoming_base: str | None = None
         self.device_id = self._load().get("id") or secrets.token_hex(8)
@@ -1302,7 +1414,7 @@ class LanSync:
         except ValueError:
             return
         self.identity = {
-            "device": str(data.get("device") or os.uname().nodename).strip()[:60],
+            "device": str(data.get("device") or host_name()).strip()[:60],
             "author": str(data.get("author") or "").strip()[:80],
         }
 
@@ -1372,7 +1484,7 @@ class LanSync:
             "transfer": transfer,
             "running": self.httpd is not None, "code": self.code, "port": LAN_PORT,
             "addresses": _lan_addresses(), "events": events, "paired": self.paired(),
-            "name": os.uname().nodename, "identity": self.identity,
+            "name": host_name(), "identity": self.identity,
             "incomingBase": self.incoming_base is not None,
         }
 
@@ -1537,9 +1649,7 @@ class LanSyncHandler(http.server.BaseHTTPRequestHandler):
             elif path == "/gs-sync/borrar" and method == "POST":
                 _, target, relative = self._target(query)
                 if target.exists():
-                    from gi.repository import Gio
-
-                    Gio.File.new_for_path(str(target)).trash(None)
+                    move_to_trash(target)
                     self.sync.log(f"Movido a la papelera: {relative}")
                     self.sync.on_change()
                 self._json(200, {"ok": True})

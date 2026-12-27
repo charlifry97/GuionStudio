@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GuionStudio — Escribe tu guion, ordena tu historia</title>
-  <meta name="description" content="Editor de guiones audiovisuales libre y sin conexión para Linux, Android, iPhone, iPad y Mac: formato profesional automático, estructura con tarjetas, Carpeta madre con versiones y sincronización por wifi. Pruébalo aquí mismo.">
+  <meta name="description" content="Editor de guiones audiovisuales libre y sin conexión para Windows, Linux, Android, iPhone, iPad y Mac: formato profesional automático, estructura con tarjetas, Carpeta madre con versiones y sincronización por wifi. Pruébalo aquí mismo.">
   <meta property="og:title" content="GuionStudio — Escribe tu guion, ordena tu historia">
-  <meta property="og:description" content="Editor de guiones libre para Linux, Android, iPhone, iPad y Mac. Pruébalo en la página.">
+  <meta property="og:description" content="Editor de guiones libre para Windows, Linux, Android, iPhone, iPad y Mac. Pruébalo en la página.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -65,7 +65,7 @@
     .os-btn:first-child:hover { background: #fff; }
     .os-btn svg { width: 19px; height: 19px; fill: currentColor; flex: none; }
     .os-btn small { font-weight: 500; opacity: .75; font-size: .8rem; }
-    @media (max-width: 560px) { .os-btns { display: grid; grid-template-columns: 1fr 1fr; } .os-btn.os-ios { grid-column: 1 / -1; } .os-btn { justify-content: center; padding-left: .5rem; padding-right: .5rem; gap: .4rem; white-space: nowrap; } .os-btn small { font-size: .74rem; } }
+    @media (max-width: 560px) { .os-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; } .os-btn.os-ios, .os-btn.os-win { grid-column: 1 / -1; } .os-btn { justify-content: center; padding-left: .5rem; padding-right: .5rem; gap: .4rem; white-space: nowrap; } .os-btn small { font-size: .74rem; } }
     .cta-help { margin: 1rem 0 0; font-size: 0.88rem; opacity: 0.85; } .cta-help a { color: inherit; font-weight: 700; }
     .install-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; margin-top: 2rem; }
     .install-grid > * { min-width: 0; }
@@ -80,6 +80,8 @@
     .tip { background: #fff8db; border: 1px solid #f0dd8a; border-radius: 14px; padding: 0.9rem 1rem; font-size: 0.88rem; line-height: 1.5; margin-bottom: 0.8rem; }
     .tip .t { display: block; margin-bottom: 0.2rem; }
     .os.ios { grid-column: span 3; }
+    .os.win { grid-column: span 3; display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.4rem; border-top: 5px solid var(--blue); }
+    .os.win h3, .os.win .sub { grid-column: 1 / -1; }
 
     /* Ventana simulada */
     .app { background: var(--chrome); color: var(--ink); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.45); border: 1px solid rgba(0,0,0,0.08); }
@@ -232,7 +234,7 @@
       nav a:not(:last-child) { display: none; }
       .hero { padding: 2.6rem 1.3rem 2rem; border-radius: 22px; }
       .editor-demo { grid-template-columns: 1fr; gap: 1.4rem; }
-      .install-grid { grid-template-columns: 1fr; } .os.mac, .os.ios { grid-column: auto; } .os.mac { grid-template-columns: 1fr; }
+      .install-grid { grid-template-columns: 1fr; } .os.mac, .os.ios, .os.win { grid-column: auto; } .os.mac, .os.win { grid-template-columns: 1fr; }
       .demo-row, .demo-row.flip { grid-template-columns: 1fr; gap: 1.4rem; }
       .demo-row.flip > :first-child { order: 0; }
       .download { padding: 2.4rem 1.3rem; }
@@ -264,9 +266,10 @@
     <section class="hero" style="padding-top:4rem" aria-labelledby="t">
       <div>
         <h1 id="t">Escribe tu guion. Ordena tu historia.</h1>
-        <p class="lead">Un editor de guiones libre, en español y sin conexión, para Linux, Android, iPhone, iPad y Mac. Tu historia ordenada, en el ordenador y en el móvil.</p>
+        <p class="lead">Un editor de guiones libre, en español y sin conexión, para Windows, Linux, Android, iPhone, iPad y Mac. Tu historia ordenada, en el ordenador y en el móvil.</p>
         <div class="os-btns" aria-label="Descargar GuionStudio">
           <a class="os-btn" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-linux.deb" download title="Linux: Ubuntu, Debian y otros con GNOME (.deb)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2c-2.8 0-4.5 2.4-4.5 5.5 0 1.2-.8 2.4-1.7 3.8C4.6 13.2 4 15 4 16.8 4 20 7.5 22 12 22s8-2 8-5.2c0-1.8-.6-3.6-1.8-5.5-.9-1.4-1.7-2.6-1.7-3.8C16.5 4.4 14.8 2 12 2zm0 8.6c-2 0-3.4 2.5-3.4 5.3s1.4 4.6 3.4 4.6 3.4-1.8 3.4-4.6-1.4-5.3-3.4-5.3zM10.4 5.6a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm3.2 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/><path d="M10.6 8.2h2.8L12 9.6z"/></svg>Linux</a>
+          <a class="os-btn os-win" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-windows-setup.exe" download title="Windows 10 y 11: instalador (.exe)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.4l7.4-1v7.1H3zM11.4 4.2L21 3v8.5h-9.6zM3 12.5h7.4v7.1l-7.4-1zM11.4 12.5H21V21l-9.6-1.3z"/></svg>Windows</a>
           <a class="os-btn" href="https://github.com/charlifry97/guionstudio-android/releases/latest/download/GuionStudio-android.apk" download title="Android (.apk)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2.5 18.5a9.5 9.5 0 0 1 19 0zm5.7-4.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm7.6 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/><path d="M6.2 7.6l1.9 3.1M17.8 7.6l-1.9 3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Android</a>
           <a class="os-btn" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-apple-silicon.dmg" download title="Mac con chip Apple: M1, M2, M3, M4… (.dmg)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Mac <small>chip Apple</small></a>
           <a class="os-btn" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-intel.dmg" download title="Mac con procesador Intel (.dmg)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Mac <small>Intel</small></a>
@@ -471,6 +474,25 @@
             <p class="sub" style="margin:0">¿Pone que «está dañado»? Abre la app Terminal, pega <code>xattr -cr /Applications/GuionStudio.app</code>, pulsa Intro y vuelve a abrirlo.</p>
           </div>
         </div>
+        <div class="os win">
+          <h3>Windows</h3>
+          <p class="sub">Windows 10 y 11 (64 bits) · un instalador normal, como cualquier programa</p>
+          <div>
+            <ol>
+              <li><b>Descarga el instalador</b> GuionStudio-windows-setup.exe (queda en Descargas).</li>
+              <li><b>Ábrelo con doble clic</b> y pulsa <b>Siguiente</b> hasta <b>Instalar</b>. Si Windows pregunta si quieres que haga cambios en el equipo, pulsa <b>Sí</b>.</li>
+              <li><b>Ábrelo desde el menú Inicio</b>: escribe «GuionStudio» y pulsa Intro.</li>
+            </ol>
+            <a class="get" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-windows-setup.exe" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Descargar para Windows</a>
+          </div>
+          <div>
+            <div class="tip"><strong class="t">Solo la primera vez: «Windows protegió su PC»</strong>Windows avisa porque GuionStudio es gratis y no está firmado con un certificado de pago. Es normal:
+              <br>1. En el aviso azul, pulsa <b>Más información</b>.
+              <br>2. Pulsa <b>Ejecutar de todas formas</b>.
+              <br>Solo hace falta al instalarlo.</div>
+            <div class="tip"><strong class="t">Para sincronizar con el móvil</strong>El instalador ya deja pasar a GuionStudio por el cortafuegos, solo desde la red local. Si Windows pregunta igualmente, pulsa <b>Permitir</b>. Tus proyectos se guardan en <b>Documentos › GuionStudio</b>.</div>
+          </div>
+        </div>
         <div class="os">
           <h3>Linux</h3>
           <p class="sub">Ubuntu, Debian y otros con GNOME</p>
@@ -507,9 +529,10 @@
     <section id="descargar" aria-labelledby="d">
       <div class="download">
         <h2 id="d">Empieza tu próximo guion hoy</h2>
-        <p>Gratis y libre. Instálalo en tu PC con GNOME, en tu Mac, en tu Android y en tu iPhone o iPad, y escribe donde estés.</p>
+        <p>Gratis y libre. Instálalo en tu PC con Windows o Linux, en tu Mac, en tu Android y en tu iPhone o iPad, y escribe donde estés.</p>
         <div class="cta">
           <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-linux.deb" download><span>Linux (.deb)<small>Ubuntu · Debian · GNOME</small></span></a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-windows-setup.exe" download><span>Windows (.exe)<small>Windows 10 y 11 · instalador</small></span></a>
           <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest/download/GuionStudio-android.apk" download><span>Android (.apk)<small>Ábrelo en el móvil para instalarlo</small></span></a>
           <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-apple-silicon.dmg" download><span>Mac con chip Apple<small>M1, M2, M3, M4… (.dmg)</small></span></a>
           <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-intel.dmg" download><span>Mac con Intel<small>.dmg</small></span></a>

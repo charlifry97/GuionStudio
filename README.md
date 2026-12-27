@@ -4,8 +4,9 @@
 
 **Escribe tu guion. Ordena tu historia. Llévala contigo.**
 
-Editor de guiones audiovisuales en español, libre y sin conexión, para Linux (GNOME), Android, iPhone, iPad y Mac.
+Editor de guiones audiovisuales en español, libre y sin conexión, para Windows, Linux (GNOME), Android, iPhone, iPad y Mac.
 
+[**Descargar para Windows (.exe)**](https://github.com/charlifry97/GuionStudio/releases/latest) ·
 [**Descargar para Linux (.deb)**](https://github.com/charlifry97/GuionStudio/releases/latest) ·
 [**Descargar para Android (.apk)**](https://github.com/charlifry97/guionstudio-android/releases/latest) ·
 [**Descargar para Mac (.dmg)**](https://github.com/charlifry97/GuionStudio/releases/latest) ·
@@ -61,6 +62,12 @@ La misma app, pensada para el dedo: paneles que se abren deslizando desde el bor
 
 ## Instalar
 
+### Windows 10 y 11
+
+Descarga `GuionStudio-windows-setup.exe` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest), ábrelo y sigue el instalador: crea el acceso en el menú Inicio (y, si quieres, en el escritorio). Es la misma app del PC, con la Carpeta madre en **Documentos › GuionStudio** y la Sincronización LAN haciendo de «PC».
+
+El instalador no va firmado con un certificado de pago, así que la primera vez Windows SmartScreen muestra «Windows protegió su PC»: pulsa **Más información › Ejecutar de todas formas**. El instalador añade una regla al cortafuegos de Windows para la Sincronización LAN (puerto 47831, solo desde la red local) y la quita al desinstalar.
+
 ### Linux (Ubuntu, Debian y derivados con GNOME)
 
 Descarga `guionstudio_3.3.0_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
@@ -108,6 +115,12 @@ npm run lint       # comprobación de tipos
 ```
 
 La versión Android vive en [guionstudio-android](https://github.com/charlifry97/guionstudio-android): toma este mismo código, aplica sus ajustes y genera el APK con Capacitor. Más detalles del lanzador en [GNOME.md](GNOME.md).
+
+Las versiones de Mac (`macos/`) y Windows (`windows/`) reutilizan el lanzador de GNOME dentro de una ventana de [pywebview](https://pywebview.flowrl.com/) y se compilan en GitHub Actions al publicar una release. Para compilar el instalador de Windows a mano, en un PC con Windows, Node 22 y Python 3.12:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\build-windows.ps1   # → windows\salida\GuionStudio-<versión>-windows-setup.exe
+```
 
 ## Licencia
 

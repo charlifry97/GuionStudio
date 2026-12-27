@@ -20,3 +20,7 @@ __pycache__/
 # Compilación para Mac
 macos/build/
 macos/salida/
+
+# Compilación para Windows
+windows/build/
+windows/salida/
