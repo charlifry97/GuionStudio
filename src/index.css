@@ -738,3 +738,8 @@ html.gs-phone .gs-hide-phone {
     color: var(--gs-text);
   }
 }
+
+/* Icono de la app en la portada de Inicio: flota despacio, como en la página del proyecto */
+.gs-hero-icon { filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.35)); animation: gs-icon-float 6s ease-in-out infinite; }
+@keyframes gs-icon-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .gs-hero-icon { animation: none; } }

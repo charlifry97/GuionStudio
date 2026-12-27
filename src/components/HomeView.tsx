@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import appIcon from '../assets/icono.svg';
 import {
   FilePlus2,
   FolderOpen,
@@ -165,8 +166,9 @@ export function HomeView({
         <div className="gs-hero-float">
         <section
           ref={heroRef}
-          className="gs-hero rounded-2xl p-8 md:p-10 text-[#f7f7f4]"
+          className="gs-hero rounded-2xl p-8 md:p-10 text-[#f7f7f4] flex items-center gap-6 md:gap-10"
         >
+          <div className="min-w-0 flex-1">
           <h1 className="font-display text-4xl md:text-[46px] font-bold tracking-tight leading-tight text-balance">
             GuionStudio
           </h1>
@@ -188,6 +190,16 @@ export function HomeView({
               <span>{t.home.openProject}</span>
             </button>
           </div>
+          </div>
+          <img
+            src={appIcon}
+            alt=""
+            aria-hidden="true"
+            width={170}
+            height={170}
+            draggable={false}
+            className="gs-hero-icon shrink-0 w-[72px] sm:w-[clamp(110px,16vw,170px)] h-auto select-none"
+          />
         </section>
         </div>
         </div>
