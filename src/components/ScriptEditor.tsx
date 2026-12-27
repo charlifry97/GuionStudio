@@ -992,6 +992,23 @@ export function ScriptEditor({
 
   const scaledFontSize = Math.round((16 * zoom) / 100);
 
+  const spellcheckButton = (drop: 'up' | 'down') => (
+    <SpellcheckPopover
+      drop={drop}
+      enabled={spellEnabled}
+      loading={spellLoading}
+      primaryLang={spellLang}
+      extraLangs={spellExtraLangs}
+      errors={spellingErrors}
+      context={spellContext}
+      onJumpToError={jumpToSpellError}
+      onReplaceError={replaceSpellError}
+      onIgnoreWord={onIgnoreWord}
+      onAddPersonalWord={onAddPersonalWord}
+      onOpenSettings={onOpenSpellcheck}
+    />
+  );
+
   return (
     <div className="flex-1 min-w-0 flex flex-col h-full min-h-0">
       {/* Top format toolbar */}
@@ -1047,6 +1064,8 @@ export function ScriptEditor({
             </button>
           );
         })}
+
+        {isPhone() && spellcheckButton('down')}
 
         <div className="flex-1 min-w-2" />
 
@@ -1510,19 +1529,8 @@ export function ScriptEditor({
 
         <div className="flex-1 min-w-2" />
 
-        <SpellcheckPopover
-          enabled={spellEnabled}
-          loading={spellLoading}
-          primaryLang={spellLang}
-          extraLangs={spellExtraLangs}
-          errors={spellingErrors}
-          context={spellContext}
-          onJumpToError={jumpToSpellError}
-          onReplaceError={replaceSpellError}
-          onIgnoreWord={onIgnoreWord}
-          onAddPersonalWord={onAddPersonalWord}
-          onOpenSettings={onOpenSpellcheck}
-        />
+        {/* En el móvil el corrector va arriba, junto a «Formato» */}
+        {!isPhone() && spellcheckButton('up')}
 
         <span className="gs-hide-phone w-px h-4 bg-[var(--gs-border)] shrink-0" />
 

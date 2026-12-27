@@ -507,3 +507,14 @@ html.gs-phone main .gs-glass-toolbar.border-t {
   padding-left: 0.5rem;
   padding-right: 0.5rem;
 }
+
+/* Barra de arriba del editor con el corrector junto a «Formato»: huecos justos para que quepa */
+html.gs-phone main .gs-glass-toolbar.border-b:not(aside *, .gs-sidebar-shell *) {
+  column-gap: 0.125rem;
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+}
+html.gs-phone main .gs-glass-toolbar.border-b:not(aside *, .gs-sidebar-shell *) > .w-px {
+  margin-left: 0.25rem;
+  margin-right: 0.25rem;
+}

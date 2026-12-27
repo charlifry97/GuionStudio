@@ -35,6 +35,9 @@ export function installMobileChrome() {
     const prev = last.get(el) ?? 0;
     last.set(el, y);
     if (performance.now() < quietUntil) return;
+    // Con un menú o panel abierto (el corrector salta a cada error), las barras se
+    // quedan como están: el panel cuelga de un botón de la barra
+    if (document.querySelector('.gs-glass-popover, [role="menu"]')) return;
     if (y <= TOP) return setHidden(false);
     const d = y - prev;
     if (d === 0) return;

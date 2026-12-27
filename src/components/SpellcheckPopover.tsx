@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   SpellCheck,
   ChevronLeft,
@@ -29,6 +30,8 @@ interface SpellcheckPopoverProps {
   onIgnoreWord: (word: string) => void;
   onAddPersonalWord: (word: string) => void;
   onOpenSettings: () => void;
+  /** Hacia dónde se abre el panel: arriba (barra de abajo) o abajo (barra de arriba, en el móvil) */
+  drop?: 'up' | 'down';
 }
 
 export function SpellcheckPopover({
@@ -43,11 +46,26 @@ export function SpellcheckPopover({
   onIgnoreWord,
   onAddPersonalWord,
   onOpenSettings,
+  drop = 'up',
 }: SpellcheckPopoverProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  // Abierto hacia abajo, el panel va fuera de la barra (que recorta lo que sobresale),
+  // fijo bajo el botón
+  const [downStyle, setDownStyle] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!open || drop !== 'down' || !containerRef.current) return;
+    const r = containerRef.current.getBoundingClientRect();
+    setDownStyle({
+      top: r.bottom + 6,
+      left: Math.max(8, Math.min(r.left, window.innerWidth - 300 - 8)),
+      maxHeight: window.innerHeight - r.bottom - 16,
+    });
+  }, [open, drop]);
+  const place = (node: ReactNode) => (drop === 'down' ? createPortal(node, document.body) : node);
 
   const meta = getSpellLanguageMeta(primaryLang);
   const extraCount = extraLangs.filter((l) => l !== primaryLang).length;
@@ -64,7 +82,8 @@ export function SpellcheckPopover({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const t = e.target as Node;
+      if (containerRef.current && !containerRef.current.contains(t) && !popRef.current?.contains(t)) {
         setOpen(false);
       }
     };
@@ -125,8 +144,16 @@ export function SpellcheckPopover({
         </span>
       </button>
 
-      {open && (
-        <div className="gs-glass-popover gs-pop-up absolute bottom-full right-0 mb-2 w-[300px] rounded-2xl p-3 z-40 flex flex-col gap-2.5">
+      {open && place(
+        <div
+          ref={popRef}
+          className={`gs-glass-popover w-[300px] rounded-2xl p-3 flex flex-col gap-2.5 ${
+            drop === 'down'
+              ? 'gs-pop fixed z-[80] overflow-y-auto'
+              : 'gs-pop-up absolute bottom-full right-0 mb-2 z-40'
+          }`}
+          style={drop === 'down' ? { ...downStyle, transformOrigin: 'top left' } : undefined}
+        >
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--gs-border)]">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[var(--gs-text)]">
