@@ -69,6 +69,8 @@ export interface Translations {
     refs: string;
     titlePlaceholder: string;
     titleAria: string;
+    /** Móvil en vertical: botón que abre la edición del título */
+    titleButton: string;
     searchTooltip: string;
     paperTooltip: string;
     zoomTooltip: (zoom: number) => string;
@@ -441,6 +443,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       refs: 'Medias',
       titlePlaceholder: 'Título del proyecto (F2)',
       titleAria: 'Título del proyecto',
+      titleButton: 'Título',
       searchTooltip: 'Buscar en todo el proyecto',
       paperTooltip: 'Tema y color del papel',
       zoomTooltip: (z) => `Tamaño del texto (${z} %)`,
@@ -948,6 +951,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       refs: 'Media',
       titlePlaceholder: 'Project title (F2)',
       titleAria: 'Project title',
+      titleButton: 'Title',
       searchTooltip: 'Search entire project',
       paperTooltip: 'Theme and paper color',
       zoomTooltip: (z) => `Text size (${z}%)`,
@@ -1452,6 +1456,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       refs: 'Médias',
       titlePlaceholder: 'Titre du projet (F2)',
       titleAria: 'Titre du projet',
+      titleButton: 'Titre',
       searchTooltip: 'Rechercher dans tout le projet',
       paperTooltip: 'Thème et couleur du papier',
       zoomTooltip: (z) => `Taille du texte (${z} %)`,
@@ -1958,6 +1963,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       refs: 'Mídias',
       titlePlaceholder: 'Título do projeto (F2)',
       titleAria: 'Título do projeto',
+      titleButton: 'Título',
       searchTooltip: 'Buscar em todo o projeto',
       paperTooltip: 'Tema e cor do papel',
       zoomTooltip: (z) => `Tamanho do texto (${z}%)`,

@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { isPhone } from '../lib/device';
 import {
   PanelLeft,
   Search,
@@ -71,6 +73,25 @@ export function TopBar({
   onSearchJump,
 }: TopBarProps) {
   const { t } = useI18n();
+
+  // Móvil en vertical: el título se edita en una ventana, con un botón «Título» en la barra
+  const isPortraitPhone = () => isPhone() && window.matchMedia('(orientation: portrait)').matches;
+  const [phonePortrait, setPhonePortrait] = useState(isPortraitPhone);
+  useEffect(() => {
+    const update = () => setPhonePortrait(isPortraitPhone());
+    window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', update);
+    };
+  }, []);
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const openTitleEditor = () => setTitleDraft(activeDoc?.projectTitle ?? '');
+  const saveTitle = () => {
+    if (titleDraft !== null) onChangeTitle(titleDraft.trim());
+    setTitleDraft(null);
+  };
   const rightControlsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -144,7 +165,32 @@ export function TopBar({
 
       {/* Center */}
       <div className="flex-1 min-w-0 flex justify-center">
-        {activeDoc ? (
+        {activeDoc && phonePortrait ? (
+          <>
+            {/* Móvil en vertical: un botón «Título» abre la edición cómoda; el campo oculto
+                recibe el foco del menú y de F2 y abre la misma ventana */}
+            <input
+              ref={titleInputRef}
+              type="text"
+              readOnly
+              tabIndex={-1}
+              aria-hidden="true"
+              className="sr-only"
+              onFocus={(e) => {
+                e.currentTarget.blur();
+                openTitleEditor();
+              }}
+            />
+            <button
+              type="button"
+              onClick={openTitleEditor}
+              aria-label={`${t.topBar.titleAria}: ${activeDoc.projectTitle || t.common.untitled}`}
+              className="gs-press gs-tab-in h-9 px-4 rounded-lg border border-[var(--gs-border)] bg-black/5 dark:bg-white/8 text-sm font-semibold text-[var(--gs-text)] cursor-pointer"
+            >
+              {t.topBar.titleButton}
+            </button>
+          </>
+        ) : activeDoc ? (
           <input
             ref={titleInputRef}
             type="text"
@@ -272,6 +318,43 @@ export function TopBar({
 
         <WindowControls />
       </div>
+
+      {titleDraft !== null &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[90] flex items-start justify-center bg-black/35 p-4 pt-[18vh] text-[var(--gs-text)]"
+            onMouseDown={(e) => {
+              // Los clics de la ventana no deben llegar a la barra (que arrastra la ventana del programa)
+              e.stopPropagation();
+              if (e.target === e.currentTarget) setTitleDraft(null);
+            }}
+            onKeyDown={(e) => e.key === 'Escape' && setTitleDraft(null)}
+          >
+            <div role="dialog" aria-label={t.topBar.titleAria} className="gs-glass-popover rounded-2xl w-full max-w-[420px] p-5 flex flex-col gap-4">
+              <h2 className="text-base font-bold">{t.topBar.titleAria}</h2>
+              <input
+                autoFocus
+                type="text"
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && saveTitle()}
+                onFocus={(e) => e.currentTarget.select()}
+                placeholder={t.common.untitled}
+                enterKeyHint="done"
+                className="w-full h-12 px-4 rounded-xl border border-[var(--gs-border)] bg-transparent text-base font-semibold select-text focus:outline-none focus:ring-2 focus:ring-neutral-500/25"
+              />
+              <div className="flex justify-end gap-2">
+                <button type="button" className="h-10 px-5 rounded-lg border border-[var(--gs-border)] text-sm font-medium cursor-pointer" onClick={() => setTitleDraft(null)}>
+                  {t.common.cancel}
+                </button>
+                <button type="button" className="h-10 px-5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-sm font-bold cursor-pointer" onClick={saveTitle}>
+                  {t.common.save}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </header>
   );
 }
