@@ -414,3 +414,21 @@ html.gs-phone .gs-menu-item {
   animation-delay: 0ms !important;
   animation-duration: 160ms !important;
 }
+
+/* Vista impresa: en el móvil solo el icono (impresora o lápiz para volver); el título queda en el tooltip */
+html.gs-phone main .gs-glass-toolbar button:has(> svg.lucide-printer) > span,
+html.gs-phone main .gs-glass-toolbar button:has(> svg.lucide-pen-line) > span {
+  display: none;
+}
+html.gs-phone main .gs-glass-toolbar button:has(> svg.lucide-printer),
+html.gs-phone main .gs-glass-toolbar button:has(> svg.lucide-pen-line) {
+  padding-left: 0;
+  padding-right: 0;
+  width: 2.75rem;
+  justify-content: center;
+}
+html.gs-phone main .gs-glass-toolbar button:has(> svg.lucide-printer) > svg,
+html.gs-phone main .gs-glass-toolbar button:has(> svg.lucide-pen-line) > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
