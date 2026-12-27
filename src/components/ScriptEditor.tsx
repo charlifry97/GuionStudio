@@ -547,11 +547,14 @@ export function ScriptEditor({
   // «none», sin teclado); el teclado se abre y se cierra con su botón de la barra de abajo
   const touchUi = isPhone() || isTablet();
   const [keyboardOn, setKeyboardOn] = useState(false);
+  // Alto visible sin teclado, medido justo antes de abrirlo
+  const keyboardBaseRef = useRef(0);
   const toggleKeyboard = () => {
     const ta = textareaRef.current;
     if (!ta) return;
     const next = !keyboardOn;
     const { selectionStart, selectionEnd, selectionDirection } = ta;
+    if (next) keyboardBaseRef.current = window.visualViewport?.height ?? window.innerHeight;
     window.dispatchEvent(new Event('gs-chrome-quiet'));
     ta.inputMode = next ? 'text' : 'none';
     setKeyboardOn(next);
@@ -560,23 +563,40 @@ export function ScriptEditor({
     ta.focus({ preventScroll: true });
     ta.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
   };
-  // Si se cierra el teclado con el gesto atrás, el botón vuelve a «apagado». Solo cuenta
-  // si la ventana visible se había encogido de verdad (el teclado) y luego vuelve a crecer;
-  // girar el móvil o recoger las barras no lo apaga
+  // Si se cierra el teclado con el gesto atrás, el botón vuelve a «apagado». Se compara
+  // con el alto visible de antes de abrirlo (no con window.innerHeight: en Android la
+  // ventana también encoge con el teclado, un instante después, y parecería cerrado).
+  // Solo cuenta si de verdad encogió y luego recupera ese alto; al girar el móvil se
+  // vuelve a medir, y recoger las barras no cambia el alto visible
   useEffect(() => {
     const vv = window.visualViewport;
     if (!touchUi || !keyboardOn || !vv) return;
+    let full = keyboardBaseRef.current || vv.height;
     let shrunk = false;
     const onResize = () => {
-      const gap = window.innerHeight - vv.height;
-      if (gap > 120) shrunk = true;
-      else if (shrunk && gap < 60) {
-        textareaRef.current && (textareaRef.current.inputMode = 'none');
+      if (vv.height < full - 120) shrunk = true;
+      else if (shrunk && vv.height > full - 60) {
+        if (textareaRef.current) textareaRef.current.inputMode = 'none';
         setKeyboardOn(false);
       }
     };
+    const onRotate = () => {
+      shrunk = false;
+      full = 0;
+      // Tras girar, el alto sin teclado es el mayor que se vea a partir de ahora
+      const track = () => {
+        full = Math.max(full, vv.height);
+      };
+      vv.addEventListener('resize', track);
+      window.setTimeout(() => vv.removeEventListener('resize', track), 1500);
+      track();
+    };
     vv.addEventListener('resize', onResize);
-    return () => vv.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onRotate);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onRotate);
+    };
   }, [touchUi, keyboardOn]);
 
   // Pincel táctil (móvil y tableta): resalta o borra por donde pasa el dedo, en directo
