@@ -90,6 +90,13 @@
     .caret { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; margin-left: 1px; background: #015cab; animation: bcaret 1s steps(1) infinite; }
     .sheet .tag, .p-sheet .tag { display: inline-block; position: static; transform: none; margin-left: .7em; font-size: .62rem; vertical-align: .1em; animation: btag 1.8s var(--ease) both; }
     .ln.fresh { animation: bfresh 700ms var(--ease); }
+    .mscreen { position: relative; flex: 1; overflow: hidden; border-radius: 0 0 30px 30px; background: #f2f1ee; }
+    .mshot, .mtype { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 380ms var(--ease); }
+    .mshot.on { opacity: 1; }
+    .mtype { opacity: 1; transition: none; clip-path: inset(0 100% 100% 0); z-index: 3; }
+    .mscreen .ptouch { z-index: 6; }
+    .mctrl { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: 1rem; font-size: .88rem; color: var(--muted); height: 2.4rem; width: 280px; white-space: nowrap; }
+    .mctrl button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .4rem .9rem; font: 600 .85rem 'Plus Jakarta Sans', sans-serif; color: var(--blue); cursor: pointer; }
     .ptouch { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(1,92,171,.28); border: 2px solid rgba(1,92,171,.55); z-index: 8; opacity: 0; pointer-events: none; }
     /* Escritura simulada sobre la hoja del guion (posición medida en la captura) */
     .btyper { position: absolute; left: 29.34%; top: 19.6%; width: 59.55%; bottom: 5.6%; background: #f1eee5; opacity: 0; transition: opacity 450ms var(--ease); z-index: 1; overflow: hidden; pointer-events: none;
@@ -271,8 +278,13 @@
     .themed.dark .seg span.on { background: rgba(255,255,255,.16); color: #fff; }
 
     /* Móvil */
-    .phone-wrap { display: flex; justify-content: center; }
+    .phone-wrap { display: flex; flex-direction: column; align-items: center; }
     .mphone { width: 280px; height: 560px; border-radius: 40px; border: 10px solid #17181c; background: var(--chrome); position: relative; overflow: hidden; box-shadow: 0 30px 50px -20px rgba(0,0,0,.5); }
+    #phone.mphone { flex: none; width: 280px; height: 583px; display: flex; flex-direction: column; }
+    .mstatus { flex: none; height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 2px 18px 0 22px; font: 700 11px 'Plus Jakarta Sans', sans-serif; background: #f2f1ee; color: #1c1b18; transition: background 380ms, color 380ms; }
+    .mstatus.dark { background: #1c1d20; color: #f1efe9; }
+    .micons { display: flex; align-items: center; gap: 5px; }
+    .micons svg { height: 10px; width: auto; fill: currentColor; }
     .mphone .p-top { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.9rem 0.4rem; font-size: 0.8rem; font-weight: 600; border-bottom: 1px solid var(--line); }
     .mphone .p-sheet { background: var(--paper); margin: 0.6rem; border-radius: 4px; padding: 0.8rem 0.8rem 0.8rem 1.6rem; font: 0.68rem/1.5 'Courier Prime', monospace; color: var(--paper-ink); height: 440px; overflow: hidden; }
     .mphone .p-sheet .ln.scene::before { left: -1.6em; }
@@ -498,20 +510,29 @@
       <h2 id="m">Tu guion también cabe en el bolsillo</h2>
       <div class="demo-row flip">
         <div class="phone-wrap">
-          <div class="mphone" id="phone">
-            <div class="p-top"><span>Guion · Mi película</span><span>☰</span></div>
-            <div class="p-sheet" id="phoneSheet"></div>
-            <button class="edge left" type="button" id="edgeL" aria-label="Abrir la estructura">›</button>
-            <button class="edge right" type="button" id="edgeR" aria-label="Abrir la Carpeta madre">‹</button>
-            <div class="scrim" id="scrim"></div>
-            <div class="drawer left" id="drawerL"><h4>Estructura</h4><div id="phoneCards" style="display:flex;flex-direction:column;gap:6px"></div></div>
-            <div class="drawer right" id="drawerR"><h4>Carpeta madre</h4><div style="display:flex;flex-direction:column;gap:6px;color:var(--muted)"><span>📁 Guion</span><span style="padding-left:1rem">📄 MiPelicula_v1.fdx</span><span style="padding-left:1rem">📄 MiPelicula_v2.fdx</span><span>📁 Sinopsis</span><span>📁 Referencias</span></div></div>
+          <div class="mphone" id="phone" role="img" aria-label="GuionStudio en un móvil: se abre un guion en blanco, se escribe una escena, se pasa a Historia y a Medias y se activa el modo oscuro">
+            <div class="mstatus" id="mStatus" aria-hidden="true">
+              <b>9:41</b>
+              <span class="micons">
+                <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".6"/><rect x="5" y="5.5" width="3" height="6.5" rx=".6"/><rect x="10" y="3" width="3" height="9" rx=".6"/><rect x="15" y="0" width="3" height="12" rx=".6"/></svg>
+                <svg viewBox="0 0 16 12"><path d="M8 11.5l2.3-2.6a3.2 3.2 0 0 0-4.6 0z"/><path d="M8 5.2a6.4 6.4 0 0 1 4.6 2l1.4-1.5a8.6 8.6 0 0 0-12 0l1.4 1.5a6.4 6.4 0 0 1 4.6-2z"/><path d="M8 1a10.6 10.6 0 0 1 7.5 3.1L16 3.5l-.1-.1a12 12 0 0 0-15.8 0L0 3.5l.5.6A10.6 10.6 0 0 1 8 1z"/></svg>
+                <svg viewBox="0 0 26 12"><rect x=".6" y=".6" width="21.8" height="10.8" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="2.4" y="2.4" width="15" height="7.2" rx="1.6"/><path d="M24 4.2v3.6a1.9 1.9 0 0 0 0-3.6z" opacity=".5"/></svg>
+              </span>
+            </div>
+            <div class="mscreen" id="mscreen">
+              <img class="mshot on" id="mA" alt="" src="capturas/movil/inicio.svg">
+              <img class="mshot" id="mB" alt="">
+              <img class="mtype" id="mT" alt="">
+              <span class="ptouch" id="mTouch"></span>
+            </div>
           </div>
+          <div class="mctrl"><span id="mStep">Inicio</span><button type="button" id="mReplay" hidden>↻ Ver de nuevo</button></div>
         </div>
         <div>
-          <span class="try">👆 Toca las pestañas</span>
+          <span class="try">📱 El programa real</span>
           <h3>La misma app, pensada para el dedo</h3>
-          <p>Toca las pestañas de los bordes (o desliza desde el borde en tu móvil) para abrir la estructura o la Carpeta madre. Al elegir una escena, el panel se aparta y te lleva al texto.</p>
+          <p>Así se ve GuionStudio en un móvil: se abre un guion en blanco, se escribe una escena (con chiste incluido) y el programa le pone el formato solo. Luego pasa a Historia, a Medias y cambia a modo oscuro.</p>
+          <p>En tu móvil, desliza desde los bordes para abrir la estructura o la Carpeta madre; al elegir una escena, el panel se aparta y te lleva al texto.</p>
           <p>Menú «Formato», gesto Atrás en Android y tus proyectos en <b>Documentos/GuionStudio</b> (en iPhone y iPad, en la app Archivos), igual que en el PC.</p>
         </div>
       </div>
@@ -1080,62 +1101,71 @@
   });
   document.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.modes button').forEach((x) => x.classList.toggle('on', x === b)); themed.classList.toggle('dark', b.dataset.mode === 'dark'); }));
 
-  /* ── 7. Móvil ── */
-  renderLines($('#phoneSheet'), ['EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. Lucía mira el móvil sin decidirse.', 'LUCÍA', 'Si no lo envío ahora, no lo haré nunca.', 'INT. ASCENSOR - CONTINUO', 'Martín entra justo antes de que se cierren las puertas.', 'MARTÍN', '¿Bajas?'], false);
-  const scrim = $('#scrim'), dL = $('#drawerL'), dR = $('#drawerR');
-  const close = () => { dL.classList.remove('open'); dR.classList.remove('open'); scrim.classList.remove('on'); };
-  $('#edgeL').addEventListener('click', () => { dL.classList.add('open'); scrim.classList.add('on'); });
-  $('#edgeR').addEventListener('click', () => { dR.classList.add('open'); scrim.classList.add('on'); });
-  scrim.addEventListener('click', close);
-  const pc = $('#phoneCards');
-  [['act', 'ACTO 1: EL MENSAJE'], ['', 'SECUENCIA 1: LA DUDA'], ['scene', 'EXT. AZOTEA DEL HOTEL - NOCHE'], ['scene', 'INT. ASCENSOR - CONTINUO']].forEach(([k, t]) => {
-    const c = el('div', 'card ' + k, `<b>${t}</b>`);
-    if (k === 'scene') c.addEventListener('click', () => { close(); const target = [...$('#phoneSheet').querySelectorAll('.ln.scene')].find((p) => p.textContent === t); target?.animate([{ background: 'rgba(245,212,9,.6)' }, { background: 'transparent' }], { duration: 1200 }); });
-    pc.appendChild(c);
-  });
-  // Deslizar desde el borde en pantallas táctiles
-  const phone = $('#phone'); let sx = null;
-  // Animación en bucle: escribe, abre la estructura y la Carpeta madre con un dedo; se para si lo tocas
-  let phoneAuto = true;
-  const touch = el('span', 'ptouch'); phone.appendChild(touch);
-  const swipe = async (from, to) => {
-    if (reduce) return;
-    const r = phone.getBoundingClientRect(), y = r.height * 0.42;
-    const a = touch.animate([{ left: `${from * r.width}px`, top: `${y}px`, opacity: 0 }, { left: `${from * r.width}px`, top: `${y}px`, opacity: 1, offset: 0.2 }, { left: `${to * r.width}px`, top: `${y}px`, opacity: 1, offset: 0.85 }, { left: `${to * r.width}px`, top: `${y}px`, opacity: 0 }], { duration: 750, easing: 'ease-in-out' });
-    await a.finished.catch(() => {});
-  };
-  const tapOn = async (node) => {
-    if (reduce || !node) return;
-    const r = phone.getBoundingClientRect(), b = node.getBoundingClientRect();
-    const x = b.left - r.left + b.width / 2, y = b.top - r.top + b.height / 2;
-    const a = touch.animate([{ left: `${x}px`, top: `${y}px`, opacity: 0, transform: 'scale(1.4)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.5 }, { left: `${x}px`, top: `${y}px`, opacity: 0, transform: 'scale(1)' }], { duration: 520 });
-    await a.finished.catch(() => {});
-  };
-  const PHONE_START = ['EXT. AZOTEA DEL HOTEL - NOCHE', 'La ciudad brilla a lo lejos. Lucía mira el móvil sin decidirse.', 'LUCÍA', 'Si no lo envío ahora, no lo haré nunca.'];
-  const PHONE_MORE = ['INT. ASCENSOR - CONTINUO', 'Martín entra justo antes de que se cierren las puertas.', 'MARTÍN', '¿Bajas?'];
-  async function phoneLoop() {
-    const sheetP = $('#phoneSheet'), alive = () => phoneAuto;
-    while (phoneAuto) {
-      close();
-      const prev = renderLines(sheetP, PHONE_START, false);
-      await nap(700);
-      await typeLines(sheetP, PHONE_MORE, alive, { speed: 38, prev });
-      if (!alive()) break; await nap(900);
-      await swipe(0.02, 0.45); if (!alive()) break;
-      dL.classList.add('open'); scrim.classList.add('on'); await nap(1300);
-      const card = [...pc.querySelectorAll('.card.scene')].pop();
-      await tapOn(card); if (!alive()) break; card?.click(); await nap(1400);
-      await swipe(0.98, 0.55); if (!alive()) break;
-      dR.classList.add('open'); scrim.classList.add('on'); await nap(2000);
-      if (!alive()) break; close(); await nap(1800);
+  /* ── 7. Móvil: el programa real en un teléfono (capturas vectoriales) ── */
+  (() => {
+    const mA = $('#mA'), mB = $('#mB'), mT = $('#mT'), touch = $('#mTouch'), screenM = $('#mscreen');
+    if (!screenM) return;
+    const BANDS = {"m-linea1": [{"l": 5.2, "t": 20.05, "w": 3.47, "h": 1.8}, {"l": 7.2, "t": 32.39, "w": 84.27, "h": 2.12}], "m-linea2": [{"l": 14.27, "t": 39.14, "w": 72.0, "h": 2.19}, {"l": 14.4, "t": 42.35, "w": 24.93, "h": 1.8}], "m-linea3": [{"l": 14.27, "t": 48.97, "w": 20.67, "h": 1.61}], "m-linea4": [{"l": 14.27, "t": 51.93, "w": 74.53, "h": 2.25}, {"l": 14.4, "t": 55.14, "w": 12.13, "h": 2.25}], "m-linea5": [{"l": 14.13, "t": 61.31, "w": 15.87, "h": 2.12}], "m-linea6": [{"l": 14.67, "t": 64.85, "w": 30.13, "h": 2.12}], "m-linea7": [{"l": 14.4, "t": 68.06, "w": 48.0, "h": 1.8}]};
+    const src = (n) => `capturas/movil/${n}.svg`;
+    let front = mA, run = 0;
+    const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no()), reduce ? 0 : ms));
+    const load = (img, n) => new Promise((ok) => { if (img.dataset.n === n && img.complete) return ok(); img.onload = () => ok(); img.dataset.n = n; img.src = src(n); });
+    const show = async (n, instant = false) => {
+      const back = front === mA ? mB : mA, old = front;
+      await load(back, n);
+      back.style.zIndex = '1'; old.style.zIndex = '0';
+      back.style.transition = instant ? 'none' : ''; back.classList.add('on');
+      front = back;
+      setTimeout(() => { if (front !== old) old.classList.remove('on'); }, instant ? 0 : 400);
+      $('#mStatus').classList.toggle('dark', n === 'oscuro');
+    };
+    const preload = (n) => { const im = new Image(); im.src = src(n); };
+    const step = (t) => ($('#mStep').textContent = t);
+    // Un toque del dedo en (x %, y %) de la pantalla del móvil
+    const tap = async (x, y, id) => {
+      if (reduce) return;
+      const r = screenM.getBoundingClientRect(), px = (x / 100) * r.width, py = (y / 100) * r.height;
+      touch.animate([{ left: `${px}px`, top: `${py}px`, opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.45 }, { left: `${px}px`, top: `${py}px`, opacity: 0, transform: 'scale(1)' }], { duration: 560 });
+      await wait(520, id);
+    };
+    // Teclear una línea: la pantalla nueva se descubre renglón a renglón, de izquierda a derecha
+    const typeFrame = async (n, id) => {
+      await load(mT, n);
+      const bands = BANDS['m-' + n] || [];
+      const reveal = [];
+      for (const b of bands) {
+        if (b.w < 5) { reveal.push([b, 1]); continue; }
+        const steps = Math.max(6, Math.round(b.w / 2.6));
+        for (let k = 1; k <= steps; k++) {
+          const cur = [...reveal, [b, k / steps]];
+          mT.style.clipPath = clipUnion(cur);
+          await wait(45, id);
+        }
+        reveal.push([b, 1]);
+      }
+      await show(n, true); mT.style.clipPath = 'inset(0 100% 100% 0)';
+    };
+    // Varios recortes a la vez: un polígono con un rectángulo por renglón
+    const clipUnion = (list) => 'polygon(evenodd, ' + list.map(([c, f]) => { const l = c.l, r = c.l + c.w * f, t = c.t, b = c.t + c.h; return `0% 0%, ${l}% ${t}%, ${r}% ${t}%, ${r}% ${b}%, ${l}% ${b}%, ${l}% ${t}%, 0% 0%`; }).join(', ') + ')';
+    async function play() {
+      const id = ++run; $('#mReplay').hidden = true; $('#mStatus').classList.remove('dark');
+      try {
+        ['blanco', 'linea1', 'historia', 'medias', 'tema', 'oscuro'].forEach(preload);
+        step('Inicio'); await show('inicio'); await wait(1400, id);
+        await tap(43.7, 49.4, id); step('Guion en blanco'); await show('blanco'); await wait(900, id);
+        step('Escribiendo una escena…');
+        for (let k = 1; k <= 7; k++) { if (k < 7) preload('linea' + (k + 1)); await typeFrame('linea' + k, id); await wait(380, id); }
+        step('El formato lo pone el programa'); await wait(1600, id);
+        await tap(44.6, 7.4, id); step('Historia'); await show('historia'); await wait(2200, id);
+        await tap(64.6, 7.4, id); step('Medias'); await show('medias'); await wait(1800, id);
+        await tap(46.7, 12.7, id); step('Tema y papel'); await show('tema'); await wait(1300, id);
+        await tap(55.4, 20.3, id); step('Modo oscuro'); await show('oscuro');
+        $('#mReplay').hidden = false;
+      } catch { /* reiniciado */ }
     }
-  }
-  const stopPhone = () => { phoneAuto = false; touch.getAnimations().forEach((a) => a.cancel()); };
-  phone.addEventListener('pointerdown', stopPhone);
-  phone.addEventListener('touchstart', stopPhone, { passive: true });
-  new IntersectionObserver((es, obs) => { if (es[0].isIntersecting) { obs.disconnect(); phoneLoop(); } }, { threshold: 0.4 }).observe(phone);
-  phone.addEventListener('touchstart', (e) => { const r = phone.getBoundingClientRect(); const x = e.touches[0].clientX - r.left; sx = x < 24 ? 'L' : x > r.width - 24 ? 'R' : null; }, { passive: true });
-  phone.addEventListener('touchend', (e) => { if (!sx) return; const r = phone.getBoundingClientRect(); const x = e.changedTouches[0].clientX - r.left; if (sx === 'L' && x > 60) $('#edgeL').click(); if (sx === 'R' && x < r.width - 60) $('#edgeR').click(); sx = null; });
+    $('#mReplay').addEventListener('click', play);
+    new IntersectionObserver((es, obs) => { if (es[0].isIntersecting) { obs.disconnect(); play(); } }, { threshold: 0.4 }).observe(screenM);
+  })();
 })();
 </script>
 </body>
