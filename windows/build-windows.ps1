@@ -28,9 +28,13 @@ Ejecutar "npm" @("ci", "--no-audit", "--no-fund")
 Ejecutar "npm" @("run", "build")
 
 Write-Host "==> 2/5 Entorno de Python (pywebview + PyInstaller + Pillow + pypdf)"
-$Python = if (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { "python" }
-$PyArgs = if ($Python -eq "py") { @("-3") } else { @() }
-Ejecutar $Python ($PyArgs + @("-m", "venv", "$Trabajo\venv"))
+# El «python» del PATH (en GitHub, el 3.12 de setup-python); si no hay, el lanzador «py»
+[string[]]$VenvArgs = @("-m", "venv", "$Trabajo\venv")
+if (Get-Command python -ErrorAction SilentlyContinue) {
+  Ejecutar "python" $VenvArgs
+} else {
+  Ejecutar "py" (@("-3.12") + $VenvArgs)
+}
 $VenvPy = "$Trabajo\venv\Scripts\python.exe"
 Ejecutar $VenvPy @("-m", "pip", "install", "--quiet", "--upgrade", "pip")
 Ejecutar $VenvPy @("-m", "pip", "install", "--quiet", "pywebview>=5.3", "pyinstaller>=6.10", "pillow>=10", "pypdf>=4")
