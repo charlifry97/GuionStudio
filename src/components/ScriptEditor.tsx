@@ -1,6 +1,6 @@
 import { SaveVersionButton } from './SaveVersionButton';
 import { FormatMenuButton } from './FormatMenuButton';
-import { isPhone } from '../lib/device';
+import { isPhone, isTablet } from '../lib/device';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
 import {
   Undo2,
@@ -537,8 +537,150 @@ export function ScriptEditor({
     applyBrush(mode);
     setBrush(mode);
     onNotify(mode === 'paint' ? t.editor.selectTextToHighlight : t.editor.selectTextToClear);
-    textareaRef.current?.focus();
+    // En el móvil o la tableta se pinta con el dedo: sin foco, para que no salga el teclado
+    if (!isPhone() && !isTablet()) textareaRef.current?.focus();
   };
+
+  // Pincel táctil (móvil y tableta): resalta o borra por donde pasa el dedo, en directo
+  const brushApplyRef = useRef({ onApplyHighlight, onClearHighlight });
+  brushApplyRef.current = { onApplyHighlight, onClearHighlight };
+  useEffect(() => {
+    const ta = textareaRef.current;
+    const backdrop = backdropRef.current;
+    const scroller = scrollerRef.current;
+    if (!brush || !ta || !backdrop || !scroller || (!isPhone() && !isTablet())) return;
+
+    // Punto de la pantalla → posición en el texto, usando las filas del fondo (una por línea)
+    const offsetAt = (x: number, y: number): number | null => {
+      const prevTa = ta.style.pointerEvents;
+      const prevBd = backdrop.style.pointerEvents;
+      ta.style.pointerEvents = 'none';
+      backdrop.style.pointerEvents = 'auto';
+      let node: Node | null = null;
+      let off = 0;
+      const doc = document as Document & {
+        caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+      };
+      if (doc.caretPositionFromPoint) {
+        const pos = doc.caretPositionFromPoint(x, y);
+        if (pos) {
+          node = pos.offsetNode;
+          off = pos.offset;
+        }
+      } else if (document.caretRangeFromPoint) {
+        const r = document.caretRangeFromPoint(x, y);
+        if (r) {
+          node = r.startContainer;
+          off = r.startOffset;
+        }
+      }
+      ta.style.pointerEvents = prevTa;
+      backdrop.style.pointerEvents = prevBd;
+      if (!node || !backdrop.contains(node)) return null;
+
+      const value = ta.value;
+      const lines = value.split('\n');
+      const rows = backdrop.children;
+      let lineIdx: number;
+      let col = 0;
+      if (node === backdrop) {
+        lineIdx = Math.min(off, rows.length - 1);
+      } else {
+        let row: Node = node;
+        while (row.parentNode && row.parentNode !== backdrop) row = row.parentNode;
+        lineIdx = Array.prototype.indexOf.call(rows, row);
+        if (node.nodeType === Node.TEXT_NODE) {
+          const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n && n !== node; n = walker.nextNode()) {
+            col += n.textContent?.length ?? 0;
+          }
+          col += off;
+        } else if (off > 0) {
+          col = row.textContent?.length ?? 0;
+        }
+      }
+      if (lineIdx < 0 || lineIdx >= lines.length) return null;
+      let start = 0;
+      for (let i = 0; i < lineIdx; i++) start += lines[i].length + 1;
+      return start + Math.min(col, lines[lineIdx].length);
+    };
+
+    let anchor: number | null = null;
+    let lastX = 0;
+    let lastY = 0;
+    let raf = 0;
+
+    const paintTo = (x: number, y: number) => {
+      if (anchor === null) return;
+      const cur = offsetAt(x, y);
+      if (cur === null || cur === anchor) return;
+      const s = Math.min(anchor, cur);
+      const e = Math.max(anchor, cur);
+      if (brush === 'paint') brushApplyRef.current.onApplyHighlight(s, e);
+      else brushApplyRef.current.onClearHighlight(s, e);
+    };
+
+    // Cerca del borde superior o inferior el guion se desplaza solo y el trazo sigue
+    const EDGE = 56;
+    const autoscroll = () => {
+      raf = 0;
+      if (anchor === null) return;
+      const box = scroller.getBoundingClientRect();
+      let dy = 0;
+      if (lastY < box.top + EDGE) dy = -Math.ceil((box.top + EDGE - lastY) / 4);
+      else if (lastY > box.bottom - EDGE) dy = Math.ceil((lastY - (box.bottom - EDGE)) / 4);
+      if (dy === 0) return;
+      const before = scroller.scrollTop;
+      scroller.scrollTop += dy;
+      if (scroller.scrollTop !== before) paintTo(lastX, lastY);
+      raf = requestAnimationFrame(autoscroll);
+    };
+
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        anchor = null;
+        return;
+      }
+      const t0 = e.touches[0];
+      const at = offsetAt(t0.clientX, t0.clientY);
+      if (at === null) return;
+      e.preventDefault();
+      anchor = at;
+      lastX = t0.clientX;
+      lastY = t0.clientY;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (anchor === null) return;
+      if (e.touches.length !== 1) {
+        anchor = null;
+        return;
+      }
+      e.preventDefault();
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+      paintTo(lastX, lastY);
+      if (!raf) raf = requestAnimationFrame(autoscroll);
+    };
+    const onEnd = () => {
+      anchor = null;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    ta.classList.add('gs-brush-on');
+    ta.addEventListener('touchstart', onStart, { passive: false });
+    ta.addEventListener('touchmove', onMove, { passive: false });
+    ta.addEventListener('touchend', onEnd);
+    ta.addEventListener('touchcancel', onEnd);
+    return () => {
+      onEnd();
+      ta.classList.remove('gs-brush-on');
+      ta.removeEventListener('touchstart', onStart);
+      ta.removeEventListener('touchmove', onMove);
+      ta.removeEventListener('touchend', onEnd);
+      ta.removeEventListener('touchcancel', onEnd);
+    };
+  }, [brush]);
 
   useEffect(() => {
     if (!brush) return;

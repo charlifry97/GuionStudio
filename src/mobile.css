@@ -432,3 +432,12 @@ html.gs-phone main .gs-glass-toolbar button:has(> svg.lucide-pen-line) > svg {
   width: 1.125rem;
   height: 1.125rem;
 }
+
+/* Pincel táctil (Resaltar / Borrar): el dedo pinta; sin selección ni menú del sistema */
+html.gs-phone .gs-brush-on,
+html.gs-tablet .gs-brush-on {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
