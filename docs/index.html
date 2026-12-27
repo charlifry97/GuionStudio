@@ -58,6 +58,20 @@
     .btn-ghost { border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; background: transparent; }
     .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
     .btn small { display: block; font-weight: 500; opacity: 0.7; font-size: 0.78rem; }
+    .cta-help { margin: 1rem 0 0; font-size: 0.88rem; opacity: 0.85; } .cta-help a { color: inherit; font-weight: 700; }
+    .install-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; margin-top: 2rem; }
+    .install-grid > * { min-width: 0; }
+    .os { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 1.4rem 1.4rem 1.2rem; }
+    .os h3 { margin: 0 0 0.2rem; font-size: 1.15rem; } .os .sub { color: var(--muted); font-size: 0.86rem; margin: 0 0 0.9rem; }
+    .os ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.55rem; font-size: 0.93rem; line-height: 1.45; }
+    .os code { background: var(--chrome); border: 1px solid var(--line); border-radius: 6px; padding: 0.05rem 0.35rem; font-size: 0.82rem; word-break: break-word; }
+    .os .get { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 1rem; font-weight: 700; color: var(--blue); text-decoration: none; font-size: 0.9rem; }
+    .os .get + .get { margin-left: 1rem; }
+    .os.mac { grid-column: span 3; display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.4rem; border-top: 5px solid var(--red); }
+    .os.mac h3, .os.mac .sub { grid-column: 1 / -1; }
+    .tip { background: #fff8db; border: 1px solid #f0dd8a; border-radius: 14px; padding: 0.9rem 1rem; font-size: 0.88rem; line-height: 1.5; margin-bottom: 0.8rem; }
+    .tip .t { display: block; margin-bottom: 0.2rem; }
+    .os.ios { grid-column: span 3; }
 
     /* Ventana simulada */
     .app { background: var(--chrome); color: var(--ink); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.45); border: 1px solid rgba(0,0,0,0.08); }
@@ -210,6 +224,7 @@
       nav a:not(:last-child) { display: none; }
       .hero { padding: 2.6rem 1.3rem 2rem; border-radius: 22px; }
       .editor-demo { grid-template-columns: 1fr; gap: 1.4rem; }
+      .install-grid { grid-template-columns: 1fr; } .os.mac, .os.ios { grid-column: auto; } .os.mac { grid-template-columns: 1fr; }
       .demo-row, .demo-row.flip { grid-template-columns: 1fr; gap: 1.4rem; }
       .demo-row.flip > :first-child { order: 0; }
       .download { padding: 2.4rem 1.3rem; }
@@ -231,7 +246,7 @@
         <a href="#carpeta">Carpeta madre</a>
         <a href="#sincronizar">Sincronizar</a>
         <a href="#movil">Móvil</a>
-        <a href="#descargar">Descargar</a>
+        <a href="#instalar">Instalar</a> <a href="#descargar">Descargar</a>
       </nav>
     </div>
   </header>
@@ -243,22 +258,24 @@
         <h1 id="t">Escribe tu guion. Ordena tu historia.</h1>
         <p class="lead">Un editor de guiones libre, en español y sin conexión, para Linux, Android, iPhone, iPad y Mac. Tu historia ordenada, en el ordenador y en el móvil.</p>
         <div class="cta">
-          <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest">
+          <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-linux.deb" download>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-            <span>Descargar para Linux<small>Ubuntu · Debian · GNOME</small></span>
+            <span>Descargar para Linux<small>Ubuntu · Debian · GNOME (.deb)</small></span>
           </a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest">
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest/download/GuionStudio-android.apk" download>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
             <span>Descargar para Android<small>APK gratis</small></span>
           </a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest">
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-apple-silicon.dmg" download>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
-            <span>Descargar para Mac<small>.dmg · Apple Silicon e Intel</small></span>
+            <span>Descargar para Mac<small>Con chip Apple (M1, M2, M3, M4…)</small></span>
           </a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-apple/releases/latest">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>
-            <span>iPhone y iPad<small>Proyecto de Xcode listo</small></span>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-intel.dmg" download>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            <span>Descargar para Mac<small>Con procesador Intel</small></span>
           </a>
+        </div>
+        <p class="cta-help">Al pulsar, la descarga empieza sola. ¿Cómo se instala? <a href="#instalar">Mira los pasos</a>.</p>
         </div>
       </div>
       <img class="hero-icon" src="icono.svg" alt="Icono de GuionStudio: una página de guion y un lápiz sobre un círculo rojo y un cuadro azul" width="250" height="250">
@@ -429,16 +446,77 @@
       </div>
     </section>
 
+    <!-- ═════ Cómo instalar ═════ -->
+    <section id="instalar" aria-labelledby="ins">
+      <span class="eyebrow">Instalar</span>
+      <h2 id="ins">Instalarlo es cuestión de un minuto</h2>
+      <p class="intro">Pulsa el botón de tu sistema: el archivo se descarga directamente. Después sigue estos pasos.</p>
+      <div class="install-grid">
+        <div class="os mac">
+          <h3>Mac</h3>
+          <p class="sub">macOS 11 Big Sur o posterior · no necesitas Xcode ni nada más</p>
+          <div>
+            <ol>
+              <li><b>Mira qué Mac tienes:</b> menú de la manzana (arriba a la izquierda) › <b>Acerca de este Mac</b>. Si pone «Chip Apple M1, M2, M3…» descarga la versión <b>con chip Apple</b>; si pone «Procesador Intel», la versión <b>Intel</b>.</li>
+              <li><b>Abre el archivo .dmg</b> que se ha descargado (está en Descargas).</li>
+              <li><b>Arrastra el icono de GuionStudio a la carpeta Aplicaciones</b> que aparece al lado. Ya está instalado.</li>
+              <li><b>Ábrelo desde Aplicaciones</b> (o búscalo con Spotlight: ⌘ + espacio y escribe «GuionStudio»).</li>
+            </ol>
+            <a class="get" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-apple-silicon.dmg" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Mac con chip Apple</a><a class="get" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-intel.dmg" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Mac con Intel</a>
+          </div>
+          <div>
+            <div class="tip"><strong class="t">Solo la primera vez: «No se puede abrir…»</strong>El Mac avisa porque GuionStudio es gratis y no está firmado con una cuenta de pago de Apple. Es normal y se arregla una sola vez:
+              <br>1. Cierra el aviso.
+              <br>2. Ve a <b>Ajustes del Sistema › Privacidad y seguridad</b> y baja hasta el final.
+              <br>3. Junto a «Se ha bloqueado GuionStudio», pulsa <b>Abrir igualmente</b> y escribe tu contraseña.
+              <br>A partir de ahí se abre normal, con doble clic.</div>
+            <div class="tip"><strong class="t">Para sincronizar con el móvil</strong>Si el Mac pregunta si GuionStudio puede buscar dispositivos en la red local o aceptar conexiones, pulsa <b>Permitir</b>. Tus proyectos se guardan en <b>Documentos › GuionStudio</b>.</div>
+            <p class="sub" style="margin:0">¿Pone que «está dañado»? Abre la app Terminal, pega <code>xattr -cr /Applications/GuionStudio.app</code>, pulsa Intro y vuelve a abrirlo.</p>
+          </div>
+        </div>
+        <div class="os">
+          <h3>Linux</h3>
+          <p class="sub">Ubuntu, Debian y otros con GNOME</p>
+          <ol>
+            <li>Descarga <b>GuionStudio-linux.deb</b>.</li>
+            <li>Ábrelo con doble clic e instálalo desde el Centro de aplicaciones, o en la terminal, dentro de Descargas: <code>sudo apt install ./GuionStudio-linux.deb</code></li>
+            <li>Búscalo como «GuionStudio» entre tus aplicaciones.</li>
+          </ol>
+          <a class="get" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-linux.deb" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Descargar .deb</a>
+        </div>
+        <div class="os">
+          <h3>Android</h3>
+          <p class="sub">Teléfonos y tabletas</p>
+          <ol>
+            <li>Descarga <b>GuionStudio-android.apk</b> desde el móvil.</li>
+            <li>Ábrelo. Si el móvil pregunta, permite «instalar apps de esta fuente» (solo hace falta una vez).</li>
+            <li>Pulsa «Instalar» y ábrelo desde tus aplicaciones.</li>
+          </ol>
+          <a class="get" href="https://github.com/charlifry97/guionstudio-android/releases/latest/download/GuionStudio-android.apk" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Descargar APK</a>
+        </div>
+        <div class="os">
+          <h3>iPhone y iPad</h3>
+          <p class="sub">De momento, solo con un Mac</p>
+          <ol>
+            <li>Apple no deja instalar apps fuera de la App Store sin un Mac.</li>
+            <li>Descarga el proyecto, ábrelo en <b>Xcode</b> (gratis en el Mac), conecta tu iPhone o iPad y pulsa ▶.</li>
+            <li>Basta tu cuenta de Apple gratuita. Las instrucciones vienen dentro (LEEME.md).</li>
+          </ol>
+          <a class="get" href="https://github.com/charlifry97/guionstudio-apple/releases/latest/download/GuionStudio-Apple-Xcode.zip" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Descargar proyecto</a>
+        </div>
+      </div>
+    </section>
+
     <section id="descargar" aria-labelledby="d">
       <div class="download">
         <h2 id="d">Empieza tu próximo guion hoy</h2>
         <p>Gratis y libre. Instálalo en tu PC con GNOME, en tu Mac, en tu Android y en tu iPhone o iPad, y escribe donde estés.</p>
-        <p class="mac-note">En el Mac, la primera vez: intenta abrirlo, y en Ajustes del Sistema › Privacidad y seguridad pulsa «Abrir igualmente» (no está firmado con una cuenta de pago de Apple).</p>
         <div class="cta">
-          <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest"><span>Linux (.deb)<small>sudo apt install ./guionstudio_3.3.0_all.deb</small></span></a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest"><span>Android (.apk)<small>Ábrelo en el móvil para instalarlo</small></span></a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest"><span>Mac (.dmg)<small>Arrástralo a Aplicaciones</small></span></a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-apple/releases/latest"><span>iPhone y iPad<small>Ábrelo en Xcode y pulsa ▶</small></span></a>
+          <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-linux.deb" download><span>Linux (.deb)<small>Ubuntu · Debian · GNOME</small></span></a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest/download/GuionStudio-android.apk" download><span>Android (.apk)<small>Ábrelo en el móvil para instalarlo</small></span></a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-apple-silicon.dmg" download><span>Mac con chip Apple<small>M1, M2, M3, M4… (.dmg)</small></span></a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest/download/GuionStudio-mac-intel.dmg" download><span>Mac con Intel<small>.dmg</small></span></a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-apple/releases/latest/download/GuionStudio-Apple-Xcode.zip" download><span>iPhone y iPad<small>Proyecto de Xcode (requiere un Mac)</small></span></a>
         </div>
       </div>
     </section>

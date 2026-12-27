@@ -48,4 +48,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: gh release upload "$TAG" macos/salida/*.dmg --clobber
+        # Además del .dmg con versión, una copia con nombre fijo: la página del proyecto
+        # enlaza a releases/latest/download/<nombre fijo> y el clic descarga directamente.
+        run: |
+          f="$(ls macos/salida/*.dmg | head -1)"
+          case "$f" in
+            *apple-silicon*) fijo="GuionStudio-mac-apple-silicon.dmg" ;;
+            *) fijo="GuionStudio-mac-intel.dmg" ;;
+          esac
+          cp "$f" "$RUNNER_TEMP/$fijo"
+          gh release upload "$TAG" "$f" "$RUNNER_TEMP/$fijo" --clobber
