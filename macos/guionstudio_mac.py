@@ -173,11 +173,33 @@ window.addEventListener('focus', function () { window.dispatchEvent(new Event('g
 """
 
 
+def smoke_test(dist_dir: Path) -> int:
+    """GUIONSTUDIO_SMOKE=1: comprueba la app empaquetada sin abrir ventana (lo usa la compilación)."""
+    import urllib.request
+
+    server = core.LocalServer(dist_dir)
+    server.start()
+    try:
+        html = urllib.request.urlopen(server.url + HOST_MARK, timeout=10).read().decode("utf-8")
+        assert "<div id=\"root\">" in html, "index.html sin la interfaz"
+        if sys.platform == "darwin":
+            import webview.platforms.cocoa  # noqa: F401  (la ventana nativa de macOS)
+        api = Api()
+        reply = json.loads(api.folders(json.dumps({"action": "lan-status", "project": ""})))
+        assert reply["ok"], reply
+        print(f"GuionStudio OK: interfaz en {dist_dir}, puente y sincronización listos")
+        return 0
+    finally:
+        server.stop()
+
+
 def main() -> int:
     dist_dir = core.find_dist_dir()
     if dist_dir is None:
         print("Error: no se encontró la interfaz compilada (web-dist).", file=sys.stderr)
         return 1
+    if os.environ.get("GUIONSTUDIO_SMOKE"):
+        return smoke_test(dist_dir)
 
     server = core.LocalServer(dist_dir)
     server.start()

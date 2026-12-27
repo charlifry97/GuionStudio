@@ -60,6 +60,8 @@ plutil -replace NSLocalNetworkUsageDescription -string \
 # Firma «ad hoc» (sin cuenta de desarrollador): necesaria para abrirla en Mac con chip de Apple
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
+# La app empaquetada arranca y encuentra todo lo que necesita (sin abrir ventana)
+GUIONSTUDIO_SMOKE=1 "$APP/Contents/MacOS/GuionStudio"
 
 echo "==> 5/5 Imagen de disco"
 DMG_DIR="$TRABAJO/dmg"

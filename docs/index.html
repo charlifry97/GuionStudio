@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
   <style>
     :root {
       --red: #cb0f10; --blue: #015cab; --yellow: #f5d409;
@@ -26,7 +27,8 @@
     .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
     header.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); background: rgba(244, 242, 237, 0.85); border-bottom: 1px solid var(--line); }
     header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
-    .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.35rem; text-decoration: none; }
+    .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.35rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.55rem; }
+    .brand img { width: 30px; height: 30px; }
     nav a { text-decoration: none; color: var(--muted); font-weight: 500; margin-left: 1.4rem; font-size: 0.95rem; }
     nav a:hover { color: var(--ink); }
 
@@ -40,6 +42,13 @@
         linear-gradient(120deg, #013e7a, var(--blue));
       box-shadow: 0 28px 60px -16px rgba(10, 30, 70, 0.38);
     }
+    .hero { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2.5rem; }
+    .hero-icon { width: clamp(150px, 20vw, 250px); height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.35)); animation: float 6s ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-10px) rotate(-2deg); } }
+    .homage { display: grid; grid-template-columns: auto 1fr; gap: 2.5rem; align-items: center; margin-top: 5.5rem; padding: 2.6rem; border-radius: 28px; background: #fff; border: 1px solid var(--line); }
+    .homage img { width: clamp(110px, 14vw, 170px); height: auto; }
+    .homage h2 { margin-top: 0.3rem; }
+    .homage .note { color: var(--muted); font-size: 0.92rem; }
     .hero h1 { font-family: 'Fraunces', serif; font-size: clamp(2.4rem, 5.5vw, 4.4rem); line-height: 1.05; margin: 0; max-width: 15ch; }
     .hero p.lead { font-size: clamp(1.02rem, 1.8vw, 1.22rem); opacity: 0.92; margin: 1.1rem 0 1.8rem; max-width: 36ch; }
     .cta { display: flex; flex-wrap: wrap; gap: 0.9rem; }
@@ -194,7 +203,7 @@
     .feature { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem; border-top: 4px solid var(--accent, var(--blue)); }
     .feature h3 { margin: 0 0 0.35rem; font-size: 1.05rem; } .feature p { margin: 0; color: var(--muted); font-size: 0.95rem; }
     .download { margin-top: 5.5rem; padding: 3.5rem; border-radius: 28px; text-align: center; color: #fff; background: linear-gradient(120deg, #013e7a, var(--blue) 55%, #7a1018); }
-    .download h2 { color: #fff; } .download p { opacity: 0.9; margin: 0 auto 2rem; max-width: 50ch; } .download .cta { justify-content: center; }
+    .download h2 { color: #fff; } .download p { opacity: 0.9; margin: 0 auto 2rem; max-width: 50ch; } .download .cta { justify-content: center; } .download .mac-note { font-size: 0.88rem; opacity: 0.8; margin: 1.6rem auto 0; }
     footer { color: var(--muted); font-size: 0.9rem; padding: 3rem 0; text-align: center; }
 
     @media (max-width: 860px) {
@@ -205,6 +214,10 @@
       .demo-row.flip > :first-child { order: 0; }
       .download { padding: 2.4rem 1.3rem; }
       .tag { display: none; }
+      .hero { grid-template-columns: 1fr; gap: 1.2rem; }
+      .hero-icon { order: -1; width: 92px; }
+      .homage { grid-template-columns: 1fr; padding: 2rem 1.3rem; text-align: center; }
+      .homage img { margin: 0 auto; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
   </style>
@@ -212,7 +225,7 @@
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="#">GuionStudio</a>
+      <a class="brand" href="#"><img src="icono.svg" alt="" width="30" height="30">GuionStudio</a>
       <nav>
         <a href="#estructura">Estructura</a>
         <a href="#carpeta">Carpeta madre</a>
@@ -238,12 +251,17 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
             <span>Descargar para Android<small>APK gratis</small></span>
           </a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-apple/releases/latest">
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
-            <span>iPhone, iPad y Mac<small>Proyecto de Xcode listo</small></span>
+            <span>Descargar para Mac<small>.dmg · Apple Silicon e Intel</small></span>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-apple/releases/latest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>
+            <span>iPhone y iPad<small>Proyecto de Xcode listo</small></span>
           </a>
         </div>
       </div>
+      <img class="hero-icon" src="icono.svg" alt="Icono de GuionStudio: una página de guion y un lápiz sobre un círculo rojo y un cuadro azul" width="250" height="250">
     </section>
 
     <!-- ═════ Editor: pruébalo ═════ -->
@@ -383,7 +401,7 @@
           <span class="try">👆 Toca las pestañas</span>
           <h3>La misma app, pensada para el dedo</h3>
           <p>Toca las pestañas de los bordes (o desliza desde el borde en tu móvil) para abrir la estructura o la Carpeta madre. Al elegir una escena, el panel se aparta y te lleva al texto.</p>
-          <p>Menú «Formato», gesto Atrás en Android y tus proyectos en <b>Documentos/GuionStudio</b> (en iPhone y iPad, en la app Archivos), igual que en el PC. En un Mac con chip de Apple se abre con la interfaz del PC.</p>
+          <p>Menú «Formato», gesto Atrás en Android y tus proyectos en <b>Documentos/GuionStudio</b> (en iPhone y iPad, en la app Archivos), igual que en el PC.</p>
         </div>
       </div>
     </section>
@@ -399,20 +417,34 @@
       </div>
     </section>
 
+    <!-- ═════ El icono: homenaje a la EICTV ═════ -->
+    <section id="icono" class="homage" aria-labelledby="i">
+      <img src="icono.svg" alt="Icono de GuionStudio" width="170" height="170">
+      <div>
+        <span class="eyebrow">El icono</span>
+        <h2 id="i">Un homenaje a la EICTV</h2>
+        <p>El icono de GuionStudio está inspirado en el logotipo de la <b>Escuela Internacional de Cine y Televisión (EICTV)</b> de San Antonio de los Baños, Cuba, la «Escuela de Todos los Mundos», fundada en 1986 por Gabriel García Márquez, Fernando Birri y Julio García Espinosa.</p>
+        <p>Es nuestra manera de dar las gracias a la EICTV por todo lo que ha aportado al cine: generaciones de guionistas, directores y técnicos de América Latina, África, Asia y el mundo entero que aprendieron allí a contar historias.</p>
+        <p class="note">GuionStudio es un proyecto independiente: no está afiliado a la EICTV ni cuenta con su respaldo.</p>
+      </div>
+    </section>
+
     <section id="descargar" aria-labelledby="d">
       <div class="download">
         <h2 id="d">Empieza tu próximo guion hoy</h2>
-        <p>Gratis y libre. Instálalo en tu PC con GNOME, en tu Android, en tu iPhone o iPad y en tu Mac, y escribe donde estés.</p>
+        <p>Gratis y libre. Instálalo en tu PC con GNOME, en tu Mac, en tu Android y en tu iPhone o iPad, y escribe donde estés.</p>
+        <p class="mac-note">En el Mac, la primera vez: intenta abrirlo, y en Ajustes del Sistema › Privacidad y seguridad pulsa «Abrir igualmente» (no está firmado con una cuenta de pago de Apple).</p>
         <div class="cta">
-          <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest"><span>Linux (.deb)<small>sudo apt install ./guionstudio_3.2.0_all.deb</small></span></a>
+          <a class="btn btn-light" href="https://github.com/charlifry97/GuionStudio/releases/latest"><span>Linux (.deb)<small>sudo apt install ./guionstudio_3.3.0_all.deb</small></span></a>
           <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-android/releases/latest"><span>Android (.apk)<small>Ábrelo en el móvil para instalarlo</small></span></a>
-          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-apple/releases/latest"><span>iPhone, iPad y Mac<small>Ábrelo en Xcode y pulsa ▶</small></span></a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/GuionStudio/releases/latest"><span>Mac (.dmg)<small>Arrástralo a Aplicaciones</small></span></a>
+          <a class="btn btn-ghost" href="https://github.com/charlifry97/guionstudio-apple/releases/latest"><span>iPhone y iPad<small>Ábrelo en Xcode y pulsa ▶</small></span></a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer><div class="wrap">GuionStudio · Software libre con licencia GPL-3.0 · <a href="https://github.com/charlifry97/GuionStudio">Código en GitHub</a></div></footer>
+  <footer><div class="wrap">GuionStudio · Software libre con licencia GPL-3.0 · <a href="https://github.com/charlifry97/GuionStudio">Código en GitHub</a><br>Icono inspirado en el logotipo de la EICTV, con gratitud por su aporte al cine.</div></footer>
 
 <script>
 (() => {

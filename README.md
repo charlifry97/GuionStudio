@@ -8,7 +8,8 @@ Editor de guiones audiovisuales en español, libre y sin conexión, para Linux (
 
 [**Descargar para Linux (.deb)**](https://github.com/charlifry97/GuionStudio/releases/latest) ·
 [**Descargar para Android (.apk)**](https://github.com/charlifry97/guionstudio-android/releases/latest) ·
-[**iPhone, iPad y Mac (Xcode)**](https://github.com/charlifry97/guionstudio-apple/releases/latest) ·
+[**Descargar para Mac (.dmg)**](https://github.com/charlifry97/GuionStudio/releases/latest) ·
+[**iPhone y iPad (Xcode)**](https://github.com/charlifry97/guionstudio-apple/releases/latest) ·
 [Página del proyecto](https://charlifry97.github.io/GuionStudio/)
 
 ![GuionStudio: guion con su estructura de actos, secuencias y escenas](docs/capturas/guion.png)
@@ -62,19 +63,23 @@ La misma app, pensada para el dedo: paneles que se abren deslizando desde el bor
 
 ### Linux (Ubuntu, Debian y derivados con GNOME)
 
-Descarga `guionstudio_3.2.0_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
+Descarga `guionstudio_3.3.0_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
 
 ```bash
-sudo apt install ./guionstudio_3.2.0_all.deb
+sudo apt install ./guionstudio_3.3.0_all.deb
 ```
 
 ### Android
 
-Descarga `GuionStudio-3.2.0-debug.apk` desde [Releases de la versión Android](https://github.com/charlifry97/guionstudio-android/releases/latest), ábrelo en el móvil y permite instalar apps de origen desconocido. La primera vez, en la Carpeta madre pulsa «Usar Documentos/GuionStudio» para guardar tus proyectos donde puedas verlos.
+Descarga `GuionStudio-3.3.0-debug.apk` desde [Releases de la versión Android](https://github.com/charlifry97/guionstudio-android/releases/latest), ábrelo en el móvil y permite instalar apps de origen desconocido. La primera vez, en la Carpeta madre pulsa «Usar Documentos/GuionStudio» para guardar tus proyectos donde puedas verlos.
 
-### iPhone, iPad y Mac
+### Mac (Apple Silicon e Intel)
 
-Descarga `GuionStudio-Apple-3.2.0-Xcode.zip` desde [Releases de la versión Apple](https://github.com/charlifry97/guionstudio-apple/releases/latest), ábrelo en un Mac con Xcode, elige tu cuenta de Apple (la gratuita sirve) y pulsa ▶ con tu iPhone, iPad o «My Mac (Designed for iPad)» como destino. En un Mac con chip de Apple se abre con la interfaz del PC. Instrucciones completas en su [LEEME](https://github.com/charlifry97/guionstudio-apple/blob/main/LEEME.md).
+Descarga `GuionStudio-3.3.0-mac-apple-silicon.dmg` (Mac con chip M1 o posterior) o `GuionStudio-3.3.0-mac-intel.dmg` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest), ábrelo y arrastra GuionStudio a Aplicaciones. Es la misma app del PC, sin Xcode. La primera vez macOS avisa de que no puede comprobar el desarrollador: intenta abrirla, y en **Ajustes del Sistema › Privacidad y seguridad** pulsa **Abrir igualmente**.
+
+### iPhone y iPad
+
+Descarga `GuionStudio-Apple-3.3.0-Xcode.zip` desde [Releases de la versión Apple](https://github.com/charlifry97/guionstudio-apple/releases/latest), ábrelo en un Mac con Xcode, elige tu cuenta de Apple (la gratuita sirve) y pulsa ▶ con tu iPhone o iPad como destino. Instrucciones completas en su [LEEME](https://github.com/charlifry97/guionstudio-apple/blob/main/LEEME.md).
 
 ## Sincronizar el móvil y el PC
 
@@ -107,3 +112,7 @@ La versión Android vive en [guionstudio-android](https://github.com/charlifry97
 ## Licencia
 
 [GPL-3.0](COPYING). GuionStudio es software libre: úsalo, compártelo y mejóralo.
+
+## El icono
+
+El icono de GuionStudio está inspirado en el logotipo de la Escuela Internacional de Cine y Televisión (EICTV) de San Antonio de los Baños, Cuba: un homenaje y un agradecimiento a la EICTV por su aporte al cine. GuionStudio es un proyecto independiente, sin relación oficial con la escuela.
