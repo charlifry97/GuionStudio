@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, File, FilePen, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, RefreshCw, Trash2, Wifi } from 'lucide-react';
+import { ChevronRight, CopyX, File, FilePen, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, RefreshCw, Trash2, Wifi } from 'lucide-react';
+import { findDuplicates, type Duplicate } from '../lib/duplicates';
 import { LanSyncDialog } from './LanSyncDialog';
 import { isAndroidApp } from '../lib/androidBridge';
 import { androidStorage, requestAndroidStorage } from '../lib/androidFolders';
@@ -45,6 +46,10 @@ export function MotherFolder({
   const [selected, setSelected] = useState('');
   const [editing, setEditing] = useState('');
   const [deleting, setDeleting] = useState<{ path: string; dir: boolean } | null>(null);
+  // Detector de duplicados: progreso de la lectura, resultado por confirmar y aviso final
+  const [dupScan, setDupScan] = useState<{ done: number; total: number } | null>(null);
+  const [dups, setDups] = useState<Duplicate[] | null>(null);
+  const [dupNotice, setDupNotice] = useState('');
   const [data, setData] = useState<Reply | null>(null);
   const [parent, setParent] = useState('');
   const [name, setName] = useState('');
@@ -153,6 +158,40 @@ export function MotherFolder({
       if (selected === path || selected.startsWith(`${path}/`)) setSelected('');
       if (parent === path || parent.startsWith(`${path}/`)) setParent('');
     }
+  };
+
+  const scanDuplicates = async () => {
+    if (dupScan) return;
+    setDupNotice('');
+    setDupScan({ done: 0, total: 0 });
+    try {
+      const fresh = await folderRequest(project, 'list');
+      setData(fresh);
+      const found = await findDuplicates(project, fresh.entries, (done, total) => setDupScan({ done, total }));
+      if (found.length) setDups(found);
+      else setDupNotice('No hay archivos duplicados.');
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e));
+    } finally {
+      setDupScan(null);
+    }
+  };
+
+  const removeDuplicates = async () => {
+    if (!dups) return;
+    const list = dups;
+    setDups(null);
+    let removed = 0;
+    for (const { remove } of list) {
+      if (await call('delete', { path: remove })) {
+        onDeleted(remove);
+        if (selected === remove) setSelected('');
+        removed += 1;
+      }
+    }
+    setDupNotice(
+      removed === 1 ? 'Se ha eliminado 1 duplicado; se ha quedado el más antiguo.' : `Se han eliminado ${removed} duplicados; se han quedado los más antiguos.`
+    );
   };
 
   const confirmRename = async () => {
@@ -660,6 +699,45 @@ export function MotherFolder({
           document.body
         )}
 
+      {dups &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/35 p-4 text-[var(--gs-text)]"
+            onKeyDown={(e) => e.key === 'Escape' && setDups(null)}
+          >
+            <div role="alertdialog" aria-label="Archivos duplicados" className="gs-glass-popover rounded-xl w-full max-w-[460px] max-h-[80vh] p-5 flex flex-col gap-3">
+              <h2 className="text-base font-bold">
+                {dups.length === 1 ? '1 archivo duplicado' : `${dups.length} archivos duplicados`}
+              </h2>
+              <p className="text-sm">
+                Tienen el mismo contenido (un 99 % o más) que otro archivo. Se queda el más antiguo y
+                {android ? ' los demás se borrarán del móvil definitivamente.' : ' los demás se moverán a la papelera.'}
+              </p>
+              <ul className="flex flex-col gap-2 overflow-y-auto min-h-0 text-xs">
+                {dups.map((d) => (
+                  <li key={d.remove} className="rounded-lg border border-[var(--gs-border)] p-2 flex flex-col gap-0.5">
+                    <span className="break-all text-red-600 dark:text-red-400">
+                      Se elimina: {d.remove}
+                    </span>
+                    <span className="break-all text-[var(--gs-muted)]">
+                      Se queda: {d.keep} · {Math.floor(d.similarity * 1000) / 10} % igual
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex justify-end gap-2 pt-1">
+                <button type="button" autoFocus className="h-8 px-4 rounded-lg border border-[var(--gs-border)] text-xs font-medium cursor-pointer" onClick={() => setDups(null)}>
+                  Cancelar
+                </button>
+                <button type="button" className="h-8 px-4 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer hover:bg-red-700" onClick={() => void removeDuplicates()}>
+                  Eliminar duplicados
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
       {editing && (
         <FileInfoDialog
           project={project}
@@ -698,6 +776,17 @@ export function MotherFolder({
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
+        <button
+          type="button"
+          className={`${button} justify-center disabled:opacity-40`}
+          disabled={Boolean(dupScan) || !data?.entries.some((e) => !e.dir)}
+          onClick={() => void scanDuplicates()}
+          title="Busca archivos con el mismo contenido (99 % o más) y deja solo el más antiguo"
+        >
+          <CopyX className="w-3.5 h-3.5" />
+          {dupScan ? `Analizando ${dupScan.done} de ${dupScan.total}…` : 'Buscar duplicados'}
+        </button>
+        {dupNotice && <p className="text-xs text-[var(--gs-muted)] break-words">{dupNotice}</p>}
         {ordering && <p className="text-xs text-[var(--gs-muted)]">Numerando versiones…</p>}
         {android && !storageOk && (
           <div className="rounded-lg border border-[var(--gs-border)] p-2.5 flex flex-col gap-2 text-xs">
