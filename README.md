@@ -61,15 +61,15 @@ La misma app, pensada para el dedo: paneles que se abren deslizando desde el bor
 
 ### Linux (Ubuntu, Debian y derivados con GNOME)
 
-Descarga `guionstudio_3.0.0_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
+Descarga `guionstudio_3.1.1_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
 
 ```bash
-sudo apt install ./guionstudio_3.0.0_all.deb
+sudo apt install ./guionstudio_3.1.1_all.deb
 ```
 
 ### Android
 
-Descarga `GuionStudio-3.0.0-debug.apk` desde [Releases de la versión Android](https://github.com/charlifry97/guionstudio-android/releases/latest), ábrelo en el móvil y permite instalar apps de origen desconocido. La primera vez, en la Carpeta madre pulsa «Usar Documentos/GuionStudio» para guardar tus proyectos donde puedas verlos.
+Descarga `GuionStudio-3.1.1-debug.apk` desde [Releases de la versión Android](https://github.com/charlifry97/guionstudio-android/releases/latest), ábrelo en el móvil y permite instalar apps de origen desconocido. La primera vez, en la Carpeta madre pulsa «Usar Documentos/GuionStudio» para guardar tus proyectos donde puedas verlos.
 
 ## Sincronizar el móvil y el PC
 
