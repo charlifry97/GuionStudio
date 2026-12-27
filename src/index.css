@@ -683,6 +683,48 @@ html.gs-paper-pending [data-gs-paper-target] {
     linear-gradient(calc(120deg + var(--hx) * 14deg), rgb(1, 62, 122), rgb(1, 92, 171));
 }
 
+/* Variante de cristal líquido (Sesiones recuperables): los mismos colores que la
+   tarjeta de Inicio, translúcidos, con el fondo difuminado detrás, un borde de luz
+   y un brillo que se desplaza con el ratón. Sin backdrop-filter queda opaca. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .gs-hero.gs-hero-glass {
+    background:
+      radial-gradient(ellipse 55% 90% at calc(96% + var(--hx) * 14%) calc(108% + var(--hy) * 16%), rgba(245, 212, 9, 0.78) 0%, rgba(245, 212, 9, 0.4) 35%, transparent 70%),
+      radial-gradient(ellipse 70% 120% at calc(78% - var(--hx) * 18%) calc(-10% - var(--hy) * 14%), rgba(203, 15, 16, 0.78) 0%, rgba(203, 15, 16, 0.6) 40%, transparent 72%),
+      radial-gradient(ellipse 45% 70% at calc(4% + var(--hx) * 10%) calc(112% + var(--hy) * 10%), rgba(203, 15, 16, 0.5), transparent 70%),
+      linear-gradient(calc(120deg + var(--hx) * 14deg), rgba(1, 62, 122, 0.74), rgba(1, 92, 171, 0.66));
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+      0 2px 4px rgba(10, 20, 40, 0.08),
+      calc(var(--mx) * -6px) calc(12px - var(--my) * 4px) 26px -6px rgba(10, 20, 40, 0.24),
+      calc(var(--mx) * -14px) calc(34px - var(--my) * 8px) 64px -16px rgba(10, 30, 70, 0.42);
+    text-shadow: 0 1px 2px rgba(0, 10, 30, 0.35);
+  }
+  /* Brillo especular: una franja de luz que sigue al ratón */
+  .gs-hero.gs-hero-glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 45% at calc(30% + var(--hx) * 30%) calc(-5% + var(--hy) * 20%), rgba(255, 255, 255, 0.34), transparent 70%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 38%);
+    mix-blend-mode: screen;
+  }
+  .gs-hero.gs-hero-glass > * {
+    position: relative;
+  }
+  /* Los botones claros llevan texto oscuro: sin sombra */
+  .gs-hero.gs-hero-glass button[class*='bg-[#f0efe9]'] {
+    text-shadow: none;
+  }
+}
+
 /* La tarjeta flota en el aire: sube y baja despacio, con un leve vaivén */
 .gs-hero-float {
   animation: gs-hero-float 7s ease-in-out infinite;

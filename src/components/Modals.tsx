@@ -51,6 +51,7 @@ import {
 } from '../lib/spellEngine';
 import { UI_LANGUAGES } from '../lib/i18n';
 import { useI18n } from '../contexts/I18nContext';
+import { useHeroMotion } from '../lib/heroMotion';
 import type {
   ExportFormat,
   GuionProjectFile,
@@ -1362,6 +1363,9 @@ export function RecoveryModal({
   onClose: () => void;
 }) {
   const { t, lang } = useI18n();
+  // Se mueve como la tarjeta de Inicio (imán y colores que siguen al ratón)
+  const heroRef = useRef<HTMLDivElement>(null);
+  useHeroMotion(heroRef);
   const formatTime = (ts: number) => {
     try {
       return new Intl.DateTimeFormat(lang, {
@@ -1390,14 +1394,20 @@ export function RecoveryModal({
         role="dialog"
         aria-modal="true"
         aria-label={t.modals.recovery.title}
-        className="gs-hero gs-modal-panel relative w-full max-w-lg rounded-2xl p-6 sm:p-7 text-[#f7f7f4] flex flex-col gap-4 max-h-[88vh] overflow-hidden"
+        className="gs-modal-panel relative w-full max-w-lg"
       >
+        {/* La entrada del modal anima su propio transform; flotación e imán van en capas interiores */}
+        <div className="gs-hero-float">
+        <div
+          ref={heroRef}
+          className="gs-hero gs-hero-glass relative rounded-2xl p-6 sm:p-7 text-[#f7f7f4] flex flex-col gap-4 max-h-[88vh] overflow-hidden"
+        >
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-2xl sm:text-[28px] font-bold leading-tight">{t.modals.recovery.title}</h2>
             <p className="text-sm text-white/85 mt-1.5 leading-relaxed">{t.modals.recovery.subtitle}</p>
           </div>
-          <img src={appIcon} alt="" aria-hidden="true" className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 drop-shadow-[0_8px_14px_rgba(0,0,0,0.35)]" />
+          <img src={appIcon} alt="" aria-hidden="true" className="gs-hero-icon w-14 h-14 sm:w-16 sm:h-16 shrink-0" />
         </div>
         <div className="flex flex-col gap-2.5 overflow-y-auto min-h-0 -mx-1 px-1">
           {entries.map((entry) => (
@@ -1438,6 +1448,8 @@ export function RecoveryModal({
           >
             {t.modals.recovery.notNow}
           </button>
+        </div>
+        </div>
         </div>
       </div>
     </div>,
