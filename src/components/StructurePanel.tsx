@@ -1,0 +1,411 @@
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import {
+  ListTree,
+  ListOrdered,
+  ClipboardList,
+  Users,
+  MapPin,
+} from 'lucide-react';
+import { LEVELS, outlineParents, sceneSynopsis } from '../lib/parser';
+import { StructureResizer } from './PanelResizer';
+import { useI18n } from '../contexts/I18nContext';
+import type { OutlineItem, SidebarTab } from '../types/guion';
+
+interface StructurePanelProps {
+  text: string;
+  outline: OutlineItem[];
+  characters: string[];
+  locations: string[];
+  onSceneActivate: (line: number) => void;
+  /** Mueve un elemento varias posiciones entre sus hermanos (negativo = arriba) */
+  onReorderOutlineItem: (index: number, steps: number) => void;
+  /** Numera de nuevo actos y secuencias según su orden actual */
+  onRenumber: () => void;
+  onJumpToTerm: (term: string) => void;
+}
+
+const TABS: ReadonlyArray<{ key: SidebarTab; label: string; Icon: typeof ListTree }> = [
+  { key: 'outline', label: 'Estructura', Icon: ListTree },
+  { key: 'escaleta', label: 'Escaleta', Icon: ClipboardList },
+  { key: 'characters', label: 'Personajes', Icon: Users },
+  { key: 'locations', label: 'Locaciones', Icon: MapPin },
+];
+
+export function StructurePanel({
+  text,
+  outline,
+  characters,
+  locations,
+  onSceneActivate,
+  onReorderOutlineItem,
+  onRenumber,
+  onJumpToTerm,
+}: StructurePanelProps) {
+  const { t } = useI18n();
+  const [activeTab, setActiveTab] = useState<SidebarTab>('outline');
+  // Las tarjetas se deslizan hasta su nuevo sitio con un movimiento continuo y
+  // suave, sin rebotes. Se mide dónde se ven en ese instante (aunque estén a
+  // mitad de una animación), así que si se reordenan otra vez siguen desde ahí.
+  const listRef = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<string, number>());
+  // Cambia al soltar una tarjeta arrastrada, para que todas se asienten suavemente
+  const [settle, setSettle] = useState(0);
+  const visualTops = () => {
+    const list = listRef.current;
+    const map = new Map<string, number>();
+    if (!list) return map;
+    const base = list.getBoundingClientRect().top - list.scrollTop;
+    list.querySelectorAll<HTMLElement>('[data-card]').forEach((el) => {
+      map.set(el.dataset.card!, el.getBoundingClientRect().top - base);
+    });
+    return map;
+  };
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const before = positions.current;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cards = Array.from(list.querySelectorAll<HTMLElement>('[data-card]'));
+    // Sin animaciones en curso se lee la posición real de cada tarjeta
+    cards.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+    const after = visualTops();
+    cards.forEach((el) => {
+      const from = before.get(el.dataset.card!);
+      const to = after.get(el.dataset.card!);
+      if (still || from === undefined || to === undefined || Math.abs(from - to) < 1) return;
+      el.animate([{ transform: `translateY(${from - to}px)` }, { transform: 'translateY(0)' }], {
+        duration: 560 + Math.min(Math.abs(from - to), 400) * 0.6,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      });
+    });
+    positions.current = after;
+  }, [outline, activeTab, settle]);
+  const seen = new Map<string, number>();
+
+
+  // ── Arrastrar tarjetas ──
+  // Se arrastra la tarjeta con todo lo que contiene (un acto lleva sus secuencias y
+  // escenas). Solo cae entre sus hermanas; las demás se apartan con suavidad y, al
+  // soltar, todo se desliza a su sitio desde donde se ve.
+  const parents = outlineParents(outline);
+  const blockEnd = (idx: number) => {
+    let j = idx + 1;
+    while (j < outline.length && LEVELS[outline[j].type] > LEVELS[outline[idx].type]) j++;
+    return j;
+  };
+  const draggedRef = useRef(false);
+  const [drag, setDrag] = useState<{
+    idx: number;
+    startY: number;
+    dy: number;
+    active: boolean;
+    shifts: number[]; // desplazamiento de cada tarjeta mientras se arrastra
+    steps: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!drag) return;
+    const cards = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-card]') ?? []);
+    if (cards.length !== outline.length) return;
+    // Medidas sin desplazamientos: cada tarjeta, con su hueco inferior
+    const tops = cards.map((el) => el.offsetTop);
+    const gap = cards.length > 1 ? tops[1] - (tops[0] + cards[0].offsetHeight) : 4;
+    const blockSpan = (i: number) => {
+      const end = blockEnd(i) - 1;
+      return { top: tops[i], bottom: tops[end] + cards[end].offsetHeight + gap };
+    };
+    const siblings = outline
+      .map((item, i) => i)
+      .filter((i) => outline[i].type === outline[drag.idx].type && parents[i] === parents[drag.idx]);
+    const p = siblings.indexOf(drag.idx);
+    const own = blockSpan(drag.idx);
+    const size = own.bottom - own.top;
+
+    const onMove = (e: PointerEvent) => {
+      const dy = e.clientY - drag.startY;
+      if (!drag.active && Math.abs(dy) < 5) return;
+      const center = (own.top + own.bottom) / 2 + dy;
+      const others = siblings.filter((i) => i !== drag.idx);
+      const q = others.filter((i) => {
+        const b = blockSpan(i);
+        return (b.top + b.bottom) / 2 < center;
+      }).length;
+      const shifts = outline.map(() => 0);
+      const end = blockEnd(drag.idx);
+      for (let i = drag.idx; i < end; i++) shifts[i] = dy;
+      // Las hermanas que quedan del otro lado se apartan lo que mide el bloque arrastrado
+      const moveBlock = (s: number, by: number) => {
+        for (let i = s; i < blockEnd(s); i++) shifts[i] = by;
+      };
+      if (q > p) siblings.slice(p + 1, q + 1).forEach((s) => moveBlock(s, -size));
+      if (q < p) siblings.slice(q, p).forEach((s) => moveBlock(s, size));
+      setDrag({ ...drag, dy, active: true, shifts, steps: q - p });
+    };
+    const onUp = () => {
+      const current = drag;
+      if (!current.active) {
+        setDrag(null);
+        return;
+      }
+      draggedRef.current = true;
+      window.setTimeout(() => (draggedRef.current = false), 0);
+      // Punto de partida de la animación: donde se ve cada tarjeta al soltar
+      positions.current = visualTops();
+      setDrag(null);
+      if (current.steps) onReorderOutlineItem(current.idx, current.steps);
+      setSettle((n) => n + 1);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drag, outline]);
+  const scenes = outline.filter((item) => item.type === 'SCENE');
+
+  const counts: Record<SidebarTab, number> = {
+    outline: outline.length,
+    escaleta: scenes.length,
+    characters: characters.length,
+    locations: locations.length,
+  };
+
+  const activeTabIdx = TABS.findIndex((tb) => tb.key === activeTab);
+  const activeMeta = TABS[activeTabIdx];
+  const tabLabel = (key: SidebarTab) => t.structure.tabs[key];
+
+  return (
+    <aside className="gs-glass-sidebar relative border-r w-[var(--gs-structure-w,272px)] shrink-0 flex flex-col h-full min-h-0 select-none">
+      <StructureResizer />
+      {/* Segmented switcher with spring sliding indicator */}
+      <div className="p-2.5 pb-1.5">
+        <div className="relative grid grid-cols-4 p-1 rounded-lg bg-black/6 dark:bg-white/8">
+          <span
+            aria-hidden="true"
+            className="gs-seg-thumb absolute top-1 bottom-1 left-1 rounded-md bg-white dark:bg-white/16 shadow-sm pointer-events-none"
+            style={{
+              width: 'calc((100% - 8px) / 4)',
+              transform: `translateX(${activeTabIdx * 100}%)`,
+            }}
+          />
+          {TABS.map(({ key, Icon }) => {
+            const active = activeTab === key;
+            const label = tabLabel(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                title={label}
+                aria-label={label}
+                onClick={() => setActiveTab(key)}
+                className={`relative z-10 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                  active
+                    ? 'text-[var(--gs-text)]'
+                    : 'text-[var(--gs-muted)] hover:text-[var(--gs-text)]'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    active ? 'scale-110' : 'hover:scale-105'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Heading */}
+      <div className="px-3.5 py-2 flex items-center gap-2 border-b border-[var(--gs-border)]">
+        <h2 className="flex-1 text-xs font-semibold text-[var(--gs-text)]">{tabLabel(activeMeta.key)}</h2>
+        {activeTab === 'outline' && outline.length > 0 && (
+          <button
+            type="button"
+            onClick={onRenumber}
+            title="Numerar de nuevo actos, secuencias y escenas según su orden actual"
+            className="gs-press h-6 px-2 rounded-md border border-[var(--gs-border)] text-[11px] font-medium inline-flex items-center gap-1 text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <ListOrdered className="w-3.5 h-3.5" /> Numerar
+          </button>
+        )}
+        <span className="text-xs text-[var(--gs-muted)] tabular-nums">
+          {counts[activeTab]}
+        </span>
+      </div>
+
+      {/* Body with animated panel transition */}
+      <div
+        ref={listRef}
+        key={activeTab}
+        className={`gs-panel-swap flex-1 overflow-y-auto p-2 flex flex-col gap-1 ${drag?.active ? 'gs-dragging' : ''}`}
+      >
+        {activeTab === 'outline' && (
+          <>
+            {outline.length === 0 ? (
+              <p className="text-xs text-[var(--gs-muted)] px-2.5 py-6 leading-relaxed">
+                {t.structure.emptyOutlinePrefix}
+                <span className="font-script">{t.structure.actExample}</span>
+                {t.structure.emptyOutlineMid1}
+                <span className="font-script">{t.structure.seqExample}</span>
+                {t.structure.emptyOutlineMid2}
+                <span className="font-script">{t.structure.sceneExample}</span>
+                {t.structure.emptyOutlineEnd}
+              </p>
+            ) : (
+              outline.map((item, idx) => {
+                const isBold = item.type === 'ACT' || item.type === 'SEQ';
+                const typeTag = t.structure.typeTag[item.type];
+
+                const base = `${item.type}-${item.text}`;
+                seen.set(base, (seen.get(base) ?? 0) + 1);
+                const cardKey = `${base}-${seen.get(base)}`;
+                const accent =
+                  item.type === 'ACT' ? 'rgb(203,15,16)' : item.type === 'SEQ' ? 'rgb(1,92,171)' : 'rgb(245,212,9)';
+
+                return (
+                  <div
+                    key={cardKey}
+                    data-card={cardKey}
+                    style={{
+                      borderLeftColor: accent,
+                      animationDelay: `${Math.min(idx * 55, 440)}ms`,
+                      ...(drag?.active
+                        ? {
+                            transform: `translateY(${drag.shifts[idx] ?? 0}px)`,
+                            transition: idx >= drag.idx && idx < blockEnd(drag.idx) ? 'none' : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)',
+                            ...(idx >= drag.idx && idx < blockEnd(drag.idx)
+                              ? { position: 'relative', zIndex: 10, boxShadow: '0 10px 26px rgba(0,0,0,0.16)', cursor: 'grabbing' }
+                              : {}),
+                          }
+                        : {}),
+                    }}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      setDrag({ idx, startY: e.clientY, dy: 0, active: false, shifts: [], steps: 0 });
+                    }}
+                    onMouseEnter={(e) => {
+                      // Altura real del título, para desplegarlo hasta ahí con suavidad
+                      const title = e.currentTarget.querySelector<HTMLElement>('.gs-outline-title');
+                      if (title) title.style.setProperty('--gs-full', `${title.scrollHeight}px`);
+                    }}
+                    className={`gs-card gs-outline-card group shrink-0 rounded-lg flex items-center gap-1 pr-2 py-1.5 border-l-4 bg-[var(--gs-card-bg)] ${
+                      item.type === 'ACT' ? '' : item.type === 'SEQ' ? 'ml-3' : 'ml-6'
+                    } pl-2 cursor-grab active:cursor-grabbing`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!draggedRef.current) onSceneActivate(item.line);
+                      }}
+                      title={t.structure.dragHint}
+                      className="flex-1 min-w-0 text-left flex flex-col gap-0.5 cursor-[inherit] transition-transform duration-150 group-hover:translate-x-0.5"
+                    >
+                      <span
+                        className={`text-xs text-[var(--gs-text)] ${
+                          isBold ? 'font-semibold' : 'font-normal'
+                        } gs-outline-title break-words`}
+                      >
+                        {item.text}
+                      </span>
+                      <span className="text-[11px] text-[var(--gs-muted)] tabular-nums">
+                        {typeTag}
+                        {item.type === 'SCENE' && ` ${scenes.findIndex((s) => s.line === item.line) + 1}`} · L{item.line}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </>
+        )}
+
+        {activeTab === 'escaleta' && (
+          <>
+            {scenes.length === 0 ? (
+              <p className="text-xs text-[var(--gs-muted)] px-2.5 py-6 leading-relaxed">
+                {t.structure.emptyEscaleta}
+              </p>
+            ) : (
+              scenes.map((scene, i) => {
+                const synopsis = sceneSynopsis(text, outline, scene);
+                return (
+                  <button
+                    key={`esc-${scene.text}-${i}`}
+                    data-card={`esc-${scene.text}-${i}`}
+                    type="button"
+                    onClick={() => onSceneActivate(scene.line)}
+                    onMouseEnter={(e) => {
+                      // Altura real de la sinopsis, para desplegarla hasta ahí con suavidad
+                      const body = e.currentTarget.querySelector<HTMLElement>('.gs-synopsis');
+                      if (body) body.style.setProperty('--gs-full', `${body.scrollHeight}px`);
+                    }}
+                    style={{ borderLeftColor: 'rgb(245,212,9)', animationDelay: `${Math.min(i * 55, 440)}ms` }}
+                    className="gs-card gs-escaleta-card group shrink-0 text-left rounded-lg border-l-4 bg-[var(--gs-card-bg)] px-2.5 py-2 flex flex-col gap-0.5 cursor-pointer"
+                  >
+                    <span className="text-[11px] text-[var(--gs-muted)] tabular-nums">
+                      {t.structure.scenePrefix} {String(i + 1).padStart(2, '0')} · L{scene.line}
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--gs-text)] leading-snug">
+                      {scene.text}
+                    </span>
+                    <span className="gs-synopsis text-xs text-[var(--gs-muted)] leading-snug">{synopsis}</span>
+                  </button>
+                );
+              })
+            )}
+          </>
+        )}
+
+        {activeTab === 'characters' && (
+          <>
+            {characters.length === 0 ? (
+              <p className="text-xs text-[var(--gs-muted)] px-2.5 py-6 leading-relaxed">
+                {t.structure.emptyCharacters}
+              </p>
+            ) : (
+              characters.map((name, i) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => onJumpToTerm(name)}
+                  title={t.structure.jumpNextTitle}
+                  style={{ animationDelay: `${Math.min(i * 22, 220)}ms` }}
+                  className="gs-menu-item gs-press text-left rounded-lg px-2.5 py-2 hover:bg-black/6 dark:hover:bg-white/8 hover:translate-x-1 text-xs font-semibold text-[var(--gs-text)] truncate cursor-pointer"
+                >
+                  {name}
+                </button>
+              ))
+            )}
+          </>
+        )}
+
+        {activeTab === 'locations' && (
+          <>
+            {locations.length === 0 ? (
+              <p className="text-xs text-[var(--gs-muted)] px-2.5 py-6 leading-relaxed">
+                {t.structure.emptyLocations}
+              </p>
+            ) : (
+              locations.map((name, i) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => onJumpToTerm(name)}
+                  title={t.structure.jumpNextTitle}
+                  style={{ animationDelay: `${Math.min(i * 22, 220)}ms` }}
+                  className="gs-menu-item gs-press text-left rounded-lg px-2.5 py-2 hover:bg-black/6 dark:hover:bg-white/8 hover:translate-x-1 text-xs text-[var(--gs-text)] truncate cursor-pointer"
+                >
+                  {name}
+                </button>
+              ))
+            )}
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

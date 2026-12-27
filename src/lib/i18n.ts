@@ -1,0 +1,2415 @@
+import type {
+  EditableElementType,
+  ExportFormat,
+  PaperPresetName,
+  PartialSectionName,
+  SpellLanguage,
+  StorySectionKey,
+  UILanguage,
+} from '../types/guion';
+import type { TemplateId } from './scriptTemplates';
+
+export interface UILanguageMeta {
+  code: UILanguage;
+  nativeLabel: string;
+  shortLabel: string;
+  bcp47: string;
+}
+
+export const UI_LANGUAGES: readonly UILanguageMeta[] = [
+  { code: 'es', nativeLabel: 'Español', shortLabel: 'ES', bcp47: 'es' },
+  { code: 'en', nativeLabel: 'English', shortLabel: 'EN', bcp47: 'en' },
+  { code: 'fr', nativeLabel: 'Français', shortLabel: 'FR', bcp47: 'fr' },
+  { code: 'pt', nativeLabel: 'Português', shortLabel: 'PT', bcp47: 'pt' },
+] as const;
+
+export interface Translations {
+  common: {
+    untitled: string;
+    cancel: string;
+    save: string;
+    close: string;
+    done: string;
+    apply: string;
+    add: string;
+    undo: string;
+    redo: string;
+    remove: string;
+    discard: string;
+    import: string;
+    export: string;
+    all: string;
+    empty: string;
+    available: string;
+    closeNotice: string;
+    unsavedChanges: string;
+    modified: string;
+    project: string;
+    projects: string;
+    word: string;
+    words: string;
+    page: string;
+    pages: string;
+    paragraph: string;
+    paragraphs: string;
+    line: string;
+    lines: string;
+    char: string;
+    chars: string;
+    match: string;
+    matches: string;
+    error: string;
+    errors: string;
+  };
+  topBar: {
+    hideSidebar: string;
+    showSidebar: string;
+    script: string;
+    story: string;
+    refs: string;
+    titlePlaceholder: string;
+    titleAria: string;
+    searchTooltip: string;
+    paperTooltip: string;
+    zoomTooltip: (zoom: number) => string;
+    zoomAria: string;
+    glassTooltip: string;
+    newTooltip: string;
+    newAria: string;
+    saveTooltip: string;
+    saveAria: string;
+    menuTooltip: string;
+  };
+  tabs: {
+    openTabsAria: string;
+    home: string;
+    closeTab: (title: string) => string;
+  };
+  paper: {
+    title: string;
+    names: Record<PaperPresetName, string>;
+  };
+  zoom: {
+    title: string;
+    reset: string;
+  };
+  glass: {
+    transparency: string;
+    brightness: string;
+    reset: string;
+    appearance: string;
+    system: string;
+    light: string;
+    dark: string;
+  };
+  menu: {
+    home: string;
+    homeShortcut: string;
+    newScript: string;
+    open: string;
+    editTitle: string;
+    metadata: string;
+    closeTab: string;
+    save: string;
+    saveAs: string;
+    exportProject: string;
+    exportScript: string;
+    exportStoryWord: string;
+    viewScript: string;
+    viewStory: string;
+    findReplace: string;
+    spellcheck: string;
+    shortcuts: string;
+    about: string;
+  };
+  search: {
+    placeholder: string;
+    closeAria: string;
+    hint: string;
+    maxShown: string;
+    fileLabel: string;
+    unsaved: string;
+    scriptSource: string;
+  };
+  home: {
+    eyebrow: string;
+    subtitle: string;
+    newScript: string;
+    openProject: string;
+    recentTitle: string;
+    emptyRecentsBefore: string;
+    emptyRecentsOr: string;
+    emptyRecentsAfter: string;
+    removeRecentTitle: string;
+    removeRecentAria: (name: string) => string;
+    projectActions: string;
+    exportComplete: string;
+    exportPartial: string;
+    shortcutsFooter: string;
+  };
+  structure: {
+    tabs: {
+      outline: string;
+      escaleta: string;
+      characters: string;
+      locations: string;
+    };
+    emptyOutline: (act: string, seq: string, scene: string) => string;
+    emptyOutlinePrefix: string;
+    emptyOutlineMid1: string;
+    emptyOutlineMid2: string;
+    emptyOutlineEnd: string;
+    actExample: string;
+    seqExample: string;
+    sceneExample: string;
+    typeTag: {
+      ACT: string;
+      SEQ: string;
+      SCENE: string;
+    };
+    moveUp: string;
+    moveUpDisabled: string;
+    moveDown: string;
+    moveDownDisabled: string;
+    dragHint: string;
+    emptyEscaleta: string;
+    scenePrefix: string;
+    emptyCharacters: string;
+    emptyLocations: string;
+    jumpNextTitle: string;
+  };
+  editor: {
+    formatLabels: Record<EditableElementType, string>;
+    formatTooltip: (label: string, shortcut: string) => string;
+    printPreview: string;
+    printPreviewTitle: string;
+    backToEditor: string;
+    backToEditorTitle: string;
+    placeholder: string;
+    ariaLabel: string;
+    autocompleteHint: string;
+    kindCharacter: string;
+    kindLocation: string;
+    readingMode: (category: string, count: number) => string;
+    copyFragments: string;
+    showAll: string;
+    copiedFragments: (count: number) => string;
+    copyFailed: string;
+    highlightCatAria: string;
+    highlight: string;
+    highlightTooltip: string;
+    clearHighlight: string;
+    clearHighlightTooltip: string;
+    view: string;
+    onlyCat: (cat: string) => string;
+    viewOnly: string;
+    showAllTooltip: string;
+    manageCatsTitle: string;
+    manageCatsAria: string;
+    selectTextToHighlight: string;
+    selectTextToClear: string;
+    clickAllBeforeFormat: string;
+    counts: (words: number, pages: string, paragraphs: number, lines: number, chars: number) => string;
+  };
+  story: {
+    sidebarTitle: string;
+    sections: Record<StorySectionKey, { label: string; hint: string }>;
+    totalWords: (total: number) => string;
+    saveWord: string;
+    saveWordTooltip: string;
+    accentHint: string;
+    placeholder: (sectionLabel: string) => string;
+    counts: (words: number, paragraphs: number, chars: number) => string;
+  };
+  spell: {
+    buttonTooltip: string;
+    off: string;
+    loadingTag: (tag: string) => string;
+    title: string;
+    moreCount: (n: number) => string;
+    languagesBtn: string;
+    disabledHint: string;
+    loadingDict: string;
+    noErrors: string;
+    ofCount: (current: number, total: number) => string;
+    jumpWordTitle: string;
+    prevErrorAria: string;
+    nextErrorAria: string;
+    suggestions: string;
+    noSuggestions: string;
+    noSuggestionsShort: string;
+    ignore: string;
+    addToDict: string;
+    dictShort: string;
+    menuLabel: (word: string) => string;
+    configTooltip: string;
+    languages: Record<SpellLanguage, { label: string; region: string }>;
+  };
+  modals: {
+    metadata: {
+      title: string;
+      subtitle: string;
+      writer: string;
+      writerPh: string;
+      version: string;
+      date: string;
+      datePh: string;
+      producer: string;
+      producerPh: string;
+      footage: string;
+      footagePh: string;
+      saveBtn: string;
+    };
+    findReplace: {
+      title: string;
+      subtitle: string;
+      find: string;
+      findPh: string;
+      replaceWith: string;
+      replaceWithPh: string;
+      ignoreAccents: string;
+      findNext: string;
+      replace: string;
+      replaceAll: string;
+      noneFound: string;
+      findFirst: string;
+      replacedOne: string;
+      replacedAll: (n: number) => string;
+    };
+    highlights: {
+      title: string;
+      subtitle: string;
+      defaultName: (n: number) => string;
+      errAtLeastOne: string;
+      errAllNamed: string;
+      errDuplicate: string;
+      pickColor: string;
+      deleteCat: string;
+      addCat: string;
+      paletteNames: string[];
+      shadeLabels: [string, string, string];
+    };
+    formats: Record<ExportFormat, string>;
+    sections: Record<PartialSectionName, string>;
+    exportScript: {
+      title: string;
+      subtitle: string;
+      exporting: string;
+      exportBtn: string;
+      error: string;
+    };
+    exportPartial: {
+      title: string;
+      subtitle: (title: string) => string;
+      sectionLabel: string;
+      formatLabel: string;
+      exporting: string;
+      exportBtn: string;
+      error: string;
+    };
+    exportComplete: {
+      title: string;
+      subtitle: string;
+      packing: string;
+      downloadBtn: string;
+      error: string;
+    };
+    spellcheck: {
+      title: string;
+      subtitle: string;
+      uiLangTitle: string;
+      uiLangHint: string;
+      activeLabel: string;
+      ignoreCharsLabel: string;
+      primaryLang: string;
+      extraLangsTitle: string;
+      extraLangsHint: string;
+      testerTitle: string;
+      testerPh: string;
+      correct: string;
+      notRecognized: string;
+      suggestionsLabel: string;
+      personalDict: (shortLabel: string, count: number) => string;
+      newWordPh: string;
+      emptyDict: string;
+      removeWordAria: (w: string) => string;
+      importInvalid: string;
+      importAdded: (n: number) => string;
+      importError: string;
+    };
+    shortcuts: {
+      title: string;
+      subtitle: string;
+      restore: string;
+      duplicateErr: (a: string, b: string) => string;
+      labels: Record<string, string>;
+    };
+    recovery: {
+      title: string;
+      subtitle: string;
+      newDraft: string;
+      recover: string;
+      notNow: string;
+    };
+    unsaved: {
+      title: string;
+      body: (name: string) => string;
+      discardChanges: string;
+    };
+    about: {
+      title: string;
+      version: string;
+      description: string;
+      author: string;
+    };
+    templates: {
+      title: string;
+      subtitle: string;
+      useBtn: string;
+      exampleLabel: string;
+      actsStages: (acts: number, stages: number) => string;
+      blankBadge: string;
+      previewStages: string;
+      items: Record<TemplateId, { name: string; author: string; description: string }>;
+    };
+  };
+  toasts: {
+    welcomeOpened: string;
+    templateOpened: (name: string, story?: string) => string;
+    alreadyOpen: (name: string) => string;
+    readFileFailed: string;
+    removedRecent: (name: string) => string;
+    savedAs: (name: string) => string;
+    storyExported: (name: string) => string;
+    storyExportFailed: string;
+    wordIgnored: (word: string) => string;
+    wordAdded: (word: string) => string;
+    scriptExported: (name: string) => string;
+    sectionExported: (name: string) => string;
+    zipExported: (name: string) => string;
+    shortcutsUpdated: string;
+    recovered: (name: string) => string;
+    uiLangChanged: (langName: string) => string;
+  };
+}
+
+export const UI_DICT: Record<UILanguage, Translations> = {
+  es: {
+    common: {
+      untitled: 'Sin título',
+      cancel: 'Cancelar',
+      save: 'Guardar',
+      close: 'Cerrar',
+      done: 'Listo',
+      apply: 'Aplicar',
+      add: 'Añadir',
+      undo: 'Deshacer',
+      redo: 'Rehacer',
+      remove: 'Quitar',
+      discard: 'Descartar',
+      import: 'Importar',
+      export: 'Exportar',
+      all: 'Todo',
+      empty: 'vacía',
+      available: 'disponible',
+      closeNotice: 'Cerrar aviso',
+      unsavedChanges: 'Cambios sin guardar',
+      modified: 'Modificado',
+      project: 'proyecto',
+      projects: 'proyectos',
+      word: 'palabra',
+      words: 'palabras',
+      page: 'página',
+      pages: 'páginas',
+      paragraph: 'párrafo',
+      paragraphs: 'párrafos',
+      line: 'línea',
+      lines: 'líneas',
+      char: 'carácter',
+      chars: 'caracteres',
+      match: 'coincidencia',
+      matches: 'coincidencias',
+      error: 'error',
+      errors: 'errores',
+    },
+    topBar: {
+      hideSidebar: 'Ocultar panel lateral',
+      showSidebar: 'Mostrar panel lateral',
+      script: 'Guion',
+      story: 'Historia',
+      refs: 'Medias',
+      titlePlaceholder: 'Título del proyecto (F2)',
+      titleAria: 'Título del proyecto',
+      searchTooltip: 'Buscar en todo el proyecto',
+      paperTooltip: 'Tema y color del papel',
+      zoomTooltip: (z) => `Tamaño del texto (${z} %)`,
+      zoomAria: 'Tamaño del texto',
+      glassTooltip: 'Tema',
+      newTooltip: 'Nuevo guion (Ctrl+N)',
+      newAria: 'Nuevo guion',
+      saveTooltip: 'Guardar proyecto (.guion) (Ctrl+S)',
+      saveAria: 'Guardar proyecto',
+      menuTooltip: 'Menú principal',
+    },
+    tabs: {
+      openTabsAria: 'Pestañas abiertas',
+      home: 'Inicio',
+      closeTab: (title) => `Cerrar ${title}`,
+    },
+    paper: {
+      title: 'Color del papel',
+      names: {
+        Marfil: 'Marfil',
+        Blanco: 'Blanco',
+        Sepia: 'Sepia',
+        'Verde suave': 'Verde suave',
+        Gris: 'Gris',
+        Noche: 'Noche',
+      },
+    },
+    zoom: {
+      title: 'Tamaño del texto',
+      reset: 'Vista por defecto',
+    },
+    glass: {
+      transparency: 'Transparencia',
+      brightness: 'Brillo',
+      reset: 'Restablecer',
+      appearance: 'Apariencia',
+      system: 'Sistema',
+      light: 'Claro',
+      dark: 'Oscuro',
+    },
+    menu: {
+      home: 'Inicio',
+      homeShortcut: 'Alt+Inicio',
+      newScript: 'Nuevo guion',
+      open: 'Abrir…',
+      editTitle: 'Título del proyecto',
+      metadata: 'Datos del proyecto…',
+      closeTab: 'Cerrar pestaña',
+      save: 'Guardar (.guion)',
+      saveAs: 'Guardar como…',
+      exportProject: 'Exportar proyecto completo…',
+      exportScript: 'Exportar guion…',
+      exportStoryWord: 'Exportar historia a Word…',
+      viewScript: 'Espacio del guion',
+      viewStory: 'Espacio de la historia',
+      findReplace: 'Buscar y reemplazar…',
+      spellcheck: 'Diccionario e idiomas…',
+      shortcuts: 'Atajos de teclado…',
+      about: 'Acerca de GuionStudio',
+    },
+    search: {
+      placeholder: 'Buscar en todo el proyecto',
+      closeAria: 'Cerrar búsqueda',
+      hint: 'Escribe una palabra (ignora tildes, respeta ñ)',
+      maxShown: ' (máximo mostrado)',
+      fileLabel: 'Archivo',
+      unsaved: 'sin guardar',
+      scriptSource: 'Guion',
+    },
+    home: {
+      eyebrow: 'El arte de contar historias',
+      subtitle:
+        'Un espacio para imaginar, estructurar y escribir historias para la pantalla, con fichas narrativas, escaleta, resaltadores y exportación profesional.',
+      newScript: 'Crear nuevo guion',
+      openProject: 'Abrir proyecto',
+      recentTitle: 'Proyectos recientes',
+      emptyRecentsBefore: 'Todavía no hay proyectos recientes. Crea un guion o abre un archivo ',
+      emptyRecentsOr: ' o ',
+      emptyRecentsAfter: ' para comenzar.',
+      removeRecentTitle: 'Quitar de la lista (no borra el archivo)',
+      removeRecentAria: (n) => `Quitar ${n}`,
+      projectActions: 'Acciones del proyecto',
+      exportComplete: 'Exportar completo',
+      exportPartial: 'Exportar una parte',
+      shortcutsFooter:
+        'Ctrl+N nuevo guion · Ctrl+O abrir · Ctrl+S guardar · Alt+Inicio volver aquí · Ctrl+Shift+H abrir la historia · F2 editar título',
+    },
+    structure: {
+      tabs: {
+        outline: 'Estructura',
+        escaleta: 'Escaleta',
+        characters: 'Personajes',
+        locations: 'Locaciones',
+      },
+      emptyOutline: () => '',
+      emptyOutlinePrefix: 'Sin estructura aún. Añade un acto con ',
+      emptyOutlineMid1: ', una secuencia con ',
+      emptyOutlineMid2: ' o una escena con ',
+      emptyOutlineEnd: '.',
+      actExample: 'ACTO 1',
+      seqExample: 'SECUENCIA 1',
+      sceneExample: 'INT. LUGAR - DÍA',
+      typeTag: { ACT: 'Acto', SEQ: 'Sec', SCENE: 'Esc' },
+      moveUp: 'Mover arriba',
+      moveUpDisabled: 'No se puede mover más arriba',
+      moveDown: 'Mover abajo',
+      moveDownDisabled: 'No se puede mover más abajo',
+      dragHint: 'Clic: ir a esta parte · Arrastra para moverla',
+      emptyEscaleta: 'La escaleta aparecerá aquí al añadir encabezados de escena.',
+      scenePrefix: 'Escena',
+      emptyCharacters:
+        'Aún no hay personajes. Escribe un nombre en mayúsculas sobre su diálogo y aparecerá aquí.',
+      emptyLocations: 'Aún no hay locaciones. Crea una escena con INT. o EXT. y aparecerá aquí.',
+      jumpNextTitle: 'Clic para ir a la siguiente aparición',
+    },
+    editor: {
+      formatLabels: {
+        ACTION: 'Acción',
+        SCENE: 'Escena',
+        CHARACTER: 'Personaje',
+        DIALOGUE: 'Diálogo',
+        PARENTHETICAL: 'Acotación',
+        TRANSITION: 'Transición',
+        ACT: 'Acto',
+        SEQ: 'Secuencia',
+      },
+      formatTooltip: (label, sc) => `Formatear como ${label} (${sc})`,
+      printPreview: 'Vista impresa',
+      printPreviewTitle: 'Vista previa de página de guion',
+      backToEditor: 'Editar',
+      backToEditorTitle: 'Volver al editor',
+      placeholder: 'Comienza con ACTO 1, INT. LUGAR - DÍA o una línea de acción…',
+      ariaLabel: 'Editor de guion',
+      autocompleteHint: 'Sugerencias · Tab o ↑↓ + Enter',
+      kindCharacter: 'personaje',
+      kindLocation: 'locación',
+      readingMode: (cat, n) => `Modo lectura: «${cat}» (${n})`,
+      copyFragments: 'Copiar fragmentos',
+      showAll: 'Mostrar todo',
+      copiedFragments: (n) => `Copiados ${n} fragmentos resaltados.`,
+      copyFailed: 'No se pudo copiar al portapapeles.',
+      highlightCatAria: 'Categoría de resaltado',
+      highlight: 'Resaltar',
+      highlightTooltip: 'Aplicar resaltado a la selección (Ctrl+Alt+H)',
+      clearHighlight: 'Borrar',
+      clearHighlightTooltip: 'Quitar resaltado de la selección (Ctrl+Alt+B)',
+      view: 'Ver',
+      onlyCat: (cat) => `Solo: ${cat}`,
+      viewOnly: 'Ver solo',
+      showAllTooltip: 'Mostrar y editar todo el texto (Ctrl+Alt+0)',
+      manageCatsTitle: 'Gestionar categorías y colores',
+      manageCatsAria: 'Gestionar categorías',
+      selectTextToHighlight: 'Pincel resaltador activo: arrastra sobre el texto para resaltarlo. Esc para terminar.',
+      selectTextToClear: 'Pincel borrador activo: arrastra sobre el texto para quitar el resaltado. Esc para terminar.',
+      clickAllBeforeFormat: 'Pulsa «Todo» antes de cambiar el formato.',
+      counts: (w, p, par, l, c) =>
+        `${w} palabras · ${p} páginas · ${par} párrafos · ${l} líneas · ${c} caracteres`,
+    },
+    story: {
+      sidebarTitle: 'Desarrollo de la historia',
+      sections: {
+        Argumento: {
+          label: 'Argumento',
+          hint: 'Desarrollo narrativo completo: acontecimientos, causalidad y evolución.',
+        },
+        Sinopsis: {
+          label: 'Sinopsis',
+          hint: 'Resumen de la historia, sus personajes y su conflicto principal.',
+        },
+        Storyline: {
+          label: 'Storyline',
+          hint: 'La historia condensada en una línea narrativa.',
+        },
+        Logline: {
+          label: 'Logline',
+          hint: 'Protagonista + objetivo + conflicto + elemento diferencial.',
+        },
+      },
+      totalWords: (t) => `Total: ${t} palabras en las cuatro fichas`,
+      saveWord: 'Guardar en Word…',
+      saveWordTooltip: 'Exporta las cuatro fichas a un documento .docx (Ctrl+Shift+E)',
+      accentHint: "Atajo de acentos: vocal + ' · n + ' → ñ",
+      placeholder: (label) => `Escribe aquí el ${label.toLowerCase()} de tu historia…`,
+      counts: (w, par, c) => `${w} palabras · ${par} párrafos · ${c} caracteres`,
+    },
+    spell: {
+      buttonTooltip: 'Revisión ortográfica e idiomas',
+      off: 'Ortografía off',
+      loadingTag: (tag) => `Cargando ${tag}…`,
+      title: 'Corrector Hunspell',
+      moreCount: (n) => ` + ${n} más`,
+      languagesBtn: 'Idiomas',
+      disabledHint: 'La revisión ortográfica está desactivada. Actívala desde «Idiomas».',
+      loadingDict: 'Cargando diccionario…',
+      noErrors: 'Sin errores ortográficos detectados.',
+      ofCount: (c, t) => `${c} de ${t}`,
+      jumpWordTitle: 'Ir a la palabra',
+      prevErrorAria: 'Error anterior',
+      nextErrorAria: 'Siguiente error',
+      suggestions: 'Sugerencias',
+      noSuggestions: 'No hay sugerencias para esta palabra.',
+      noSuggestionsShort: 'Sin sugerencias disponibles.',
+      ignore: 'Ignorar',
+      addToDict: 'Al diccionario',
+      dictShort: 'Diccionario',
+      menuLabel: (word) => `Correcciones para ${word}`,
+      configTooltip: 'Configurar idiomas y diccionario',
+      languages: {
+        es_ES: { label: 'Español (España)', region: 'España' },
+        es_MX: { label: 'Español (México)', region: 'México' },
+        es_AR: { label: 'Español (Argentina)', region: 'Argentina' },
+        en_US: { label: 'Inglés (EE. UU.)', region: 'EE. UU.' },
+        en_GB: { label: 'Inglés (Reino Unido)', region: 'Reino Unido' },
+        fr_FR: { label: 'Francés', region: 'Francia' },
+        pt_BR: { label: 'Portugués (Brasil)', region: 'Brasil' },
+        it_IT: { label: 'Italiano', region: 'Italia' },
+      },
+    },
+    modals: {
+      metadata: {
+        title: 'Datos del proyecto',
+        subtitle: 'Se incluyen en la portada al exportar el guion.',
+        writer: 'Guionista',
+        writerPh: 'Nombre del autor o equipo',
+        version: 'Versión',
+        date: 'Fecha',
+        datePh: 'Ej. 2026-12-26',
+        producer: 'Productora',
+        producerPh: 'Opcional',
+        footage: 'Tipo de metraje',
+        footagePh: 'Largometraje, Cortometraje, Serie…',
+        saveBtn: 'Guardar datos',
+      },
+      findReplace: {
+        title: 'Buscar y reemplazar',
+        subtitle: 'Conserva los resaltados del guion al reemplazar texto.',
+        find: 'Buscar',
+        findPh: 'Texto a buscar…',
+        replaceWith: 'Reemplazar por',
+        replaceWithPh: 'Nuevo texto…',
+        ignoreAccents: 'Ignorar tildes (respeta ñ)',
+        findNext: 'Buscar siguiente',
+        replace: 'Reemplazar',
+        replaceAll: 'Reemplazar todos',
+        noneFound: 'No se encontraron coincidencias.',
+        findFirst: 'Busca primero una coincidencia para reemplazar.',
+        replacedOne: 'Reemplazo aplicado conservando los resaltados.',
+        replacedAll: (n) => `Se reemplazaron ${n} coincidencias.`,
+      },
+      highlights: {
+        title: 'Categorías de resaltado',
+        subtitle: 'Edita nombres y colores; al renombrar se conservan los fragmentos existentes.',
+        defaultName: (n) => `Categoría ${n}`,
+        errAtLeastOne: 'Debe existir al menos una categoría de resaltado.',
+        errAllNamed: 'Todas las categorías deben tener un nombre.',
+        errDuplicate: 'No puede haber dos categorías con el mismo nombre.',
+        pickColor: 'Elegir color',
+        deleteCat: 'Eliminar categoría',
+        addCat: 'Añadir categoría',
+        paletteNames: ['Rojo', 'Naranja', 'Amarillo', 'Verde', 'Cian', 'Azul', 'Morado'],
+        shadeLabels: ['Claro', 'Medio', 'Oscuro'],
+      },
+      formats: {
+        docx: 'Documento Word (.docx)',
+        pdf: 'Documento PDF (.pdf)',
+        txt: 'Texto plano (.txt)',
+        html: 'Página HTML (.html)',
+        rtf: 'Texto enriquecido (.rtf)',
+        fountain: 'Fountain (.fountain)',
+        fdx: 'Final Draft (.fdx)',
+      },
+      sections: {
+        Sinopsis: 'Sinopsis',
+        Argumento: 'Argumento',
+        Guion: 'Guion',
+        Logline: 'Logline',
+        Storyline: 'Storyline',
+      },
+      exportScript: {
+        title: 'Exportar guion',
+        subtitle: 'Selecciona el formato de salida con sangrías profesionales de guion.',
+        exporting: 'Exportando…',
+        exportBtn: 'Exportar',
+        error: 'No se pudo exportar el guion.',
+      },
+      exportPartial: {
+        title: 'Exportar una parte',
+        subtitle: (t) => `Proyecto: ${t}`,
+        sectionLabel: 'Sección',
+        formatLabel: 'Formato',
+        exporting: 'Exportando…',
+        exportBtn: 'Exportar sección',
+        error: 'No se pudo exportar la sección.',
+      },
+      exportComplete: {
+        title: 'Exportar proyecto completo',
+        subtitle:
+          'Descarga un archivo .zip con carpetas por sección, copia editable .guion y metadata.json.',
+        packing: 'Empaquetando…',
+        downloadBtn: 'Descargar .zip',
+        error: 'No se pudo generar el paquete ZIP.',
+      },
+      spellcheck: {
+        title: 'Diccionarios e idioma',
+        subtitle:
+          'Idioma de la interfaz y motor Hunspell (nspell) con 8 diccionarios multilingües.',
+        uiLangTitle: 'Idioma de la interfaz',
+        uiLangHint: 'Se detecta automáticamente según tu sistema la primera vez.',
+        activeLabel: 'Corrección ortográfica activa',
+        ignoreCharsLabel: 'Ignorar automáticamente los nombres de personajes del guion',
+        primaryLang: 'Idioma principal de corrección',
+        extraLangsTitle: 'Idiomas adicionales (modo multilingüe)',
+        extraLangsHint: 'Activa diccionarios secundarios para diálogos o términos en otros idiomas.',
+        testerTitle: 'Prueba rápida del motor',
+        testerPh: 'Escribe una palabra para probar…',
+        correct: '✓ Correcta',
+        notRecognized: '✗ No reconocida',
+        suggestionsLabel: 'Sugerencias:',
+        personalDict: (short, count) => `Diccionario personal · ${short} (${count})`,
+        newWordPh: 'Añadir nombre propio o término…',
+        emptyDict: 'Aún no has guardado palabras en este diccionario personal.',
+        removeWordAria: (w) => `Quitar ${w}`,
+        importInvalid: 'El archivo no contiene palabras válidas.',
+        importAdded: (n) => `Se añadieron ${n} palabras nuevas al diccionario.`,
+        importError: 'No se pudo leer el archivo seleccionado.',
+      },
+      shortcuts: {
+        title: 'Atajos de teclado',
+        subtitle: 'Personaliza combinaciones (ej. Ctrl+S, Ctrl+Shift+E, Alt+Home).',
+        restore: 'Restaurar valores',
+        duplicateErr: (a, b) => `Atajo duplicado entre «${a}» y «${b}».`,
+        labels: {
+          new: 'Nueva pestaña',
+          open: 'Abrir proyecto',
+          save: 'Guardar',
+          'save-as': 'Guardar como',
+          export: 'Exportar guion',
+          'export-story': 'Exportar historia a Word',
+          'edit-title': 'Editar título del proyecto',
+          'close-tab': 'Cerrar pestaña',
+          home: 'Ir al inicio',
+          'view-script': 'Ir al guion',
+          'view-story': 'Ir a la historia',
+          'find-replace': 'Buscar y reemplazar',
+          'format-action': 'Acción',
+          'format-scene': 'Escena',
+          'format-character': 'Personaje',
+          'format-dialogue': 'Diálogo',
+          'format-parenthetical': 'Acotación',
+          'format-transition': 'Transición',
+          'format-act': 'Acto',
+          'format-seq': 'Secuencia',
+          'highlight-apply': 'Resaltar selección',
+          'highlight-clear': 'Borrar resaltado',
+          'highlight-filter-1': 'Mostrar categoría 1',
+          'highlight-filter-2': 'Mostrar categoría 2',
+          'highlight-filter-3': 'Mostrar categoría 3',
+          'highlight-filter-4': 'Mostrar categoría 4',
+          'highlight-show-all': 'Mostrar todo',
+        },
+      },
+      recovery: {
+        title: 'Sesiones recuperables',
+        subtitle: 'Se encontraron borradores guardados automáticamente en este navegador.',
+        newDraft: 'Borrador nuevo',
+        recover: 'Recuperar',
+        notNow: 'Ahora no',
+      },
+      unsaved: {
+        title: 'Cambios sin guardar',
+        body: (name) =>
+          `«${name}» tiene cambios sin guardar. ¿Qué deseas hacer antes de cerrar la pestaña?`,
+        discardChanges: 'Descartar cambios',
+      },
+      about: {
+        title: 'Acerca de GuionStudio',
+        version: 'Versión 2.1.19',
+        description:
+          'Editor de guiones cinematográficos con fichas narrativas, escaleta, resaltadores y exportación profesional a DOCX, PDF, HTML, RTF, Fountain y paquetes ZIP.',
+        author: 'Diseño y desarrollo: Carlos A. Rguez Padrón',
+      },
+      templates: {
+        title: 'Elige una plantilla narrativa',
+        subtitle:
+          'Inicia con un guion en blanco o usa una estructura clásica precargada con escenas, actos, logline y sinopsis.',
+        useBtn: 'Usar plantilla',
+        exampleLabel: 'Ejemplo:',
+        actsStages: (acts, stages) =>
+          `${acts} ${acts === 1 ? 'acto' : 'actos'} · ${stages} etapas`,
+        blankBadge: 'Desde cero',
+        previewStages: 'Etapas incluidas',
+        items: {
+          'hero-journey': {
+            name: 'El viaje del héroe',
+            author: 'Joseph Campbell · Christopher Vogler',
+            description:
+              'Transformación del protagonista a través de la separación, la iniciación y el retorno con un nuevo aprendizaje.',
+          },
+          'heroine-journey': {
+            name: 'El viaje de la heroína',
+            author: 'Maureen Murdock',
+            description:
+              'Recorrido interior desde la máscara impuesta y la ilusión del éxito hasta la sanación e integración de la propia identidad.',
+          },
+          'three-acts': {
+            name: 'Estructura en tres actos',
+            author: 'Syd Field',
+            description:
+              'Modelo clásico de planteamiento, confrontación y resolución articulado con dos puntos de giro y un punto medio.',
+          },
+          'save-the-cat': {
+            name: '¡Salva al gato!',
+            author: 'Blake Snyder',
+            description:
+              'Hoja de ritmos de cine comercial con detonante, trama B, punto medio, noche oscura del alma y cierre en espejo.',
+          },
+          'story-circle': {
+            name: 'Círculo de la historia',
+            author: 'Dan Harmon',
+            description:
+              'Ocho pasos circulares que llevan al personaje de su zona de confort a pagar un precio y regresar transformado.',
+          },
+          'five-acts': {
+            name: 'Pirámide de Freytag (5 actos)',
+            author: 'Gustav Freytag',
+            description:
+              'Arquitectura dramática ideal para tragedias y grandes dramas: exposición, ascenso, clímax, caída y desenlace.',
+          },
+          blank: {
+            name: 'Guion en blanco',
+            author: 'Lienzo libre',
+            description:
+              'Empieza una historia completamente nueva sin escenas ni textos precargados.',
+          },
+        },
+      },
+    },
+    toasts: {
+      welcomeOpened: 'Se abrió el ejemplo de Shrek con 3 actos y las 12 etapas del viaje del héroe.',
+      templateOpened: (name, story) =>
+        story
+          ? `Se abrió la plantilla «${name}» (${story}).`
+          : 'Se abrió un guion en blanco.',
+      alreadyOpen: (name) => `«${name}» ya está abierto.`,
+      readFileFailed: 'No se pudo leer el archivo seleccionado.',
+      removedRecent: (name) => `«${name}» se quitó de recientes.`,
+      savedAs: (name) => `Proyecto guardado como «${name}».`,
+      storyExported: (name) => `Historia exportada como «${name}».`,
+      storyExportFailed: 'No se pudo exportar la historia.',
+      wordIgnored: (word) => `«${word}» se ignorará en esta sesión.`,
+      wordAdded: (word) => `«${word}» añadida al diccionario personal.`,
+      scriptExported: (name) => `Guion exportado como «${name}».`,
+      sectionExported: (name) => `Sección exportada como «${name}».`,
+      zipExported: (name) => `Paquete completo descargado como «${name}».`,
+      shortcutsUpdated: 'Atajos de teclado actualizados.',
+      recovered: (name) => `Se recuperó «${name}».`,
+      uiLangChanged: (langName) => `Idioma de la interfaz cambiado a ${langName}.`,
+    },
+  },
+
+  en: {
+    common: {
+      untitled: 'Untitled',
+      cancel: 'Cancel',
+      save: 'Save',
+      close: 'Close',
+      done: 'Done',
+      apply: 'Apply',
+      add: 'Add',
+      undo: 'Undo',
+      redo: 'Redo',
+      remove: 'Remove',
+      discard: 'Discard',
+      import: 'Import',
+      export: 'Export',
+      all: 'All',
+      empty: 'empty',
+      available: 'available',
+      closeNotice: 'Dismiss notice',
+      unsavedChanges: 'Unsaved changes',
+      modified: 'Modified',
+      project: 'project',
+      projects: 'projects',
+      word: 'word',
+      words: 'words',
+      page: 'page',
+      pages: 'pages',
+      paragraph: 'paragraph',
+      paragraphs: 'paragraphs',
+      line: 'line',
+      lines: 'lines',
+      char: 'character',
+      chars: 'characters',
+      match: 'match',
+      matches: 'matches',
+      error: 'error',
+      errors: 'errors',
+    },
+    topBar: {
+      hideSidebar: 'Hide sidebar',
+      showSidebar: 'Show sidebar',
+      script: 'Script',
+      story: 'Story',
+      refs: 'Media',
+      titlePlaceholder: 'Project title (F2)',
+      titleAria: 'Project title',
+      searchTooltip: 'Search entire project',
+      paperTooltip: 'Theme and paper color',
+      zoomTooltip: (z) => `Text size (${z}%)`,
+      zoomAria: 'Text size',
+      glassTooltip: 'Theme',
+      newTooltip: 'New script (Ctrl+N)',
+      newAria: 'New script',
+      saveTooltip: 'Save project (.guion) (Ctrl+S)',
+      saveAria: 'Save project',
+      menuTooltip: 'Main menu',
+    },
+    tabs: {
+      openTabsAria: 'Open tabs',
+      home: 'Home',
+      closeTab: (title) => `Close ${title}`,
+    },
+    paper: {
+      title: 'Paper color',
+      names: {
+        Marfil: 'Ivory',
+        Blanco: 'White',
+        Sepia: 'Sepia',
+        'Verde suave': 'Soft green',
+        Gris: 'Gray',
+        Noche: 'Night',
+      },
+    },
+    zoom: {
+      title: 'Text size',
+      reset: 'Default view',
+    },
+    glass: {
+      transparency: 'Transparency',
+      brightness: 'Brightness',
+      reset: 'Reset',
+      appearance: 'Appearance',
+      system: 'System',
+      light: 'Light',
+      dark: 'Dark',
+    },
+    menu: {
+      home: 'Home',
+      homeShortcut: 'Alt+Home',
+      newScript: 'New script',
+      open: 'Open…',
+      editTitle: 'Project title',
+      metadata: 'Project details…',
+      closeTab: 'Close tab',
+      save: 'Save (.guion)',
+      saveAs: 'Save as…',
+      exportProject: 'Export complete project…',
+      exportScript: 'Export script…',
+      exportStoryWord: 'Export story to Word…',
+      viewScript: 'Script workspace',
+      viewStory: 'Story workspace',
+      findReplace: 'Find and replace…',
+      spellcheck: 'Dictionaries & languages…',
+      shortcuts: 'Keyboard shortcuts…',
+      about: 'About GuionStudio',
+    },
+    search: {
+      placeholder: 'Search entire project',
+      closeAria: 'Close search',
+      hint: 'Type a word (ignores accents, respects ñ)',
+      maxShown: ' (max shown)',
+      fileLabel: 'File',
+      unsaved: 'unsaved',
+      scriptSource: 'Script',
+    },
+    home: {
+      eyebrow: 'The art of storytelling',
+      subtitle:
+        'A calm workspace to imagine, structure, and write stories for the screen, with story sheets, step outline, highlighters, and professional export.',
+      newScript: 'Create new script',
+      openProject: 'Open project',
+      recentTitle: 'Recent projects',
+      emptyRecentsBefore: 'No recent projects yet. Create a script or open a ',
+      emptyRecentsOr: ' or ',
+      emptyRecentsAfter: ' file to get started.',
+      removeRecentTitle: 'Remove from list (keeps the file)',
+      removeRecentAria: (n) => `Remove ${n}`,
+      projectActions: 'Project actions',
+      exportComplete: 'Export full',
+      exportPartial: 'Export section',
+      shortcutsFooter:
+        'Ctrl+N new script · Ctrl+O open · Ctrl+S save · Alt+Home home · Ctrl+Shift+H story view · F2 edit title',
+    },
+    structure: {
+      tabs: {
+        outline: 'Outline',
+        escaleta: 'Step outline',
+        characters: 'Characters',
+        locations: 'Locations',
+      },
+      emptyOutline: () => '',
+      emptyOutlinePrefix: 'No structure yet. Add an act with ',
+      emptyOutlineMid1: ', a sequence with ',
+      emptyOutlineMid2: ' or a scene with ',
+      emptyOutlineEnd: '.',
+      actExample: 'ACT 1',
+      seqExample: 'SEQUENCE 1',
+      sceneExample: 'INT. PLACE - DAY',
+      typeTag: { ACT: 'Act', SEQ: 'Seq', SCENE: 'Sc' },
+      moveUp: 'Move up',
+      moveUpDisabled: 'Cannot move higher',
+      moveDown: 'Move down',
+      moveDownDisabled: 'Cannot move lower',
+      dragHint: 'Click: go here · Drag to move it',
+      emptyEscaleta: 'The step outline will appear here once you add scene headings.',
+      scenePrefix: 'Scene',
+      emptyCharacters:
+        'No characters yet. Type a name in uppercase above their dialogue to list them here.',
+      emptyLocations: 'No locations yet. Create a scene with INT. or EXT. to list it here.',
+      jumpNextTitle: 'Click to jump to next occurrence',
+    },
+    editor: {
+      formatLabels: {
+        ACTION: 'Action',
+        SCENE: 'Scene',
+        CHARACTER: 'Character',
+        DIALOGUE: 'Dialogue',
+        PARENTHETICAL: 'Parenthetical',
+        TRANSITION: 'Transition',
+        ACT: 'Act',
+        SEQ: 'Sequence',
+      },
+      formatTooltip: (label, sc) => `Format as ${label} (${sc})`,
+      printPreview: 'Print preview',
+      printPreviewTitle: 'Preview screenplay page',
+      backToEditor: 'Edit',
+      backToEditorTitle: 'Back to editor',
+      placeholder: 'Start with ACT 1, INT. PLACE - DAY, or an action line…',
+      ariaLabel: 'Script editor',
+      autocompleteHint: 'Suggestions · Tab or ↑↓ + Enter',
+      kindCharacter: 'character',
+      kindLocation: 'location',
+      readingMode: (cat, n) => `Reading mode: “${cat}” (${n})`,
+      copyFragments: 'Copy fragments',
+      showAll: 'Show all',
+      copiedFragments: (n) => `Copied ${n} highlighted fragments.`,
+      copyFailed: 'Could not copy to clipboard.',
+      highlightCatAria: 'Highlight category',
+      highlight: 'Highlight',
+      highlightTooltip: 'Highlight selection (Ctrl+Alt+H)',
+      clearHighlight: 'Erase',
+      clearHighlightTooltip: 'Remove highlight from selection (Ctrl+Alt+B)',
+      view: 'View',
+      onlyCat: (cat) => `Only: ${cat}`,
+      viewOnly: 'Show only',
+      showAllTooltip: 'Show and edit all text (Ctrl+Alt+0)',
+      manageCatsTitle: 'Manage categories and colors',
+      manageCatsAria: 'Manage categories',
+      selectTextToHighlight: 'Highlighter brush on: drag over the text to highlight it. Esc to finish.',
+      selectTextToClear: 'Eraser brush on: drag over the text to remove its highlight. Esc to finish.',
+      clickAllBeforeFormat: 'Click “All” before changing formatting.',
+      counts: (w, p, par, l, c) =>
+        `${w} words · ${p} pages · ${par} paragraphs · ${l} lines · ${c} chars`,
+    },
+    story: {
+      sidebarTitle: 'Story development',
+      sections: {
+        Argumento: {
+          label: 'Treatment',
+          hint: 'Full narrative development: events, causality, and progression.',
+        },
+        Sinopsis: {
+          label: 'Synopsis',
+          hint: 'Summary of the story, main characters, and central conflict.',
+        },
+        Storyline: {
+          label: 'Storyline',
+          hint: 'The entire story condensed into a single narrative line.',
+        },
+        Logline: {
+          label: 'Logline',
+          hint: 'Protagonist + goal + conflict + unique hook.',
+        },
+      },
+      totalWords: (t) => `Total: ${t} words across all four sheets`,
+      saveWord: 'Save as Word…',
+      saveWordTooltip: 'Export all four sheets to a .docx document (Ctrl+Shift+E)',
+      accentHint: "Accent shortcut: vowel + ' · n + ' → ñ",
+      placeholder: (label) => `Write your story's ${label.toLowerCase()} here…`,
+      counts: (w, par, c) => `${w} words · ${par} paragraphs · ${c} chars`,
+    },
+    spell: {
+      buttonTooltip: 'Spellcheck and languages',
+      off: 'Spellcheck off',
+      loadingTag: (tag) => `Loading ${tag}…`,
+      title: 'Hunspell Checker',
+      moreCount: (n) => ` + ${n} more`,
+      languagesBtn: 'Languages',
+      disabledHint: 'Spellchecking is turned off. Enable it under “Languages”.',
+      loadingDict: 'Loading dictionary…',
+      noErrors: 'No spelling errors detected.',
+      ofCount: (c, t) => `${c} of ${t}`,
+      jumpWordTitle: 'Jump to word',
+      prevErrorAria: 'Previous error',
+      nextErrorAria: 'Next error',
+      suggestions: 'Suggestions',
+      noSuggestions: 'No suggestions for this word.',
+      noSuggestionsShort: 'No suggestions available.',
+      ignore: 'Ignore',
+      addToDict: 'Add to dict',
+      dictShort: 'Dictionary',
+      menuLabel: (word) => `Corrections for ${word}`,
+      configTooltip: 'Configure languages and dictionary',
+      languages: {
+        es_ES: { label: 'Spanish (Spain)', region: 'Spain' },
+        es_MX: { label: 'Spanish (Mexico)', region: 'Mexico' },
+        es_AR: { label: 'Spanish (Argentina)', region: 'Argentina' },
+        en_US: { label: 'English (US)', region: 'US' },
+        en_GB: { label: 'English (UK)', region: 'UK' },
+        fr_FR: { label: 'French', region: 'France' },
+        pt_BR: { label: 'Portuguese (Brazil)', region: 'Brazil' },
+        it_IT: { label: 'Italian', region: 'Italy' },
+      },
+    },
+    modals: {
+      metadata: {
+        title: 'Project details',
+        subtitle: 'Included on the title page when exporting the script.',
+        writer: 'Screenwriter',
+        writerPh: 'Author or team name',
+        version: 'Version',
+        date: 'Date',
+        datePh: 'e.g. 2026-12-26',
+        producer: 'Production company',
+        producerPh: 'Optional',
+        footage: 'Format / runtime',
+        footagePh: 'Feature film, Short film, Series…',
+        saveBtn: 'Save details',
+      },
+      findReplace: {
+        title: 'Find and replace',
+        subtitle: 'Preserves script highlights when replacing text.',
+        find: 'Find',
+        findPh: 'Text to find…',
+        replaceWith: 'Replace with',
+        replaceWithPh: 'New text…',
+        ignoreAccents: 'Ignore accents (keeps ñ)',
+        findNext: 'Find next',
+        replace: 'Replace',
+        replaceAll: 'Replace all',
+        noneFound: 'No matches found.',
+        findFirst: 'Find a match first before replacing.',
+        replacedOne: 'Replaced while keeping highlights intact.',
+        replacedAll: (n) => `Replaced ${n} matches.`,
+      },
+      highlights: {
+        title: 'Highlight categories',
+        subtitle: 'Edit names and colors; renaming preserves existing ranges.',
+        defaultName: (n) => `Category ${n}`,
+        errAtLeastOne: 'At least one highlight category must exist.',
+        errAllNamed: 'All categories must have a name.',
+        errDuplicate: 'Two categories cannot share the same name.',
+        pickColor: 'Pick color',
+        deleteCat: 'Delete category',
+        addCat: 'Add category',
+        paletteNames: ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Purple'],
+        shadeLabels: ['Light', 'Medium', 'Dark'],
+      },
+      formats: {
+        docx: 'Word document (.docx)',
+        pdf: 'PDF document (.pdf)',
+        txt: 'Plain text (.txt)',
+        html: 'HTML page (.html)',
+        rtf: 'Rich text (.rtf)',
+        fountain: 'Fountain (.fountain)',
+        fdx: 'Final Draft (.fdx)',
+      },
+      sections: {
+        Sinopsis: 'Synopsis',
+        Argumento: 'Treatment',
+        Guion: 'Script',
+        Logline: 'Logline',
+        Storyline: 'Storyline',
+      },
+      exportScript: {
+        title: 'Export script',
+        subtitle: 'Choose an output format with standard screenplay margins.',
+        exporting: 'Exporting…',
+        exportBtn: 'Export',
+        error: 'Could not export the script.',
+      },
+      exportPartial: {
+        title: 'Export section',
+        subtitle: (t) => `Project: ${t}`,
+        sectionLabel: 'Section',
+        formatLabel: 'Format',
+        exporting: 'Exporting…',
+        exportBtn: 'Export section',
+        error: 'Could not export the section.',
+      },
+      exportComplete: {
+        title: 'Export complete project',
+        subtitle:
+          'Download a .zip archive with section folders, an editable .guion copy, and metadata.json.',
+        packing: 'Packaging…',
+        downloadBtn: 'Download .zip',
+        error: 'Could not generate the ZIP archive.',
+      },
+      spellcheck: {
+        title: 'Dictionaries & language',
+        subtitle:
+          'Interface language and built-in Hunspell engine (nspell) with 8 multilingual dictionaries.',
+        uiLangTitle: 'Interface language',
+        uiLangHint: 'Automatically matches your system language on first launch.',
+        activeLabel: 'Spellcheck enabled',
+        ignoreCharsLabel: 'Automatically ignore character names from the script',
+        primaryLang: 'Primary spellcheck language',
+        extraLangsTitle: 'Additional languages (multilingual mode)',
+        extraLangsHint: 'Enable extra dictionaries for dialogues or terms in other languages.',
+        testerTitle: 'Quick engine test',
+        testerPh: 'Type a word to check…',
+        correct: '✓ Correct',
+        notRecognized: '✗ Not recognized',
+        suggestionsLabel: 'Suggestions:',
+        personalDict: (short, count) => `Personal dictionary · ${short} (${count})`,
+        newWordPh: 'Add proper noun or custom term…',
+        emptyDict: 'No words saved in this personal dictionary yet.',
+        removeWordAria: (w) => `Remove ${w}`,
+        importInvalid: 'The file contains no valid words.',
+        importAdded: (n) => `Added ${n} new words to the dictionary.`,
+        importError: 'Could not read the selected file.',
+      },
+      shortcuts: {
+        title: 'Keyboard shortcuts',
+        subtitle: 'Customize combinations (e.g. Ctrl+S, Ctrl+Shift+E, Alt+Home).',
+        restore: 'Restore defaults',
+        duplicateErr: (a, b) => `Duplicate shortcut between “${a}” and “${b}”.`,
+        labels: {
+          new: 'New tab',
+          open: 'Open project',
+          save: 'Save',
+          'save-as': 'Save as',
+          export: 'Export script',
+          'export-story': 'Export story to Word',
+          'edit-title': 'Edit project title',
+          'close-tab': 'Close tab',
+          home: 'Go home',
+          'view-script': 'Go to script',
+          'view-story': 'Go to story',
+          'find-replace': 'Find and replace',
+          'format-action': 'Action',
+          'format-scene': 'Scene',
+          'format-character': 'Character',
+          'format-dialogue': 'Dialogue',
+          'format-parenthetical': 'Parenthetical',
+          'format-transition': 'Transition',
+          'format-act': 'Act',
+          'format-seq': 'Sequence',
+          'highlight-apply': 'Highlight selection',
+          'highlight-clear': 'Erase highlight',
+          'highlight-filter-1': 'Show category 1',
+          'highlight-filter-2': 'Show category 2',
+          'highlight-filter-3': 'Show category 3',
+          'highlight-filter-4': 'Show category 4',
+          'highlight-show-all': 'Show all',
+        },
+      },
+      recovery: {
+        title: 'Recoverable sessions',
+        subtitle: 'Auto-saved drafts were found in this browser.',
+        newDraft: 'New draft',
+        recover: 'Recover',
+        notNow: 'Not now',
+      },
+      unsaved: {
+        title: 'Unsaved changes',
+        body: (name) =>
+          `“${name}” has unsaved changes. What would you like to do before closing this tab?`,
+        discardChanges: 'Discard changes',
+      },
+      about: {
+        title: 'About GuionStudio',
+        version: 'Version 2.1.19',
+        description:
+          'Screenplay editor featuring story sheets, step outline, highlighters, and professional export to DOCX, PDF, HTML, RTF, Fountain, and ZIP packages.',
+        author: 'Design & development: Carlos A. Rguez Padrón',
+      },
+      templates: {
+        title: 'Choose a narrative template',
+        subtitle:
+          'Start with a blank script or pick a classic story structure preloaded with acts, scenes, logline, and synopsis.',
+        useBtn: 'Use template',
+        exampleLabel: 'Example:',
+        actsStages: (acts, stages) =>
+          `${acts} ${acts === 1 ? 'act' : 'acts'} · ${stages} stages`,
+        blankBadge: 'From scratch',
+        previewStages: 'Included stages',
+        items: {
+          'hero-journey': {
+            name: 'Hero’s Journey',
+            author: 'Joseph Campbell · Christopher Vogler',
+            description:
+              'The protagonist’s transformation across separation, initiation, and return with hard-earned wisdom.',
+          },
+          'heroine-journey': {
+            name: 'Heroine’s Journey',
+            author: 'Maureen Murdock',
+            description:
+              'An inner path from an imposed mask and illusion of success toward healing and integrating true identity.',
+          },
+          'three-acts': {
+            name: 'Three-Act Structure',
+            author: 'Syd Field',
+            description:
+              'Classic setup, confrontation, and resolution shaped around two plot points and a midpoint.',
+          },
+          'save-the-cat': {
+            name: 'Save the Cat!',
+            author: 'Blake Snyder',
+            description:
+              'Feature-film beat sheet with catalyst, B-story, midpoint, dark night of the soul, and mirror finale.',
+          },
+          'story-circle': {
+            name: 'Story Circle',
+            author: 'Dan Harmon',
+            description:
+              'Eight circular steps taking a character out of comfort to pay a heavy price and return changed.',
+          },
+          'five-acts': {
+            name: 'Freytag’s Pyramid (5 Acts)',
+            author: 'Gustav Freytag',
+            description:
+              'Dramatic architecture built for tragedies and sweeping dramas: exposition, rising action, climax, fall, and resolution.',
+          },
+          blank: {
+            name: 'Blank screenplay',
+            author: 'Empty canvas',
+            description: 'Start a brand-new story with no preloaded scenes or text.',
+          },
+        },
+      },
+    },
+    toasts: {
+      welcomeOpened: 'Opened the Shrek example with 3 acts and all 12 Hero’s Journey stages.',
+      templateOpened: (name, story) =>
+        story ? `Opened “${name}” template (${story}).` : 'Opened a blank screenplay.',
+      alreadyOpen: (name) => `“${name}” is already open.`,
+      readFileFailed: 'Could not read the selected file.',
+      removedRecent: (name) => `Removed “${name}” from recents.`,
+      savedAs: (name) => `Project saved as “${name}”.`,
+      storyExported: (name) => `Story exported as “${name}”.`,
+      storyExportFailed: 'Could not export the story.',
+      wordIgnored: (word) => `“${word}” will be ignored for this session.`,
+      wordAdded: (word) => `“${word}” added to your personal dictionary.`,
+      scriptExported: (name) => `Script exported as “${name}”.`,
+      sectionExported: (name) => `Section exported as “${name}”.`,
+      zipExported: (name) => `Full package downloaded as “${name}”.`,
+      shortcutsUpdated: 'Keyboard shortcuts updated.',
+      recovered: (name) => `Recovered “${name}”.`,
+      uiLangChanged: (langName) => `Interface language switched to ${langName}.`,
+    },
+  },
+
+  fr: {
+    common: {
+      untitled: 'Sans titre',
+      cancel: 'Annuler',
+      save: 'Enregistrer',
+      close: 'Fermer',
+      done: 'Terminé',
+      apply: 'Appliquer',
+      add: 'Ajouter',
+      undo: 'Annuler',
+      redo: 'Rétablir',
+      remove: 'Retirer',
+      discard: 'Ignorer',
+      import: 'Importer',
+      export: 'Exporter',
+      all: 'Tout',
+      empty: 'vide',
+      available: 'disponible',
+      closeNotice: 'Fermer la notification',
+      unsavedChanges: 'Modifications non enregistrées',
+      modified: 'Modifié',
+      project: 'projet',
+      projects: 'projets',
+      word: 'mot',
+      words: 'mots',
+      page: 'page',
+      pages: 'pages',
+      paragraph: 'paragraphe',
+      paragraphs: 'paragraphes',
+      line: 'ligne',
+      lines: 'lignes',
+      char: 'caractère',
+      chars: 'caractères',
+      match: 'résultat',
+      matches: 'résultats',
+      error: 'erreur',
+      errors: 'erreurs',
+    },
+    topBar: {
+      hideSidebar: 'Masquer le panneau latéral',
+      showSidebar: 'Afficher le panneau latéral',
+      script: 'Scénario',
+      story: 'Histoire',
+      refs: 'Médias',
+      titlePlaceholder: 'Titre du projet (F2)',
+      titleAria: 'Titre du projet',
+      searchTooltip: 'Rechercher dans tout le projet',
+      paperTooltip: 'Thème et couleur du papier',
+      zoomTooltip: (z) => `Taille du texte (${z} %)`,
+      zoomAria: 'Taille du texte',
+      glassTooltip: 'Thème',
+      newTooltip: 'Nouveau scénario (Ctrl+N)',
+      newAria: 'Nouveau scénario',
+      saveTooltip: 'Enregistrer le projet (.guion) (Ctrl+S)',
+      saveAria: 'Enregistrer le projet',
+      menuTooltip: 'Menu principal',
+    },
+    tabs: {
+      openTabsAria: 'Onglets ouverts',
+      home: 'Accueil',
+      closeTab: (title) => `Fermer ${title}`,
+    },
+    paper: {
+      title: 'Couleur du papier',
+      names: {
+        Marfil: 'Ivoire',
+        Blanco: 'Blanc',
+        Sepia: 'Sépia',
+        'Verde suave': 'Vert doux',
+        Gris: 'Gris',
+        Noche: 'Nuit',
+      },
+    },
+    zoom: {
+      title: 'Taille du texte',
+      reset: 'Vue par défaut',
+    },
+    glass: {
+      transparency: 'Transparence',
+      brightness: 'Luminosité',
+      reset: 'Réinitialiser',
+      appearance: 'Apparence',
+      system: 'Système',
+      light: 'Clair',
+      dark: 'Sombre',
+    },
+    menu: {
+      home: 'Accueil',
+      homeShortcut: 'Alt+Début',
+      newScript: 'Nouveau scénario',
+      open: 'Ouvrir…',
+      editTitle: 'Titre du projet',
+      metadata: 'Informations du projet…',
+      closeTab: 'Fermer l’onglet',
+      save: 'Enregistrer (.guion)',
+      saveAs: 'Enregistrer sous…',
+      exportProject: 'Exporter le projet complet…',
+      exportScript: 'Exporter le scénario…',
+      exportStoryWord: 'Exporter l’histoire en Word…',
+      viewScript: 'Espace scénario',
+      viewStory: 'Espace histoire',
+      findReplace: 'Rechercher et remplacer…',
+      spellcheck: 'Dictionnaires et langues…',
+      shortcuts: 'Raccourcis clavier…',
+      about: 'À propos de GuionStudio',
+    },
+    search: {
+      placeholder: 'Rechercher dans tout le projet',
+      closeAria: 'Fermer la recherche',
+      hint: 'Tapez un mot (ignore les accents, respecte ñ)',
+      maxShown: ' (maximum affiché)',
+      fileLabel: 'Fichier',
+      unsaved: 'non enregistré',
+      scriptSource: 'Scénario',
+    },
+    home: {
+      eyebrow: 'L’art de raconter des histoires',
+      subtitle:
+        'Un espace pensé pour imaginer, structurer et écrire pour l’écran, avec fiches narratives, séquencier, surligneurs et export professionnel.',
+      newScript: 'Créer un scénario',
+      openProject: 'Ouvrir un projet',
+      recentTitle: 'Projets récents',
+      emptyRecentsBefore: 'Aucun projet récent. Créez un scénario ou ouvrez un fichier ',
+      emptyRecentsOr: ' ou ',
+      emptyRecentsAfter: ' pour commencer.',
+      removeRecentTitle: 'Retirer de la liste (conserve le fichier)',
+      removeRecentAria: (n) => `Retirer ${n}`,
+      projectActions: 'Actions du projet',
+      exportComplete: 'Exporter tout',
+      exportPartial: 'Exporter une partie',
+      shortcutsFooter:
+        'Ctrl+N nouveau · Ctrl+O ouvrir · Ctrl+S enregistrer · Alt+Début accueil · Ctrl+Shift+H histoire · F2 titre',
+    },
+    structure: {
+      tabs: {
+        outline: 'Structure',
+        escaleta: 'Séquencier',
+        characters: 'Personnages',
+        locations: 'Lieux',
+      },
+      emptyOutline: () => '',
+      emptyOutlinePrefix: 'Aucune structure. Ajoutez un acte avec ',
+      emptyOutlineMid1: ', une séquence avec ',
+      emptyOutlineMid2: ' ou une scène avec ',
+      emptyOutlineEnd: '.',
+      actExample: 'ACTE 1',
+      seqExample: 'SÉQUENCE 1',
+      sceneExample: 'INT. LIEU - JOUR',
+      typeTag: { ACT: 'Acte', SEQ: 'Séq', SCENE: 'Sc' },
+      moveUp: 'Monter',
+      moveUpDisabled: 'Impossible de monter plus haut',
+      moveDown: 'Descendre',
+      moveDownDisabled: 'Impossible de descendre plus bas',
+      dragHint: 'Clic : y aller · Glisser pour la déplacer',
+      emptyEscaleta: 'Le séquencier apparaîtra ici dès que vous ajouterez des scènes.',
+      scenePrefix: 'Scène',
+      emptyCharacters:
+        'Aucun personnage. Écrivez un nom en majuscules au-dessus d’un dialogue pour le lister ici.',
+      emptyLocations: 'Aucun lieu. Créez une scène avec INT. ou EXT. pour le lister ici.',
+      jumpNextTitle: 'Cliquer pour aller à l’occurrence suivante',
+    },
+    editor: {
+      formatLabels: {
+        ACTION: 'Action',
+        SCENE: 'Scène',
+        CHARACTER: 'Personnage',
+        DIALOGUE: 'Dialogue',
+        PARENTHETICAL: 'Didascalie',
+        TRANSITION: 'Transition',
+        ACT: 'Acte',
+        SEQ: 'Séquence',
+      },
+      formatTooltip: (label, sc) => `Formater en ${label} (${sc})`,
+      printPreview: 'Aperçu imprimé',
+      printPreviewTitle: 'Aperçu de la page du scénario',
+      backToEditor: 'Éditer',
+      backToEditorTitle: 'Retour à l’éditeur',
+      placeholder: 'Commencez par ACTE 1, INT. LIEU - JOUR ou une ligne d’action…',
+      ariaLabel: 'Éditeur de scénario',
+      autocompleteHint: 'Suggestions · Tab ou ↑↓ + Entrée',
+      kindCharacter: 'personnage',
+      kindLocation: 'lieu',
+      readingMode: (cat, n) => `Mode lecture : « ${cat} » (${n})`,
+      copyFragments: 'Copier les extraits',
+      showAll: 'Tout afficher',
+      copiedFragments: (n) => `${n} extraits surlignés copiés.`,
+      copyFailed: 'Impossible de copier dans le presse-papiers.',
+      highlightCatAria: 'Catégorie de surlignage',
+      highlight: 'Surligner',
+      highlightTooltip: 'Surligner la sélection (Ctrl+Alt+H)',
+      clearHighlight: 'Effacer',
+      clearHighlightTooltip: 'Retirer le surlignage (Ctrl+Alt+B)',
+      view: 'Voir',
+      onlyCat: (cat) => `Seulement : ${cat}`,
+      viewOnly: 'Voir seulement',
+      showAllTooltip: 'Afficher et modifier tout le texte (Ctrl+Alt+0)',
+      manageCatsTitle: 'Gérer les catégories et couleurs',
+      manageCatsAria: 'Gérer les catégories',
+      selectTextToHighlight: 'Pinceau surligneur actif : glissez sur le texte pour le surligner. Échap pour terminer.',
+      selectTextToClear: 'Pinceau gomme actif : glissez sur le texte pour retirer le surlignage. Échap pour terminer.',
+      clickAllBeforeFormat: 'Cliquez sur « Tout » avant de changer le format.',
+      counts: (w, p, par, l, c) =>
+        `${w} mots · ${p} pages · ${par} paragraphes · ${l} lignes · ${c} car.`,
+    },
+    story: {
+      sidebarTitle: 'Développement de l’histoire',
+      sections: {
+        Argumento: {
+          label: 'Traitement',
+          hint: 'Développement narratif complet : événements, causalité et évolution.',
+        },
+        Sinopsis: {
+          label: 'Synopsis',
+          hint: 'Résumé de l’histoire, des personnages et du conflit principal.',
+        },
+        Storyline: {
+          label: 'Storyline',
+          hint: 'L’histoire condensée en une ligne narrative.',
+        },
+        Logline: {
+          label: 'Logline',
+          hint: 'Protagoniste + objectif + conflit + élément différenciant.',
+        },
+      },
+      totalWords: (t) => `Total : ${t} mots dans les quatre fiches`,
+      saveWord: 'Enregistrer en Word…',
+      saveWordTooltip: 'Exporter les quatre fiches au format .docx (Ctrl+Shift+E)',
+      accentHint: "Raccourci d’accents : voyelle + ' · n + ' → ñ",
+      placeholder: (label) => `Écrivez ici : ${label.toLowerCase()}…`,
+      counts: (w, par, c) => `${w} mots · ${par} paragraphes · ${c} car.`,
+    },
+    spell: {
+      buttonTooltip: 'Orthographe et langues',
+      off: 'Orthographe off',
+      loadingTag: (tag) => `Chargement ${tag}…`,
+      title: 'Correcteur Hunspell',
+      moreCount: (n) => ` + ${n} autre(s)`,
+      languagesBtn: 'Langues',
+      disabledHint: 'La vérification orthographique est désactivée. Activez-la dans « Langues ».',
+      loadingDict: 'Chargement du dictionnaire…',
+      noErrors: 'Aucune faute d’orthographe détectée.',
+      ofCount: (c, t) => `${c} sur ${t}`,
+      jumpWordTitle: 'Aller au mot',
+      prevErrorAria: 'Erreur précédente',
+      nextErrorAria: 'Erreur suivante',
+      suggestions: 'Suggestions',
+      noSuggestions: 'Aucune suggestion pour ce mot.',
+      noSuggestionsShort: 'Aucune suggestion disponible.',
+      ignore: 'Ignorer',
+      addToDict: 'Ajouter',
+      dictShort: 'Dictionnaire',
+      menuLabel: (word) => `Corrections pour ${word}`,
+      configTooltip: 'Configurer les langues et le dictionnaire',
+      languages: {
+        es_ES: { label: 'Espagnol (Espagne)', region: 'Espagne' },
+        es_MX: { label: 'Espagnol (Mexique)', region: 'Mexique' },
+        es_AR: { label: 'Espagnol (Argentine)', region: 'Argentine' },
+        en_US: { label: 'Anglais (É.-U.)', region: 'É.-U.' },
+        en_GB: { label: 'Anglais (R.-U.)', region: 'R.-U.' },
+        fr_FR: { label: 'Français', region: 'France' },
+        pt_BR: { label: 'Portugais (Brésil)', region: 'Brésil' },
+        it_IT: { label: 'Italien', region: 'Italie' },
+      },
+    },
+    modals: {
+      metadata: {
+        title: 'Informations du projet',
+        subtitle: 'Incluses sur la page de garde lors de l’export du scénario.',
+        writer: 'Scénariste',
+        writerPh: 'Nom de l’auteur ou de l’équipe',
+        version: 'Version',
+        date: 'Date',
+        datePh: 'Ex. 2026-12-26',
+        producer: 'Production',
+        producerPh: 'Optionnel',
+        footage: 'Format / durée',
+        footagePh: 'Long-métrage, Court-métrage, Série…',
+        saveBtn: 'Enregistrer',
+      },
+      findReplace: {
+        title: 'Rechercher et remplacer',
+        subtitle: 'Préserve les surlignages du scénario lors du remplacement.',
+        find: 'Rechercher',
+        findPh: 'Texte à rechercher…',
+        replaceWith: 'Remplacer par',
+        replaceWithPh: 'Nouveau texte…',
+        ignoreAccents: 'Ignorer les accents (respecte ñ)',
+        findNext: 'Suivant',
+        replace: 'Remplacer',
+        replaceAll: 'Tout remplacer',
+        noneFound: 'Aucun résultat trouvé.',
+        findFirst: 'Recherchez d’abord une occurrence.',
+        replacedOne: 'Remplacement effectué en conservant les surlignages.',
+        replacedAll: (n) => `${n} occurrences remplacées.`,
+      },
+      highlights: {
+        title: 'Catégories de surlignage',
+        subtitle: 'Modifiez noms et couleurs ; renommer conserve les passages existants.',
+        defaultName: (n) => `Catégorie ${n}`,
+        errAtLeastOne: 'Il doit y avoir au moins une catégorie.',
+        errAllNamed: 'Toutes les catégories doivent avoir un nom.',
+        errDuplicate: 'Deux catégories ne peuvent pas porter le même nom.',
+        pickColor: 'Choisir une couleur',
+        deleteCat: 'Supprimer la catégorie',
+        addCat: 'Ajouter une catégorie',
+        paletteNames: ['Rouge', 'Orange', 'Jaune', 'Vert', 'Cyan', 'Bleu', 'Violet'],
+        shadeLabels: ['Clair', 'Moyen', 'Foncé'],
+      },
+      formats: {
+        docx: 'Document Word (.docx)',
+        pdf: 'Document PDF (.pdf)',
+        txt: 'Texte brut (.txt)',
+        html: 'Page HTML (.html)',
+        rtf: 'Texte enrichi (.rtf)',
+        fountain: 'Fountain (.fountain)',
+        fdx: 'Final Draft (.fdx)',
+      },
+      sections: {
+        Sinopsis: 'Synopsis',
+        Argumento: 'Traitement',
+        Guion: 'Scénario',
+        Logline: 'Logline',
+        Storyline: 'Storyline',
+      },
+      exportScript: {
+        title: 'Exporter le scénario',
+        subtitle: 'Choisissez le format de sortie avec les marges standard de scénario.',
+        exporting: 'Export en cours…',
+        exportBtn: 'Exporter',
+        error: 'Impossible d’exporter le scénario.',
+      },
+      exportPartial: {
+        title: 'Exporter une partie',
+        subtitle: (t) => `Projet : ${t}`,
+        sectionLabel: 'Section',
+        formatLabel: 'Format',
+        exporting: 'Export en cours…',
+        exportBtn: 'Exporter la section',
+        error: 'Impossible d’exporter la section.',
+      },
+      exportComplete: {
+        title: 'Exporter le projet complet',
+        subtitle:
+          'Télécharge une archive .zip contenant chaque dossier, le fichier .guion et metadata.json.',
+        packing: 'Compression…',
+        downloadBtn: 'Télécharger .zip',
+        error: 'Impossible de créer l’archive ZIP.',
+      },
+      spellcheck: {
+        title: 'Dictionnaires et langue',
+        subtitle:
+          'Langue de l’interface et moteur Hunspell intégré (nspell) avec 8 dictionnaires.',
+        uiLangTitle: 'Langue de l’interface',
+        uiLangHint: 'Détectée automatiquement selon votre système au premier lancement.',
+        activeLabel: 'Correction orthographique active',
+        ignoreCharsLabel: 'Ignorer automatiquement les noms des personnages du scénario',
+        primaryLang: 'Langue principale de correction',
+        extraLangsTitle: 'Langues supplémentaires (mode multilingue)',
+        extraLangsHint: 'Activez des dictionnaires secondaires pour les dialogues multilingues.',
+        testerTitle: 'Test rapide du moteur',
+        testerPh: 'Tapez un mot à tester…',
+        correct: '✓ Correct',
+        notRecognized: '✗ Non reconnu',
+        suggestionsLabel: 'Suggestions :',
+        personalDict: (short, count) => `Dictionnaire personnel · ${short} (${count})`,
+        newWordPh: 'Ajouter un nom propre ou terme…',
+        emptyDict: 'Aucun mot enregistré dans ce dictionnaire personnel.',
+        removeWordAria: (w) => `Supprimer ${w}`,
+        importInvalid: 'Le fichier ne contient aucun mot valide.',
+        importAdded: (n) => `${n} nouveaux mots ajoutés au dictionnaire.`,
+        importError: 'Impossible de lire le fichier sélectionné.',
+      },
+      shortcuts: {
+        title: 'Raccourcis clavier',
+        subtitle: 'Personnalisez les combinaisons (ex. Ctrl+S, Ctrl+Shift+E, Alt+Home).',
+        restore: 'Rétablir par défaut',
+        duplicateErr: (a, b) => `Raccourci en double entre « ${a} » et « ${b} ».`,
+        labels: {
+          new: 'Nouvel onglet',
+          open: 'Ouvrir un projet',
+          save: 'Enregistrer',
+          'save-as': 'Enregistrer sous',
+          export: 'Exporter le scénario',
+          'export-story': 'Exporter l’histoire en Word',
+          'edit-title': 'Modifier le titre',
+          'close-tab': 'Fermer l’onglet',
+          home: 'Aller à l’accueil',
+          'view-script': 'Aller au scénario',
+          'view-story': 'Aller à l’histoire',
+          'find-replace': 'Rechercher et remplacer',
+          'format-action': 'Action',
+          'format-scene': 'Scène',
+          'format-character': 'Personnage',
+          'format-dialogue': 'Dialogue',
+          'format-parenthetical': 'Didascalie',
+          'format-transition': 'Transition',
+          'format-act': 'Acte',
+          'format-seq': 'Séquence',
+          'highlight-apply': 'Surligner la sélection',
+          'highlight-clear': 'Effacer le surlignage',
+          'highlight-filter-1': 'Afficher catégorie 1',
+          'highlight-filter-2': 'Afficher catégorie 2',
+          'highlight-filter-3': 'Afficher catégorie 3',
+          'highlight-filter-4': 'Afficher catégorie 4',
+          'highlight-show-all': 'Tout afficher',
+        },
+      },
+      recovery: {
+        title: 'Sessions récupérables',
+        subtitle: 'Des brouillons enregistrés automatiquement ont été trouvés.',
+        newDraft: 'Nouveau brouillon',
+        recover: 'Récupérer',
+        notNow: 'Plus tard',
+      },
+      unsaved: {
+        title: 'Modifications non enregistrées',
+        body: (name) =>
+          `« ${name} » contient des modifications non enregistrées. Que faire avant de fermer ?`,
+        discardChanges: 'Ignorer les modifications',
+      },
+      about: {
+        title: 'À propos de GuionStudio',
+        version: 'Version 2.1.19',
+        description:
+          'Éditeur de scénarios avec fiches narratives, séquencier, surligneurs et export professionnel en DOCX, PDF, HTML, RTF, Fountain et ZIP.',
+        author: 'Conception et développement : Carlos A. Rguez Padrón',
+      },
+      templates: {
+        title: 'Choisir un modèle narratif',
+        subtitle:
+          'Démarrez avec un scénario vierge ou une structure classique préremplie avec actes, scènes, logline et synopsis.',
+        useBtn: 'Utiliser ce modèle',
+        exampleLabel: 'Exemple :',
+        actsStages: (acts, stages) =>
+          `${acts} ${acts === 1 ? 'acte' : 'actes'} · ${stages} étapes`,
+        blankBadge: 'Page blanche',
+        previewStages: 'Étapes incluses',
+        items: {
+          'hero-journey': {
+            name: 'Le voyage du héros',
+            author: 'Joseph Campbell · Christopher Vogler',
+            description:
+              'Transformation du protagoniste à travers la séparation, l’initiation et le retour avec un savoir nouveau.',
+          },
+          'heroine-journey': {
+            name: 'Le voyage de l’héroïne',
+            author: 'Maureen Murdock',
+            description:
+              'Parcours intérieur du masque imposé et de l’illusion du succès vers la guérison et l’identité retrouvée.',
+          },
+          'three-acts': {
+            name: 'Structure en trois actes',
+            author: 'Syd Field',
+            description:
+              'Modèle classique exposition, confrontation et résolution articulé autour de deux nœuds dramatiques et d’un point médian.',
+          },
+          'save-the-cat': {
+            name: 'Save the Cat!',
+            author: 'Blake Snyder',
+            description:
+              'Feuille de route rythmée avec catalyseur, intrigue B, point médian, nuit noire de l’âme et image finale.',
+          },
+          'story-circle': {
+            name: 'Cercle de l’histoire',
+            author: 'Dan Harmon',
+            description:
+              'Huit étapes circulaires qui poussent le personnage à sortir de son confort, payer le prix et revenir transformé.',
+          },
+          'five-acts': {
+            name: 'Pyramide de Freytag (5 actes)',
+            author: 'Gustav Freytag',
+            description:
+              'Architecture dramatique pour tragédies et grands drames : exposition, montée, climax, chute et dénouement.',
+          },
+          blank: {
+            name: 'Scénario vierge',
+            author: 'Toile libre',
+            description: 'Commencez une nouvelle histoire sans scène ni texte prérempli.',
+          },
+        },
+      },
+    },
+    toasts: {
+      welcomeOpened: 'Exemple de Shrek ouvert avec 3 actes et les 12 étapes du voyage du héros.',
+      templateOpened: (name, story) =>
+        story
+          ? `Modèle « ${name} » ouvert (${story}).`
+          : 'Scénario vierge ouvert.',
+      alreadyOpen: (name) => `« ${name} » est déjà ouvert.`,
+      readFileFailed: 'Impossible de lire le fichier sélectionné.',
+      removedRecent: (name) => `« ${name} » retiré des récents.`,
+      savedAs: (name) => `Projet enregistré sous « ${name} ».`,
+      storyExported: (name) => `Histoire exportée sous « ${name} ».`,
+      storyExportFailed: 'Impossible d’exporter l’histoire.',
+      wordIgnored: (word) => `« ${word} » sera ignoré pour cette session.`,
+      wordAdded: (word) => `« ${word} » ajouté au dictionnaire personnel.`,
+      scriptExported: (name) => `Scénario exporté sous « ${name} ».`,
+      sectionExported: (name) => `Section exportée sous « ${name} ».`,
+      zipExported: (name) => `Archive complète téléchargée : « ${name} ».`,
+      shortcutsUpdated: 'Raccourcis clavier mis à jour.',
+      recovered: (name) => `« ${name} » récupéré.`,
+      uiLangChanged: (langName) => `Langue de l’interface changée en ${langName}.`,
+    },
+  },
+
+  pt: {
+    common: {
+      untitled: 'Sem título',
+      cancel: 'Cancelar',
+      save: 'Salvar',
+      close: 'Fechar',
+      done: 'Concluir',
+      apply: 'Aplicar',
+      add: 'Adicionar',
+      undo: 'Desfazer',
+      redo: 'Refazer',
+      remove: 'Remover',
+      discard: 'Descartar',
+      import: 'Importar',
+      export: 'Exportar',
+      all: 'Tudo',
+      empty: 'vazia',
+      available: 'disponível',
+      closeNotice: 'Fechar aviso',
+      unsavedChanges: 'Alterações não salvas',
+      modified: 'Modificado',
+      project: 'projeto',
+      projects: 'projetos',
+      word: 'palavra',
+      words: 'palavras',
+      page: 'página',
+      pages: 'páginas',
+      paragraph: 'parágrafo',
+      paragraphs: 'parágrafos',
+      line: 'linha',
+      lines: 'linhas',
+      char: 'caractere',
+      chars: 'caracteres',
+      match: 'ocorrência',
+      matches: 'ocorrências',
+      error: 'erro',
+      errors: 'erros',
+    },
+    topBar: {
+      hideSidebar: 'Ocultar painel lateral',
+      showSidebar: 'Mostrar painel lateral',
+      script: 'Roteiro',
+      story: 'História',
+      refs: 'Mídias',
+      titlePlaceholder: 'Título do projeto (F2)',
+      titleAria: 'Título do projeto',
+      searchTooltip: 'Buscar em todo o projeto',
+      paperTooltip: 'Tema e cor do papel',
+      zoomTooltip: (z) => `Tamanho do texto (${z}%)`,
+      zoomAria: 'Tamanho do texto',
+      glassTooltip: 'Tema',
+      newTooltip: 'Novo roteiro (Ctrl+N)',
+      newAria: 'Novo roteiro',
+      saveTooltip: 'Salvar projeto (.guion) (Ctrl+S)',
+      saveAria: 'Salvar projeto',
+      menuTooltip: 'Menu principal',
+    },
+    tabs: {
+      openTabsAria: 'Abas abertas',
+      home: 'Início',
+      closeTab: (title) => `Fechar ${title}`,
+    },
+    paper: {
+      title: 'Cor do papel',
+      names: {
+        Marfil: 'Marfim',
+        Blanco: 'Branco',
+        Sepia: 'Sépia',
+        'Verde suave': 'Verde suave',
+        Gris: 'Cinza',
+        Noche: 'Noite',
+      },
+    },
+    zoom: {
+      title: 'Tamanho do texto',
+      reset: 'Visualização padrão',
+    },
+    glass: {
+      transparency: 'Transparência',
+      brightness: 'Brilho',
+      reset: 'Redefinir',
+      appearance: 'Aparência',
+      system: 'Sistema',
+      light: 'Claro',
+      dark: 'Escuro',
+    },
+    menu: {
+      home: 'Início',
+      homeShortcut: 'Alt+Home',
+      newScript: 'Novo roteiro',
+      open: 'Abrir…',
+      editTitle: 'Título do projeto',
+      metadata: 'Dados do projeto…',
+      closeTab: 'Fechar aba',
+      save: 'Salvar (.guion)',
+      saveAs: 'Salvar como…',
+      exportProject: 'Exportar projeto completo…',
+      exportScript: 'Exportar roteiro…',
+      exportStoryWord: 'Exportar história para Word…',
+      viewScript: 'Espaço do roteiro',
+      viewStory: 'Espaço da história',
+      findReplace: 'Buscar e substituir…',
+      spellcheck: 'Dicionários e idiomas…',
+      shortcuts: 'Atalhos de teclado…',
+      about: 'Sobre o GuionStudio',
+    },
+    search: {
+      placeholder: 'Buscar em todo o projeto',
+      closeAria: 'Fechar busca',
+      hint: 'Digite uma palavra (ignora acentos, respeita ñ)',
+      maxShown: ' (máximo exibido)',
+      fileLabel: 'Arquivo',
+      unsaved: 'não salvo',
+      scriptSource: 'Roteiro',
+    },
+    home: {
+      eyebrow: 'A arte de contar histórias',
+      subtitle:
+        'Um espaço para imaginar, estruturar e escrever para a tela, com fichas narrativas, escaleta, marcadores e exportação profissional.',
+      newScript: 'Criar novo roteiro',
+      openProject: 'Abrir projeto',
+      recentTitle: 'Projetos recentes',
+      emptyRecentsBefore: 'Nenhum projeto recente ainda. Crie um roteiro ou abra um arquivo ',
+      emptyRecentsOr: ' ou ',
+      emptyRecentsAfter: ' para começar.',
+      removeRecentTitle: 'Remover da lista (não apaga o arquivo)',
+      removeRecentAria: (n) => `Remover ${n}`,
+      projectActions: 'Ações do projeto',
+      exportComplete: 'Exportar completo',
+      exportPartial: 'Exportar uma parte',
+      shortcutsFooter:
+        'Ctrl+N novo · Ctrl+O abrir · Ctrl+S salvar · Alt+Home início · Ctrl+Shift+H história · F2 editar título',
+    },
+    structure: {
+      tabs: {
+        outline: 'Estrutura',
+        escaleta: 'Escaleta',
+        characters: 'Personagens',
+        locations: 'Locações',
+      },
+      emptyOutline: () => '',
+      emptyOutlinePrefix: 'Sem estrutura ainda. Adicione um ato com ',
+      emptyOutlineMid1: ', uma sequência com ',
+      emptyOutlineMid2: ' ou uma cena com ',
+      emptyOutlineEnd: '.',
+      actExample: 'ATO 1',
+      seqExample: 'SEQUÊNCIA 1',
+      sceneExample: 'INT. LUGAR - DIA',
+      typeTag: { ACT: 'Ato', SEQ: 'Seq', SCENE: 'Cena' },
+      moveUp: 'Mover para cima',
+      moveUpDisabled: 'Não é possível subir mais',
+      moveDown: 'Mover para baixo',
+      moveDownDisabled: 'Não é possível descer mais',
+      dragHint: 'Clique: ir para aqui · Arraste para mover',
+      emptyEscaleta: 'A escaleta aparecerá aqui quando você adicionar cabeçalhos de cena.',
+      scenePrefix: 'Cena',
+      emptyCharacters:
+        'Nenhum personagem ainda. Escreva um nome em maiúsculas acima da fala para listá-lo aqui.',
+      emptyLocations: 'Nenhuma locação ainda. Crie uma cena com INT. ou EXT. para listá-la aqui.',
+      jumpNextTitle: 'Clique para ir à próxima ocorrência',
+    },
+    editor: {
+      formatLabels: {
+        ACTION: 'Ação',
+        SCENE: 'Cena',
+        CHARACTER: 'Personagem',
+        DIALOGUE: 'Diálogo',
+        PARENTHETICAL: 'Rubrica',
+        TRANSITION: 'Transição',
+        ACT: 'Ato',
+        SEQ: 'Sequência',
+      },
+      formatTooltip: (label, sc) => `Formatar como ${label} (${sc})`,
+      printPreview: 'Prévia impressa',
+      printPreviewTitle: 'Prévia da página do roteiro',
+      backToEditor: 'Editar',
+      backToEditorTitle: 'Voltar ao editor',
+      placeholder: 'Comece com ATO 1, INT. LUGAR - DIA ou uma linha de ação…',
+      ariaLabel: 'Editor de roteiro',
+      autocompleteHint: 'Sugestões · Tab ou ↑↓ + Enter',
+      kindCharacter: 'personagem',
+      kindLocation: 'locação',
+      readingMode: (cat, n) => `Modo leitura: “${cat}” (${n})`,
+      copyFragments: 'Copiar trechos',
+      showAll: 'Mostrar tudo',
+      copiedFragments: (n) => `${n} trechos destacados copiados.`,
+      copyFailed: 'Não foi possível copiar para a área de transferência.',
+      highlightCatAria: 'Categoria de destaque',
+      highlight: 'Destacar',
+      highlightTooltip: 'Destacar seleção (Ctrl+Alt+H)',
+      clearHighlight: 'Apagar',
+      clearHighlightTooltip: 'Remover destaque da seleção (Ctrl+Alt+B)',
+      view: 'Ver',
+      onlyCat: (cat) => `Apenas: ${cat}`,
+      viewOnly: 'Ver apenas',
+      showAllTooltip: 'Mostrar e editar todo o texto (Ctrl+Alt+0)',
+      manageCatsTitle: 'Gerenciar categorias e cores',
+      manageCatsAria: 'Gerenciar categorias',
+      selectTextToHighlight: 'Pincel marcador ativo: arraste sobre o texto para destacá-lo. Esc para terminar.',
+      selectTextToClear: 'Pincel borracha ativo: arraste sobre o texto para remover o destaque. Esc para terminar.',
+      clickAllBeforeFormat: 'Clique em “Tudo” antes de alterar a formatação.',
+      counts: (w, p, par, l, c) =>
+        `${w} palavras · ${p} páginas · ${par} parágrafos · ${l} linhas · ${c} caracteres`,
+    },
+    story: {
+      sidebarTitle: 'Desenvolvimento da história',
+      sections: {
+        Argumento: {
+          label: 'Argumento',
+          hint: 'Desenvolvimento narrativo completo: acontecimentos, causalidade e evolução.',
+        },
+        Sinopsis: {
+          label: 'Sinopse',
+          hint: 'Resumo da história, personagens e conflito principal.',
+        },
+        Storyline: {
+          label: 'Storyline',
+          hint: 'A história condensada em uma linha narrativa.',
+        },
+        Logline: {
+          label: 'Logline',
+          hint: 'Protagonista + objetivo + conflito + diferencial.',
+        },
+      },
+      totalWords: (t) => `Total: ${t} palavras nas quatro fichas`,
+      saveWord: 'Salvar em Word…',
+      saveWordTooltip: 'Exporta as quatro fichas para um documento .docx (Ctrl+Shift+E)',
+      accentHint: "Atalho de acentos: vogal + ' · n + ' → ñ",
+      placeholder: (label) => `Escreva aqui: ${label.toLowerCase()}…`,
+      counts: (w, par, c) => `${w} palavras · ${par} parágrafos · ${c} caracteres`,
+    },
+    spell: {
+      buttonTooltip: 'Correção ortográfica e idiomas',
+      off: 'Ortografia off',
+      loadingTag: (tag) => `Carregando ${tag}…`,
+      title: 'Corretor Hunspell',
+      moreCount: (n) => ` + ${n} mais`,
+      languagesBtn: 'Idiomas',
+      disabledHint: 'A revisão ortográfica está desativada. Ative-a em “Idiomas”.',
+      loadingDict: 'Carregando dicionário…',
+      noErrors: 'Nenhum erro ortográfico detectado.',
+      ofCount: (c, t) => `${c} de ${t}`,
+      jumpWordTitle: 'Ir para a palavra',
+      prevErrorAria: 'Erro anterior',
+      nextErrorAria: 'Próximo erro',
+      suggestions: 'Sugestões',
+      noSuggestions: 'Sem sugestões para esta palavra.',
+      noSuggestionsShort: 'Sem sugestões disponíveis.',
+      ignore: 'Ignorar',
+      addToDict: 'Adicionar',
+      dictShort: 'Dicionário',
+      menuLabel: (word) => `Correções para ${word}`,
+      configTooltip: 'Configurar idiomas e dicionário',
+      languages: {
+        es_ES: { label: 'Espanhol (Espanha)', region: 'Espanha' },
+        es_MX: { label: 'Espanhol (México)', region: 'México' },
+        es_AR: { label: 'Espanhol (Argentina)', region: 'Argentina' },
+        en_US: { label: 'Inglês (EUA)', region: 'EUA' },
+        en_GB: { label: 'Inglês (Reino Unido)', region: 'Reino Unido' },
+        fr_FR: { label: 'Francês', region: 'França' },
+        pt_BR: { label: 'Português (Brasil)', region: 'Brasil' },
+        it_IT: { label: 'Italiano', region: 'Itália' },
+      },
+    },
+    modals: {
+      metadata: {
+        title: 'Dados do projeto',
+        subtitle: 'Incluídos na capa ao exportar o roteiro.',
+        writer: 'Roteirista',
+        writerPh: 'Nome do autor ou equipe',
+        version: 'Versão',
+        date: 'Data',
+        datePh: 'Ex. 2026-12-26',
+        producer: 'Produtora',
+        producerPh: 'Opcional',
+        footage: 'Formato / duração',
+        footagePh: 'Longa-metragem, Curta, Série…',
+        saveBtn: 'Salvar dados',
+      },
+      findReplace: {
+        title: 'Buscar e substituir',
+        subtitle: 'Mantém os destaques do roteiro ao substituir texto.',
+        find: 'Buscar',
+        findPh: 'Texto a buscar…',
+        replaceWith: 'Substituir por',
+        replaceWithPh: 'Novo texto…',
+        ignoreAccents: 'Ignorar acentos (respeita ñ)',
+        findNext: 'Próximo',
+        replace: 'Substituir',
+        replaceAll: 'Substituir todos',
+        noneFound: 'Nenhuma ocorrência encontrada.',
+        findFirst: 'Busque primeiro uma ocorrência.',
+        replacedOne: 'Substituição aplicada mantendo os destaques.',
+        replacedAll: (n) => `${n} ocorrências substituídas.`,
+      },
+      highlights: {
+        title: 'Categorias de destaque',
+        subtitle: 'Edite nomes e cores; renomear preserva os trechos existentes.',
+        defaultName: (n) => `Categoria ${n}`,
+        errAtLeastOne: 'Deve existir pelo menos uma categoria.',
+        errAllNamed: 'Todas as categorias devem ter um nome.',
+        errDuplicate: 'Duas categorias não podem ter o mesmo nome.',
+        pickColor: 'Escolher cor',
+        deleteCat: 'Excluir categoria',
+        addCat: 'Adicionar categoria',
+        paletteNames: ['Vermelho', 'Laranja', 'Amarelo', 'Verde', 'Ciano', 'Azul', 'Roxo'],
+        shadeLabels: ['Claro', 'Médio', 'Escuro'],
+      },
+      formats: {
+        docx: 'Documento Word (.docx)',
+        pdf: 'Documento PDF (.pdf)',
+        txt: 'Texto simples (.txt)',
+        html: 'Página HTML (.html)',
+        rtf: 'Texto enriquecido (.rtf)',
+        fountain: 'Fountain (.fountain)',
+        fdx: 'Final Draft (.fdx)',
+      },
+      sections: {
+        Sinopsis: 'Sinopse',
+        Argumento: 'Argumento',
+        Guion: 'Roteiro',
+        Logline: 'Logline',
+        Storyline: 'Storyline',
+      },
+      exportScript: {
+        title: 'Exportar roteiro',
+        subtitle: 'Escolha o formato de saída com margens profissionais de roteiro.',
+        exporting: 'Exportando…',
+        exportBtn: 'Exportar',
+        error: 'Não foi possível exportar o roteiro.',
+      },
+      exportPartial: {
+        title: 'Exportar uma parte',
+        subtitle: (t) => `Projeto: ${t}`,
+        sectionLabel: 'Seção',
+        formatLabel: 'Formato',
+        exporting: 'Exportando…',
+        exportBtn: 'Exportar seção',
+        error: 'Não foi possível exportar a seção.',
+      },
+      exportComplete: {
+        title: 'Exportar projeto completo',
+        subtitle:
+          'Baixe um arquivo .zip com pastas por seção, cópia editável .guion e metadata.json.',
+        packing: 'Compactando…',
+        downloadBtn: 'Baixar .zip',
+        error: 'Não foi possível gerar o pacote ZIP.',
+      },
+      spellcheck: {
+        title: 'Dicionários e idioma',
+        subtitle:
+          'Idioma da interface e motor Hunspell integrado (nspell) com 8 dicionários.',
+        uiLangTitle: 'Idioma da interface',
+        uiLangHint: 'Detectado automaticamente conforme o sistema na primeira abertura.',
+        activeLabel: 'Correção ortográfica ativa',
+        ignoreCharsLabel: 'Ignorar automaticamente os nomes de personagens do roteiro',
+        primaryLang: 'Idioma principal de correção',
+        extraLangsTitle: 'Idiomas adicionais (modo multilíngue)',
+        extraLangsHint: 'Ative dicionários secundários para diálogos em outros idiomas.',
+        testerTitle: 'Teste rápido do motor',
+        testerPh: 'Digite uma palavra para testar…',
+        correct: '✓ Correta',
+        notRecognized: '✗ Não reconhecida',
+        suggestionsLabel: 'Sugestões:',
+        personalDict: (short, count) => `Dicionário pessoal · ${short} (${count})`,
+        newWordPh: 'Adicionar nome próprio ou termo…',
+        emptyDict: 'Nenhuma palavra salva neste dicionário pessoal ainda.',
+        removeWordAria: (w) => `Remover ${w}`,
+        importInvalid: 'O arquivo não contém palavras válidas.',
+        importAdded: (n) => `${n} novas palavras adicionadas ao dicionário.`,
+        importError: 'Não foi possível ler o arquivo selecionado.',
+      },
+      shortcuts: {
+        title: 'Atalhos de teclado',
+        subtitle: 'Personalize combinações (ex. Ctrl+S, Ctrl+Shift+E, Alt+Home).',
+        restore: 'Restaurar padrões',
+        duplicateErr: (a, b) => `Atalho duplicado entre “${a}” e “${b}”.`,
+        labels: {
+          new: 'Nova aba',
+          open: 'Abrir projeto',
+          save: 'Salvar',
+          'save-as': 'Salvar como',
+          export: 'Exportar roteiro',
+          'export-story': 'Exportar história para Word',
+          'edit-title': 'Editar título do projeto',
+          'close-tab': 'Fechar aba',
+          home: 'Ir ao início',
+          'view-script': 'Ir ao roteiro',
+          'view-story': 'Ir à história',
+          'find-replace': 'Buscar e substituir',
+          'format-action': 'Ação',
+          'format-scene': 'Cena',
+          'format-character': 'Personagem',
+          'format-dialogue': 'Diálogo',
+          'format-parenthetical': 'Rubrica',
+          'format-transition': 'Transição',
+          'format-act': 'Ato',
+          'format-seq': 'Sequência',
+          'highlight-apply': 'Destacar seleção',
+          'highlight-clear': 'Remover destaque',
+          'highlight-filter-1': 'Mostrar categoria 1',
+          'highlight-filter-2': 'Mostrar categoria 2',
+          'highlight-filter-3': 'Mostrar categoria 3',
+          'highlight-filter-4': 'Mostrar categoria 4',
+          'highlight-show-all': 'Mostrar tudo',
+        },
+      },
+      recovery: {
+        title: 'Sessões recuperáveis',
+        subtitle: 'Rascunhos salvos automaticamente foram encontrados neste navegador.',
+        newDraft: 'Novo rascunho',
+        recover: 'Recuperar',
+        notNow: 'Agora não',
+      },
+      unsaved: {
+        title: 'Alterações não salvas',
+        body: (name) =>
+          `“${name}” tem alterações não salvas. O que deseja fazer antes de fechar a aba?`,
+        discardChanges: 'Descartar alterações',
+      },
+      about: {
+        title: 'Sobre o GuionStudio',
+        version: 'Versão 2.1.19',
+        description:
+          'Editor de roteiros com fichas narrativas, escaleta, marcadores e exportação profissional para DOCX, PDF, HTML, RTF, Fountain e ZIP.',
+        author: 'Design e desenvolvimento: Carlos A. Rguez Padrón',
+      },
+      templates: {
+        title: 'Escolha um modelo narrativo',
+        subtitle:
+          'Comece com um roteiro em branco ou use uma estrutura clássica já preenchida com atos, cenas, logline e sinopse.',
+        useBtn: 'Usar modelo',
+        exampleLabel: 'Exemplo:',
+        actsStages: (acts, stages) =>
+          `${acts} ${acts === 1 ? 'ato' : 'atos'} · ${stages} etapas`,
+        blankBadge: 'Do zero',
+        previewStages: 'Etapas incluídas',
+        items: {
+          'hero-journey': {
+            name: 'A jornada do herói',
+            author: 'Joseph Campbell · Christopher Vogler',
+            description:
+              'Transformação do protagonista através da separação, iniciação e retorno com um novo aprendizado.',
+          },
+          'heroine-journey': {
+            name: 'A jornada da heroína',
+            author: 'Maureen Murdock',
+            description:
+              'Caminho interior da máscara imposta e da ilusão do sucesso até a cura e integração da própria identidade.',
+          },
+          'three-acts': {
+            name: 'Estrutura em três atos',
+            author: 'Syd Field',
+            description:
+              'Modelo clássico de apresentação, confrontação e resolução com dois pontos de virada e ponto médio.',
+          },
+          'save-the-cat': {
+            name: 'Salve o Gato!',
+            author: 'Blake Snyder',
+            description:
+              'Estrutura de batidas cinematográficas com catalisador, trama B, ponto médio, noite escura da alma e imagem final.',
+          },
+          'story-circle': {
+            name: 'Círculo da história',
+            author: 'Dan Harmon',
+            description:
+              'Oito passos circulares que tiram o personagem da zona de conforto, cobram um preço e o transformam.',
+          },
+          'five-acts': {
+            name: 'Pirâmide de Freytag (5 atos)',
+            author: 'Gustav Freytag',
+            description:
+              'Arquitetura dramática ideal para tragédias e grandes dramas: exposição, ascensão, clímax, queda e desfecho.',
+          },
+          blank: {
+            name: 'Roteiro em branco',
+            author: 'Tela livre',
+            description: 'Comece uma nova história sem cenas nem textos pré-carregados.',
+          },
+        },
+      },
+    },
+    toasts: {
+      welcomeOpened: 'Exemplo do Shrek aberto com 3 atos e as 12 etapas da jornada do herói.',
+      templateOpened: (name, story) =>
+        story
+          ? `Modelo “${name}” aberto (${story}).`
+          : 'Roteiro em branco aberto.',
+      alreadyOpen: (name) => `“${name}” já está aberto.`,
+      readFileFailed: 'Não foi possível ler o arquivo selecionado.',
+      removedRecent: (name) => `“${name}” removido dos recentes.`,
+      savedAs: (name) => `Projeto salvo como “${name}”.`,
+      storyExported: (name) => `História exportada como “${name}”.`,
+      storyExportFailed: 'Não foi possível exportar a história.',
+      wordIgnored: (word) => `“${word}” será ignorada nesta sessão.`,
+      wordAdded: (word) => `“${word}” adicionada ao dicionário pessoal.`,
+      scriptExported: (name) => `Roteiro exportado como “${name}”.`,
+      sectionExported: (name) => `Seção exportada como “${name}”.`,
+      zipExported: (name) => `Pacote completo baixado como “${name}”.`,
+      shortcutsUpdated: 'Atalhos de teclado atualizados.',
+      recovered: (name) => `“${name}” recuperado.`,
+      uiLangChanged: (langName) => `Idioma da interface alterado para ${langName}.`,
+    },
+  },
+};

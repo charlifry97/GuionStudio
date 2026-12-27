@@ -1,0 +1,1312 @@
+import { SaveVersionButton } from './SaveVersionButton';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
+import {
+  Undo2,
+  Redo2,
+  Highlighter,
+  Eraser,
+  Eye,
+  Settings2,
+  Printer,
+  PenLine,
+  ChevronDown,
+  Copy,
+} from 'lucide-react';
+import {
+  ELEMENT_CYCLE,
+  ELEMENT_PREFIXES,
+  FORMAT_BUTTONS,
+  SCRIPT_COLORS,
+  SCRIPT_COLORS_DARK_PAPER,
+  SPANISH_COMPOSE_MAP,
+} from '../lib/constants';
+import {
+  classify,
+  sceneNumbers,
+  detectLineType,
+  normalizeStructuralCase,
+  pageEstimate,
+  paragraphCount,
+  stripStructuralPrefix,
+  wordCount,
+} from '../lib/parser';
+import { getMemorySuggestions } from '../lib/storyMemory';
+import {
+  buildCharacterTokens,
+  findSpellingErrors,
+  getSpellLanguageMeta,
+  type SpellCheckContext,
+} from '../lib/spellEngine';
+import { SpellcheckPopover } from './SpellcheckPopover';
+import { SpellHoverMenu } from './SpellHoverMenu';
+import { useSpellHover } from '../hooks/useSpellHover';
+import { useI18n } from '../contexts/I18nContext';
+import type {
+  EditableElementType,
+  HighlightRange,
+  HighlightsPayload,
+  MemorySuggestion,
+  PaperPreset,
+  SpellLanguage,
+  SpellingError,
+} from '../types/guion';
+
+export interface ScriptEditorHandle {
+  focus: () => void;
+  scrollToLine: (lineNum: number) => void;
+  selectRange: (start: number, end: number) => void;
+  getSelection: () => [number, number];
+}
+
+interface ScriptEditorProps {
+  openFileName: string;
+  onSaveVersion: () => void;
+  text: string;
+  highlights: HighlightsPayload;
+  activeHighlight: string;
+  highlightFilter: string | null;
+  characters: string[];
+  locations: string[];
+  canUndo: boolean;
+  canRedo: boolean;
+  zoom: number;
+  paper: PaperPreset;
+  isDarkPaper: boolean;
+  spellEnabled: boolean;
+  spellLang: SpellLanguage;
+  spellExtraLangs: SpellLanguage[];
+  spellIgnoreCharacters: boolean;
+  spellReady: boolean;
+  spellLoading: boolean;
+  spellVersion: number;
+  personalWords: Set<string>;
+  ignoredWords: Set<string>;
+  onIgnoreWord: (word: string) => void;
+  onAddPersonalWord: (word: string) => void;
+  onOpenSpellcheck: () => void;
+  pendingJump: { start: number; end: number; line?: number; token: number } | null;
+  onJumpConsumed: () => void;
+  onChangeText: (nextText: string, pushUndo?: boolean) => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  onChangeActiveHighlight: (category: string) => void;
+  onApplyHighlight: (start: number, end: number) => void;
+  onClearHighlight: (start: number, end: number) => void;
+  onSetHighlightFilter: (category: string | null) => void;
+  onOpenManageHighlights: () => void;
+  onNotify: (msg: string) => void;
+  onSelectionChange?: (start: number, end: number) => void;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return `rgba(255, 241, 168, ${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/** Find the rendered rectangle of the character immediately before a text offset.
+ * The backdrop mirrors the textarea, including nested spelling/highlight marks.
+ */
+function textRangeRectAt(root: HTMLElement, textOffset: number): DOMRect | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let remaining = Math.max(0, textOffset);
+
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    const length = node.data.length;
+    if (remaining <= length) {
+      if (length === 0) return null;
+      const start = Math.max(0, Math.min(length - 1, remaining - 1));
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, Math.min(length, start + 1));
+      return range.getBoundingClientRect();
+    }
+    remaining -= length;
+  }
+
+  return null;
+}
+
+export function ScriptEditor({
+  text,
+  highlights,
+  activeHighlight,
+  highlightFilter,
+  characters,
+  locations,
+  canUndo,
+  canRedo,
+  zoom,
+  paper,
+  isDarkPaper,
+  spellEnabled,
+  spellLang,
+  spellExtraLangs,
+  spellIgnoreCharacters,
+  spellReady,
+  spellLoading,
+  spellVersion,
+  personalWords,
+  ignoredWords,
+  onIgnoreWord,
+  onAddPersonalWord,
+  onOpenSpellcheck,
+  pendingJump,
+  onJumpConsumed,
+  onChangeText,
+  onUndo,
+  onRedo,
+  openFileName,
+  onSaveVersion,
+  onChangeActiveHighlight,
+  onApplyHighlight,
+  onClearHighlight,
+  onSetHighlightFilter,
+  onOpenManageHighlights,
+  onNotify,
+}: ScriptEditorProps) {
+  const { t } = useI18n();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const normSuspendedUntilRef = useRef(0);
+  const acCooldownUntilRef = useRef(0);
+  const filterMenuRef = useRef<HTMLDivElement>(null);
+
+  const [printPreview, setPrintPreview] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [activeLineIdx, setActiveLineIdx] = useState<number>(-1);
+  const [acItems, setAcItems] = useState<MemorySuggestion[]>([]);
+  const [acPrefix, setAcPrefix] = useState('');
+  const [acIndex, setAcIndex] = useState(0);
+  const [acNavigated, setAcNavigated] = useState(false);
+
+  const syncActiveLine = (ta: HTMLTextAreaElement) => {
+    const pos = ta.selectionStart ?? 0;
+    const lineIdx = ta.value.slice(0, pos).split('\n').length - 1;
+    setActiveLineIdx(lineIdx);
+  };
+
+  // The textarea remains in normal flow and determines the paper's height.
+  // This makes the sheet grow naturally instead of scrolling inside a fixed page.
+  useLayoutEffect(() => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.max(560, ta.scrollHeight)}px`;
+  }, [text, zoom, printPreview, highlightFilter]);
+
+  // Recalculate wrapping when the editor width changes (window resize/sidebar toggle).
+  useEffect(() => {
+    const ta = textareaRef.current;
+    if (!ta || typeof ResizeObserver === 'undefined') return;
+    let previousWidth = ta.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const nextWidth = ta.clientWidth;
+      if (Math.abs(nextWidth - previousWidth) < 1) return;
+      previousWidth = nextWidth;
+      ta.style.height = 'auto';
+      ta.style.height = `${Math.max(560, ta.scrollHeight)}px`;
+    });
+    observer.observe(ta);
+    return () => observer.disconnect();
+  }, [printPreview, highlightFilter]);
+
+  const revealCaret = (ta: HTMLTextAreaElement) => {
+    const scroller = scrollerRef.current;
+    const backdrop = backdropRef.current;
+    if (!scroller || !backdrop) return;
+
+    const position = ta.selectionStart ?? 0;
+    const lineIndex = ta.value.slice(0, position).split('\n').length - 1;
+    const lineStart = ta.value.lastIndexOf('\n', Math.max(0, position - 1)) + 1;
+    const line = backdrop.children.item(lineIndex) as HTMLElement | null;
+    if (!line) return;
+
+    const caretRect = textRangeRectAt(line, position - lineStart);
+    if (!caretRect || caretRect.height === 0) return;
+
+    const viewport = scroller.getBoundingClientRect();
+    const margin = 34;
+    if (caretRect.bottom > viewport.bottom - margin) {
+      scroller.scrollBy({ top: caretRect.bottom - (viewport.bottom - margin), behavior: 'auto' });
+    } else if (caretRect.top < viewport.top + margin) {
+      scroller.scrollBy({ top: caretRect.top - (viewport.top + margin), behavior: 'auto' });
+    }
+  };
+
+  const scheduleCaretReveal = (ta: HTMLTextAreaElement) => {
+    requestAnimationFrame(() => revealCaret(ta));
+  };
+
+  const classified = useMemo(() => classify(text), [text]);
+  const numbers = useMemo(() => sceneNumbers(classified.map((c) => c.cls)), [classified]);
+  const words = useMemo(() => wordCount(text), [text]);
+  const pages = useMemo(() => pageEstimate(text), [text]);
+  const paragraphs = useMemo(() => paragraphCount(text), [text]);
+  const lineCount = useMemo(() => (text ? text.split('\n').length : 0), [text]);
+
+  const categoryNames = useMemo(() => Object.keys(highlights.categories), [highlights.categories]);
+  const colorMap = isDarkPaper ? SCRIPT_COLORS_DARK_PAPER : SCRIPT_COLORS;
+
+  const characterTokens = useMemo(() => buildCharacterTokens(characters), [characters]);
+
+  const spellContext = useMemo<SpellCheckContext>(
+    () => ({
+      primaryLang: spellLang,
+      extraLangs: spellExtraLangs,
+      personalWords,
+      ignoredWords,
+      characterTokens,
+      ignoreCharacters: spellIgnoreCharacters,
+    }),
+    [spellLang, spellExtraLangs, personalWords, ignoredWords, characterTokens, spellIgnoreCharacters]
+  );
+
+  const [spellingErrors, setSpellingErrors] = useState<SpellingError[]>([]);
+
+  useEffect(() => {
+    if (!spellEnabled || !spellReady) {
+      setSpellingErrors([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSpellingErrors(findSpellingErrors(text, spellContext, 250));
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [text, spellEnabled, spellReady, spellContext, spellVersion]);
+
+  const spellHover = useSpellHover({
+    enabled: spellEnabled && spellReady && !printPreview && !highlightFilter,
+    backdropRef,
+    errors: spellingErrors,
+  });
+
+  const hoveredErrorStart = spellHover.target?.error.start ?? -1;
+  const hoveredErrorEnd = spellHover.target?.error.end ?? -1;
+
+  const jumpToSpellError = (err: SpellingError) => {
+    setPrintPreview(false);
+    requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      ta.focus();
+      ta.setSelectionRange(err.start, err.end);
+      syncActiveLine(ta);
+      scheduleCaretReveal(ta);
+    });
+  };
+
+  const replaceSpellError = (err: SpellingError, replacement: string) => {
+    const nextText = text.slice(0, err.start) + replacement + text.slice(err.end);
+    onChangeText(nextText, true);
+    requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      ta.focus();
+      const pos = err.start + replacement.length;
+      ta.setSelectionRange(pos, pos);
+      syncActiveLine(ta);
+      scheduleCaretReveal(ta);
+    });
+  };
+
+  // Close filter popover on outside click
+  useEffect(() => {
+    if (!filterOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (filterMenuRef.current && !filterMenuRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handler);
+    return () => window.removeEventListener('mousedown', handler);
+  }, [filterOpen]);
+
+  // Execute jump requests from StructurePanel / ProjectSearch / FindReplace
+  useEffect(() => {
+    if (!pendingJump) return;
+    setPrintPreview(false);
+    requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      ta.focus();
+      let start = pendingJump.start;
+      let end = pendingJump.end;
+      if (typeof pendingJump.line === 'number') {
+        const lines = text.split('\n');
+        const idx = Math.max(0, Math.min(pendingJump.line - 1, lines.length - 1));
+        start = lines.slice(0, idx).reduce((acc, l) => acc + l.length + 1, 0);
+        end = start;
+      }
+      ta.setSelectionRange(start, end);
+      scheduleCaretReveal(ta);
+      onJumpConsumed();
+    });
+  }, [pendingJump, text, zoom, onJumpConsumed]);
+
+  // Structural case normalization after a short typing pause
+  useEffect(() => {
+    if (highlightFilter) return;
+    const timer = window.setTimeout(() => {
+      if (Date.now() < normSuspendedUntilRef.current) return;
+      const normalized = normalizeStructuralCase(text);
+      if (normalized !== text) {
+        const ta = textareaRef.current;
+        const start = ta?.selectionStart ?? 0;
+        const end = ta?.selectionEnd ?? 0;
+        onChangeText(normalized, false);
+        requestAnimationFrame(() => {
+          if (textareaRef.current && document.activeElement === textareaRef.current) {
+            textareaRef.current.setSelectionRange(
+              Math.min(start, normalized.length),
+              Math.min(end, normalized.length)
+            );
+          }
+        });
+      }
+    }, 380);
+    return () => window.clearTimeout(timer);
+  }, [text, highlightFilter, onChangeText]);
+
+  const getCurrentLineBounds = (ta: HTMLTextAreaElement): [number, number] => {
+    const pos = ta.selectionStart;
+    const start = text.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+    const nextNl = text.indexOf('\n', pos);
+    const end = nextNl < 0 ? text.length : nextNl;
+    return [start, end];
+  };
+
+  const applyElementType = (element: EditableElementType) => {
+    if (highlightFilter) {
+      onNotify(t.editor.clickAllBeforeFormat);
+      return;
+    }
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const [start, end] = getCurrentLineBounds(ta);
+    const current = text.slice(start, end);
+    let body = stripStructuralPrefix(current);
+    if (['ACT', 'SEQ', 'SCENE', 'CHARACTER', 'TRANSITION'].includes(element)) {
+      body = body.toUpperCase();
+    }
+    const prefix = ELEMENT_PREFIXES[element] ?? '';
+    const newLine = prefix + body;
+    const nextText = text.slice(0, start) + newLine + text.slice(end);
+    acCooldownUntilRef.current = Date.now() + 450;
+    setAcItems([]);
+    onChangeText(nextText, true);
+    requestAnimationFrame(() => {
+      ta.focus();
+      ta.setSelectionRange(start + newLine.length, start + newLine.length);
+    });
+  };
+
+  const cycleElementType = (direction: -1 | 1) => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const [start, end] = getCurrentLineBounds(ta);
+    const currentType = detectLineType(text.slice(start, end));
+    const idx = ELEMENT_CYCLE.indexOf(currentType);
+    const nextIdx = ((idx < 0 ? 0 : idx) + direction + ELEMENT_CYCLE.length) % ELEMENT_CYCLE.length;
+    applyElementType(ELEMENT_CYCLE[nextIdx]);
+  };
+
+  const updateAutocomplete = (value: string, cursorPos: number) => {
+    if (highlightFilter || Date.now() < acCooldownUntilRef.current) {
+      setAcItems([]);
+      return;
+    }
+    const lineStart = value.lastIndexOf('\n', Math.max(0, cursorPos - 1)) + 1;
+    const lineEndIdx = value.indexOf('\n', cursorPos);
+    const lineText = value.slice(lineStart, lineEndIdx < 0 ? value.length : lineEndIdx);
+    const before = value.slice(lineStart, cursorPos);
+    const match = /([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)$/.exec(before);
+    if (!match || match[1].length < 2) {
+      setAcItems([]);
+      return;
+    }
+    const prefix = match[1];
+    const lineType = detectLineType(lineText);
+    let kindFilter: 'character' | 'location' | null = null;
+    if (lineType === 'CHARACTER') kindFilter = 'character';
+    else if (lineType === 'SCENE') kindFilter = 'location';
+    else if (lineType !== 'ACTION') {
+      setAcItems([]);
+      return;
+    }
+    const list = getMemorySuggestions(characters, locations, prefix, kindFilter, 8);
+    setAcItems(list);
+    setAcPrefix(prefix);
+    setAcIndex(0);
+    setAcNavigated(false);
+  };
+
+  const acceptAutocomplete = (item?: MemorySuggestion) => {
+    const chosen = item ?? acItems[acIndex];
+    const ta = textareaRef.current;
+    if (!chosen || !ta) {
+      setAcItems([]);
+      return;
+    }
+    const end = ta.selectionStart;
+    const start = Math.max(0, end - acPrefix.length);
+    const nextText = text.slice(0, start) + chosen.name + text.slice(end);
+    acCooldownUntilRef.current = Date.now() + 500;
+    setAcItems([]);
+    onChangeText(nextText, true);
+    requestAnimationFrame(() => {
+      ta.focus();
+      const pos = start + chosen.name.length;
+      ta.setSelectionRange(pos, pos);
+    });
+  };
+
+  // Pincel: con Resaltar o Borrar activo, arrastrar sobre el texto lo resalta o lo limpia
+  const [brush, setBrush] = useState<'paint' | 'erase' | null>(null);
+  const brushColor = highlights.categories[activeHighlight] ?? '#FFF1A8';
+  const brushCursor = useMemo(() => {
+    if (!brush) return undefined;
+    const outline = (d: string) =>
+      `<path d="${d}" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="${d}" fill="none" stroke="#1c1b18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const svg =
+      brush === 'paint'
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">` +
+          `<path d="M9 11 3 17v3h9l3-3z" fill="${brushColor}"/>` +
+          outline('m9 11-6 6v3h9l3-3') +
+          outline('m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4') +
+          `</svg>`
+        : `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">` +
+          `<path d="M5.08 11.09l8.83 8.83L12.83 21H8a2 2 0 0 1-1.42-.59l-4-4a2 2 0 0 1 0-2.82z" fill="#f4a6b4"/>` +
+          outline('M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21') +
+          outline('m5.082 11.09 8.828 8.828') +
+          `</svg>`;
+    const hot = brush === 'paint' ? '3 23' : '5 22';
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${hot}, text`;
+  }, [brush, brushColor]);
+
+  const applyBrush = (mode: 'paint' | 'erase') => {
+    const ta = textareaRef.current;
+    if (!ta || ta.selectionStart === ta.selectionEnd) return false;
+    if (mode === 'paint') onApplyHighlight(ta.selectionStart, ta.selectionEnd);
+    else onClearHighlight(ta.selectionStart, ta.selectionEnd);
+    ta.setSelectionRange(ta.selectionEnd, ta.selectionEnd);
+    return true;
+  };
+
+  const toggleBrush = (mode: 'paint' | 'erase') => {
+    if (brush === mode) {
+      setBrush(null);
+      return;
+    }
+    // Lo que ya estuviera seleccionado se resalta (o limpia) al momento
+    applyBrush(mode);
+    setBrush(mode);
+    onNotify(mode === 'paint' ? t.editor.selectTextToHighlight : t.editor.selectTextToClear);
+    textareaRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!brush) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setBrush(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [brush]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const ta = e.currentTarget;
+
+    // Undo / Redo pauses structural normalization
+    if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
+      normSuspendedUntilRef.current = Date.now() + 3000;
+      if (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z')) {
+        e.preventDefault();
+        onRedo();
+      } else {
+        e.preventDefault();
+        onUndo();
+      }
+      return;
+    }
+
+    // Spanish apostrophe composition: a' -> á, n' -> ñ
+    if (e.key === "'" && !e.ctrlKey && !e.metaKey && !e.altKey && !highlightFilter) {
+      if (ta.selectionStart === ta.selectionEnd && ta.selectionStart > 0) {
+        const pos = ta.selectionStart;
+        const prevChar = text[pos - 1];
+        const composed = SPANISH_COMPOSE_MAP[prevChar];
+        if (composed) {
+          e.preventDefault();
+          const nextText = text.slice(0, pos - 1) + composed + text.slice(pos);
+          onChangeText(nextText, true);
+          requestAnimationFrame(() => {
+            ta.setSelectionRange(pos, pos);
+          });
+          return;
+        }
+      }
+    }
+
+    // Autocomplete keyboard navigation
+    if (acItems.length > 0) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setAcItems([]);
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        acceptAutocomplete();
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setAcNavigated(true);
+        setAcIndex((prev) => (prev + 1) % acItems.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setAcNavigated(true);
+        setAcIndex((prev) => (prev - 1 + acItems.length) % acItems.length);
+        return;
+      }
+      if (e.key === 'Enter') {
+        if (acNavigated) {
+          e.preventDefault();
+          acceptAutocomplete();
+          return;
+        }
+        setAcItems([]);
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
+        setAcItems([]);
+      }
+    }
+
+    // Tab / Shift+Tab cycles element type
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      if (!highlightFilter) {
+        cycleElementType(e.shiftKey ? -1 : 1);
+      }
+      return;
+    }
+
+    // Format shortcuts Ctrl+1..8
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      const idx = ['1', '2', '3', '4', '5', '6', '7', '8'].indexOf(e.key);
+      if (idx >= 0) {
+        e.preventDefault();
+        const order: EditableElementType[] = [
+          'ACTION',
+          'SCENE',
+          'CHARACTER',
+          'DIALOGUE',
+          'PARENTHETICAL',
+          'TRANSITION',
+          'ACT',
+          'SEQ',
+        ];
+        applyElementType(order[idx]);
+      }
+    }
+  };
+
+  // Highlighted chunks for filtered reading mode
+  const filteredChunks = useMemo(() => {
+    if (!highlightFilter) return [];
+    const ranges = highlights.ranges
+      .filter((r) => r.category === highlightFilter)
+      .sort((a, b) => a.start - b.start);
+    return ranges.map((r) => ({
+      ...r,
+      content: text.slice(r.start, r.end),
+    }));
+  }, [highlightFilter, highlights.ranges, text]);
+
+  const handleCopyFiltered = async () => {
+    if (!filteredChunks.length) return;
+    const joined = filteredChunks.map((c) => c.content).join('\n');
+    try {
+      await navigator.clipboard.writeText(joined);
+      onNotify(t.editor.copiedFragments(filteredChunks.length));
+    } catch {
+      onNotify(t.editor.copyFailed);
+    }
+  };
+
+  // Render backdrop spans with element colors + highlight range backgrounds
+  const renderedBackdrop = useMemo(() => {
+    const activeRanges: HighlightRange[] = highlights.ranges.filter(
+      (r) => r.category in highlights.categories
+    );
+    const lines = text.split('\n');
+
+    return lines.map((line, lineIdx) => {
+      const meta = classified[lineIdx];
+      const lineStart = meta?.start ?? 0;
+      const lineEnd = meta?.end ?? lineStart + line.length;
+      const cls = meta?.cls ?? 'ACTION';
+
+      const color = cls !== 'BLANK' ? colorMap[cls] : null;
+      const isBold =
+        cls === 'ACT' ||
+        cls === 'SEQ' ||
+        cls === 'SCENE' ||
+        cls === 'CHARACTER' ||
+        cls === 'TRANSITION';
+      const isItalic = cls === 'PARENTHETICAL';
+
+      // Gather highlights and spelling errors overlapping this line
+      const overlapping = activeRanges
+        .filter((r) => r.end > lineStart && r.start < lineEnd)
+        .map((r) => ({
+          category: r.category,
+          s: Math.max(r.start, lineStart) - lineStart,
+          e: Math.min(r.end, lineEnd) - lineStart,
+        }));
+
+      const lineSpellErrors =
+        spellEnabled && spellReady
+          ? spellingErrors
+              .map((err, errIdx) => ({ err, errIdx }))
+              .filter(({ err }) => err.end > lineStart && err.start < lineEnd)
+              .map(({ err, errIdx }) => ({
+                s: Math.max(err.start, lineStart) - lineStart,
+                e: Math.min(err.end, lineEnd) - lineStart,
+                errIdx,
+                isHovered: err.start === hoveredErrorStart && err.end === hoveredErrorEnd,
+              }))
+          : [];
+
+      const isRightAlignedTransition =
+        cls === 'TRANSITION' && activeLineIdx !== lineIdx;
+
+      const style: React.CSSProperties = {
+        color: color ?? paper.text,
+        fontWeight: isBold ? 700 : 400,
+        fontStyle: isItalic ? 'italic' : 'normal',
+        textAlign: isRightAlignedTransition ? 'right' : 'left',
+      };
+
+      if (overlapping.length === 0 && lineSpellErrors.length === 0) {
+        return (
+          <div key={lineIdx} style={style}>
+            {line || '\u200b'}
+          </div>
+        );
+      }
+
+      // Sweep segments for accurate multi-highlight + wavy spell underline painting
+      const points = new Set<number>([0, line.length]);
+      for (const h of overlapping) {
+        points.add(h.s);
+        points.add(h.e);
+      }
+      for (const sp of lineSpellErrors) {
+        points.add(sp.s);
+        points.add(sp.e);
+      }
+      const sorted = Array.from(points).sort((a, b) => a - b);
+      const segments: React.ReactNode[] = [];
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const s = sorted[i];
+        const e = sorted[i + 1];
+        if (e <= s) continue;
+        const covering = overlapping.filter((h) => h.s <= s && h.e >= e);
+        const top = covering[covering.length - 1];
+        const spellMatch = lineSpellErrors.find((sp) => sp.s <= s && sp.e >= e);
+        const isMisspelled = Boolean(spellMatch);
+
+        if (top || isMisspelled) {
+          const hex = top ? highlights.categories[top.category] ?? '#FFF1A8' : null;
+          const hoveredTint = spellMatch?.isHovered
+            ? isDarkPaper
+              ? 'rgba(248, 113, 113, 0.24)'
+              : 'rgba(239, 68, 68, 0.16)'
+            : 'transparent';
+          segments.push(
+            <mark
+              key={s}
+              data-spell-idx={spellMatch ? spellMatch.errIdx : undefined}
+              style={{
+                backgroundColor: hex
+                  ? hexToRgba(hex, isDarkPaper ? 0.36 : 0.5)
+                  : hoveredTint,
+                color: 'inherit',
+                borderRadius: hex || spellMatch?.isHovered ? '2px' : undefined,
+                textDecorationLine: isMisspelled ? 'underline' : 'none',
+                textDecorationStyle: isMisspelled ? 'wavy' : undefined,
+                textDecorationColor: isMisspelled
+                  ? isDarkPaper
+                    ? '#f87171'
+                    : '#dc2626'
+                  : undefined,
+                textDecorationThickness: isMisspelled ? '1.5px' : undefined,
+                textUnderlineOffset: isMisspelled ? '2px' : undefined,
+              }}
+            >
+              {line.slice(s, e)}
+            </mark>
+          );
+        } else {
+          segments.push(<React.Fragment key={s}>{line.slice(s, e)}</React.Fragment>);
+        }
+      }
+
+      return (
+        <div key={lineIdx} style={style}>
+          {segments}
+        </div>
+      );
+    });
+  }, [
+    text,
+    classified,
+    highlights,
+    colorMap,
+    paper.text,
+    isDarkPaper,
+    activeLineIdx,
+    spellEnabled,
+    spellReady,
+    spellingErrors,
+    hoveredErrorStart,
+    hoveredErrorEnd,
+  ]);
+
+  const scaledFontSize = Math.round((16 * zoom) / 100);
+
+  return (
+    <div className="flex-1 min-w-0 flex flex-col h-full min-h-0">
+      {/* Top format toolbar */}
+      <div className="gs-glass-toolbar border-b px-2.5 py-1.5 flex items-center gap-1 overflow-x-auto shrink-0">
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo || Boolean(highlightFilter)}
+          title={`${t.common.undo} (Ctrl+Z)`}
+          aria-label={t.common.undo}
+          className="gs-press h-8 px-2 rounded-md text-xs font-medium inline-flex items-center gap-1 text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Undo2 className="w-3.5 h-3.5" />
+          <span className="hidden lg:inline">{t.common.undo}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onRedo}
+          disabled={!canRedo || Boolean(highlightFilter)}
+          title={`${t.common.redo} (Ctrl+Y)`}
+          aria-label={t.common.redo}
+          className="gs-press h-8 px-2 rounded-md text-xs font-medium inline-flex items-center gap-1 text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Redo2 className="w-3.5 h-3.5" />
+          <span className="hidden lg:inline">{t.common.redo}</span>
+        </button>
+
+        <div className="w-px h-5 bg-[var(--gs-border)] mx-1.5 shrink-0" />
+
+        {FORMAT_BUTTONS.map(({ element, shortcut }) => {
+          const label = t.editor.formatLabels[element];
+          return (
+            <button
+              key={element}
+              type="button"
+              disabled={Boolean(highlightFilter) || printPreview}
+              onClick={() => applyElementType(element)}
+              title={t.editor.formatTooltip(label, shortcut)}
+              className="gs-press h-8 px-2.5 rounded-md text-xs font-medium text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {label}
+            </button>
+          );
+        })}
+
+        <div className="flex-1 min-w-2" />
+
+        <SaveVersionButton fileName={openFileName} onClick={onSaveVersion} />
+        <button
+          type="button"
+          onClick={() => setPrintPreview((p) => !p)}
+          title={printPreview ? t.editor.backToEditorTitle : t.editor.printPreviewTitle}
+          className={`gs-press h-8 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            printPreview
+              ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shadow-sm'
+              : 'text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10'
+          }`}
+        >
+          {printPreview ? (
+            <>
+              <PenLine className="w-3.5 h-3.5" />
+              <span>{t.editor.backToEditor}</span>
+            </>
+          ) : (
+            <>
+              <Printer className="w-3.5 h-3.5" />
+              <span>{t.editor.printPreview}</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Main writing canvas */}
+      <div
+        ref={scrollerRef}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 md:px-10 py-6 flex justify-center relative"
+        onScroll={() => spellHover.closeMenu()}
+      >
+        {printPreview ? (
+          <div
+            key="print-preview"
+            className="gs-paper-surface gs-sheet-swap w-full max-w-[816px] min-h-[1056px] h-fit rounded-sm px-[1in] md:pl-[1.5in] md:pr-[1in] py-[0.85in] font-script mb-10"
+            style={{
+              backgroundColor: paper.bg,
+              color: paper.text,
+              borderColor: paper.border,
+              fontSize: `${Math.round((15 * zoom) / 100)}px`,
+              lineHeight: 1.32,
+            }}
+          >
+            {text.split('\n').map((line, idx) => {
+              const cls = classified[idx]?.cls ?? 'ACTION';
+              if (cls === 'BLANK') {
+                return <div key={idx} className="h-[1em]" />;
+              }
+              if (cls === 'ACT') {
+                return (
+                  <div
+                    key={idx}
+                    className="text-center font-bold text-[1.25em] mt-8 mb-4 pb-1 border-b border-current/25"
+                    style={{ color: colorMap.ACT ?? paper.text }}
+                  >
+                    {line.replace(/^\s*#+\s*/, '')}
+                  </div>
+                );
+              }
+              if (cls === 'SEQ') {
+                return (
+                  <div
+                    key={idx}
+                    className="text-center font-bold text-[1.08em] mt-6 mb-3"
+                    style={{ color: colorMap.SEQ ?? paper.text }}
+                  >
+                    {line.replace(/^\s*#+\s*/, '')}
+                  </div>
+                );
+              }
+              if (cls === 'SCENE') {
+                return (
+                  <div
+                    key={idx}
+                    data-scene={numbers[idx]}
+                    className="font-bold uppercase mt-6 mb-2"
+                    style={{ color: colorMap.SCENE ?? paper.text }}
+                  >
+                    {line}
+                  </div>
+                );
+              }
+              if (cls === 'CHARACTER') {
+                return (
+                  <div
+                    key={idx}
+                    className="font-bold uppercase mt-4"
+                    style={{ marginLeft: '2.0in', color: colorMap.CHARACTER ?? paper.text }}
+                  >
+                    {line}
+                  </div>
+                );
+              }
+              if (cls === 'PARENTHETICAL') {
+                return (
+                  <div
+                    key={idx}
+                    className="italic"
+                    style={{
+                      marginLeft: '1.45in',
+                      marginRight: '0.9in',
+                      color: colorMap.PARENTHETICAL ?? paper.text,
+                    }}
+                  >
+                    {line}
+                  </div>
+                );
+              }
+              if (cls === 'DIALOGUE') {
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      marginLeft: '0.95in',
+                      marginRight: '0.9in',
+                      color: colorMap.DIALOGUE ?? paper.text,
+                    }}
+                  >
+                    {line}
+                  </div>
+                );
+              }
+              if (cls === 'TRANSITION') {
+                return (
+                  <div
+                    key={idx}
+                    className="text-right font-bold uppercase mt-4 mb-2"
+                    style={{ color: colorMap.TRANSITION ?? paper.text }}
+                  >
+                    {line.replace(/^\s*>+\s*/, '')}
+                  </div>
+                );
+              }
+              return (
+                <div key={idx} className="my-1">
+                  {line}
+                </div>
+              );
+            })}
+          </div>
+        ) : highlightFilter ? (
+          <div
+            key={`filter-${highlightFilter}`}
+            className="gs-paper-surface gs-sheet-swap w-full max-w-[860px] h-fit min-h-[640px] rounded-sm px-10 md:px-16 py-12 mb-10"
+            style={{
+              backgroundColor: paper.bg,
+              color: paper.text,
+              borderColor: paper.border,
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-current/15">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="w-3.5 h-3.5 rounded-sm border border-black/25 shrink-0"
+                  style={{
+                    backgroundColor: highlights.categories[highlightFilter] ?? '#FFF1A8',
+                  }}
+                />
+                <span className="text-sm font-semibold">
+                  {t.editor.readingMode(highlightFilter, filteredChunks.length)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyFiltered}
+                  className="h-8 px-3 rounded-md border border-current/20 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-black/5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{t.editor.copyFragments}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetHighlightFilter(null)}
+                  className="h-8 px-3 rounded-md bg-neutral-900 text-white text-xs font-medium hover:opacity-90 cursor-pointer"
+                >
+                  {t.editor.showAll}
+                </button>
+              </div>
+            </div>
+            <div
+              className="font-script flex flex-col gap-4 whitespace-pre-wrap"
+              style={{ fontSize: `${scaledFontSize}px`, lineHeight: 1.6 }}
+            >
+              {filteredChunks.map((chunk, i) => (
+                <div
+                  key={`${chunk.start}-${i}`}
+                  className="rounded px-3 py-2"
+                  style={{
+                    backgroundColor: hexToRgba(
+                      highlights.categories[highlightFilter] ?? '#FFF1A8',
+                      isDarkPaper ? 0.34 : 0.45
+                    ),
+                  }}
+                >
+                  {chunk.content}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div
+            key="editor-sheet"
+            className="gs-sheet-swap w-full max-w-[860px] h-fit min-h-[560px] shrink-0 relative"
+          >
+            <div
+              data-gs-paper-target="true"
+              className="gs-paper-surface relative w-full min-h-[560px] rounded-sm overflow-visible"
+              style={{
+                backgroundColor: paper.bg,
+                color: paper.text,
+                borderColor: paper.border,
+              }}
+            >
+              {/* Synchronized formatted backdrop */}
+              <div
+                ref={backdropRef}
+                aria-hidden="true"
+                className="gs-editor-layer absolute inset-0 px-8 md:px-16 pt-12 pb-32 pointer-events-none select-none"
+                style={{ fontSize: `${scaledFontSize}px` }}
+              >
+                {Children.map(renderedBackdrop, (row, i) =>
+                  numbers[i] && isValidElement<Record<string, unknown>>(row)
+                    ? cloneElement(row, { 'data-scene': numbers[i] })
+                    : row
+                )}
+              </div>
+
+              {/* Native textarea overlay — the content height drives the parchment */}
+              <textarea
+                ref={textareaRef}
+                value={text}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  spellHover.closeMenu();
+                  onChangeText(val, true);
+                  syncActiveLine(e.currentTarget);
+                  updateAutocomplete(val, e.target.selectionStart);
+                  scheduleCaretReveal(e.currentTarget);
+                }}
+                onKeyDown={handleKeyDown}
+                onKeyUp={(e) => {
+                  syncActiveLine(e.currentTarget);
+                  scheduleCaretReveal(e.currentTarget);
+                }}
+                onClick={(e) => {
+                  syncActiveLine(e.currentTarget);
+                  scheduleCaretReveal(e.currentTarget);
+                }}
+                onSelect={(e) => {
+                  syncActiveLine(e.currentTarget);
+                  scheduleCaretReveal(e.currentTarget);
+                }}
+                onFocus={(e) => {
+                  syncActiveLine(e.currentTarget);
+                  scheduleCaretReveal(e.currentTarget);
+                }}
+                onBlur={() => setActiveLineIdx(-1)}
+                onMouseUp={() => brush && applyBrush(brush)}
+                onMouseMove={(e) => spellHover.handleMouseMove(e.clientX, e.clientY)}
+                onMouseLeave={spellHover.handleMouseLeave}
+                onContextMenu={spellHover.handleContextMenu}
+                spellCheck={spellEnabled && !spellReady}
+                lang={getSpellLanguageMeta(spellLang).bcp47}
+                autoCorrect="off"
+                autoCapitalize="off"
+                aria-label={t.editor.ariaLabel}
+                placeholder={t.editor.placeholder}
+                className="gs-editor-layer relative z-10 block w-full min-h-[560px] px-8 md:px-16 py-12 pb-32 bg-transparent resize-none outline-none overflow-hidden"
+                style={{
+                  color: 'transparent',
+                  caretColor: paper.text,
+                  fontSize: `${scaledFontSize}px`,
+                  cursor: brushCursor,
+                }}
+              />
+            </div>
+
+            {/* Autocomplete popover */}
+            {acItems.length > 0 && (
+              <div className="gs-glass-popover gs-pop-up absolute left-10 bottom-3 z-30 rounded-xl p-1.5 min-w-[240px] max-w-[320px]">
+                <div className="px-2 py-1 text-[11px] font-medium text-[var(--gs-muted)]">
+                  {t.editor.autocompleteHint}
+                </div>
+                {acItems.map((item, idx) => (
+                  <button
+                    key={`${item.kind}-${item.name}`}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      acceptAutocomplete(item);
+                    }}
+                    style={{ animationDelay: `${idx * 20}ms` }}
+                    className={`gs-menu-item gs-press w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-3 cursor-pointer ${
+                      idx === acIndex
+                        ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                        : 'text-[var(--gs-text)] hover:bg-black/6 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="font-semibold truncate">{item.name}</span>
+                    <span className="text-[11px] opacity-70 shrink-0">
+                      {item.kind === 'character' ? t.editor.kindCharacter : t.editor.kindLocation}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom highlight bar */}
+      <div className="gs-glass-toolbar border-t px-3 py-1.5 flex items-center flex-wrap gap-2 shrink-0">
+        <div className="flex items-center gap-1.5">
+          <span
+            className="w-3.5 h-3.5 rounded-sm border border-black/25 shrink-0"
+            style={{
+              backgroundColor: highlights.categories[activeHighlight] ?? '#FFF1A8',
+            }}
+          />
+          <select
+            value={activeHighlight}
+            onChange={(e) => onChangeActiveHighlight(e.target.value)}
+            aria-label={t.editor.highlightCatAria}
+            className="h-8 px-2.5 rounded-md bg-black/5 dark:bg-white/8 border border-[var(--gs-border)] text-xs font-medium text-[var(--gs-text)] focus:outline-none cursor-pointer"
+          >
+            {categoryNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => toggleBrush('paint')}
+          title={t.editor.highlightTooltip}
+          aria-pressed={brush === 'paint'}
+          className={`gs-press h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 text-[var(--gs-text)] whitespace-nowrap shrink-0 cursor-pointer ${
+            brush === 'paint' ? 'bg-black/12 dark:bg-white/16 ring-1 ring-[var(--gs-border)] font-semibold' : 'hover:bg-black/8 dark:hover:bg-white/10'
+          }`}
+        >
+          <Highlighter className="w-3.5 h-3.5" />
+          <span>{t.editor.highlight}</span>
+        </button>
+
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => toggleBrush('erase')}
+          title={t.editor.clearHighlightTooltip}
+          aria-pressed={brush === 'erase'}
+          className={`gs-press h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 text-[var(--gs-text)] whitespace-nowrap shrink-0 cursor-pointer ${
+            brush === 'erase' ? 'bg-black/12 dark:bg-white/16 ring-1 ring-[var(--gs-border)] font-semibold' : 'hover:bg-black/8 dark:hover:bg-white/10'
+          }`}
+        >
+          <Eraser className="w-3.5 h-3.5" />
+          <span>{t.editor.clearHighlight}</span>
+        </button>
+
+        {/* Filter dropdown */}
+        <div className="relative" ref={filterMenuRef}>
+          <button
+            type="button"
+            onClick={() => setFilterOpen((o) => !o)}
+            className="gs-press h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>{highlightFilter ? t.editor.onlyCat(highlightFilter) : t.editor.view}</span>
+            <ChevronDown
+              className={`w-3 h-3 opacity-60 transition-transform duration-200 ${
+                filterOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {filterOpen && (
+            <div className="gs-glass-popover gs-pop-up absolute bottom-full left-0 mb-2 min-w-[208px] rounded-xl p-1.5 z-40">
+              <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--gs-muted)]">
+                {t.editor.viewOnly}
+              </div>
+              {categoryNames.map((name, idx) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => {
+                    onSetHighlightFilter(name);
+                    setFilterOpen(false);
+                  }}
+                  style={{ animationDelay: `${idx * 24}ms` }}
+                  className="gs-menu-item gs-press w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 hover:translate-x-0.5 flex items-center gap-2 cursor-pointer"
+                >
+                  <span
+                    className="w-3 h-3 rounded-sm border border-black/25 shrink-0"
+                    style={{ backgroundColor: highlights.categories[name] }}
+                  />
+                  <span className="flex-1 truncate">{name}</span>
+                  {highlightFilter === name && <span className="gs-check-pop text-[11px]">✓</span>}
+                </button>
+              ))}
+              <div className="my-1 border-t border-[var(--gs-border)]" />
+              <button
+                type="button"
+                onClick={() => {
+                  onSetHighlightFilter(null);
+                  setFilterOpen(false);
+                }}
+                className="gs-press w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 hover:translate-x-0.5 flex items-center justify-between cursor-pointer"
+              >
+                <span>{t.editor.showAll}</span>
+                {!highlightFilter && <span className="gs-check-pop text-[11px]">✓</span>}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onSetHighlightFilter(null)}
+          title={t.editor.showAllTooltip}
+          className="gs-press h-8 px-2.5 rounded-md text-xs font-medium text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          {t.common.all}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenManageHighlights}
+          title={t.editor.manageCatsTitle}
+          aria-label={t.editor.manageCatsAria}
+          className="gs-press group h-8 w-8 rounded-md flex items-center justify-center text-[var(--gs-text)] hover:bg-black/8 dark:hover:bg-white/10 shrink-0 cursor-pointer"
+        >
+          <Settings2 className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-45" />
+        </button>
+
+        <div className="flex-1 min-w-2" />
+
+        <SpellcheckPopover
+          enabled={spellEnabled}
+          loading={spellLoading}
+          primaryLang={spellLang}
+          extraLangs={spellExtraLangs}
+          errors={spellingErrors}
+          context={spellContext}
+          onJumpToError={jumpToSpellError}
+          onReplaceError={replaceSpellError}
+          onIgnoreWord={onIgnoreWord}
+          onAddPersonalWord={onAddPersonalWord}
+          onOpenSettings={onOpenSpellcheck}
+        />
+
+        <span className="w-px h-4 bg-[var(--gs-border)] shrink-0" />
+
+        {/* Live counts */}
+        <span className="text-xs text-[var(--gs-muted)] tabular-nums whitespace-nowrap">
+          {t.editor.counts(words, pages.toFixed(1), paragraphs, lineCount, text.length)}
+        </span>
+      </div>
+
+      {spellHover.target && (
+        <SpellHoverMenu
+          error={spellHover.target.error}
+          anchorRect={spellHover.target.rect}
+          primaryLang={spellLang}
+          extraLangs={spellExtraLangs}
+          context={spellContext}
+          onReplace={replaceSpellError}
+          onIgnore={onIgnoreWord}
+          onAddPersonal={onAddPersonalWord}
+          onOpenSettings={onOpenSpellcheck}
+          onClose={spellHover.closeMenu}
+          onPointerEnter={spellHover.handleMenuPointerEnter}
+          onPointerLeave={spellHover.handleMenuPointerLeave}
+        />
+      )}
+    </div>
+  );
+}

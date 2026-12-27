@@ -1,47 +1,14 @@
-# Compilación Meson / Ninja
-/build/
-/builddir/
-/meson-private/
-/meson-logs/
-/meson-info/
+# Dependencias y compilados
+node_modules/
+dist/
+*.deb
+*.apk
+*.tsbuildinfo
 
-# Flatpak Builder y repositorios de exportación
-/.flatpak-builder/
-/repo/
-*.flatpak
-
-# Python
-__pycache__/
-*.py[cod]
-
-# Artefactos generados (los produce Meson, no se versionan)
-*.gresource
-
-# Temporales de editor
-*.save
-*.bak
-
-# Repositorio independiente para el envío a Flathub
-/flathub/
-.flatpak-builder/
-builddir/
-build/
-_build/
-.var/
-*.pyc
-*.orig
-*.rej
-*.bak[0-9]*
-*.antes_*
-*.con_*
-*~
-*.swp
+# Herramientas locales
+.claude/
+Claude outputs/
+.buildconfig
 .vscode/
-.idea/
+*.log
 .DS_Store
-reportes/
-repo/
-*.tar.gz
-
-/build-dir/
-REPORTE_*.txt

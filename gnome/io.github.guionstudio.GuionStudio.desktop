@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=GuionStudio
+Comment=Editor de guiones audiovisuales con fichas narrativas, escaleta y corrector multilingüe
+Exec=guionstudio
+Icon=io.github.guionstudio.GuionStudio
+Terminal=false
+Type=Application
+Categories=Office;AudioVideo;Utility;
+Keywords=guion;screenplay;escritura;cine;fountain;
+StartupNotify=true
+StartupWMClass=io.github.guionstudio.GuionStudio

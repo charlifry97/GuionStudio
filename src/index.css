@@ -1,0 +1,694 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-script: 'Courier Prime', 'Courier New', monospace;
+
+    /* Organic motion tokens */
+    --gs-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --gs-spring-soft: cubic-bezier(0.22, 1.24, 0.36, 1);
+    --gs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --gs-ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+    --gs-glass-level: 0.75;
+    --gs-chrome-bg: #f2f1ee;
+    --gs-sidebar-bg: #f4f3f0;
+    --gs-toolbar-bg: #f0efeb;
+    --gs-popover-bg: #f9f8f6;
+    --gs-card-bg: #ffffff;
+    --gs-border: rgba(24, 24, 27, 0.10);
+    --gs-text: #1c1b18;
+    --gs-muted: #5d5a53;
+    --gs-paper-bg: #f1eee5;
+    --gs-paper-text: #24221e;
+    --gs-paper-border: #d8d1c3;
+  }
+
+  .dark {
+    --gs-chrome-bg: #1c1d20;
+    --gs-sidebar-bg: #18191c;
+    --gs-toolbar-bg: #1e1f23;
+    --gs-popover-bg: #222328;
+    --gs-card-bg: #282a2f;
+    --gs-border: rgba(255, 255, 255, 0.10);
+    --gs-text: #f1efe9;
+    --gs-muted: #a8a49c;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    color: var(--gs-text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: #e9e7e2;
+  }
+
+  .dark body,
+  html.dark body {
+    background-color: #16171a;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+.gs-ambient-bg {
+  background-color: #ebe9e4;
+  background-image:
+    radial-gradient(circle at 90% 4%, rgba(162, 162, 160, 0.34), transparent 44%),
+    radial-gradient(circle at 80% 38%, rgba(122, 122, 126, 0.22), transparent 36%),
+    radial-gradient(circle at 88% 66%, rgba(200, 198, 192, 0.28), transparent 32%),
+    radial-gradient(circle at 22% 84%, rgba(110, 114, 122, 0.24), transparent 42%),
+    radial-gradient(circle at 6% 22%, rgba(146, 146, 144, 0.28), transparent 40%);
+  background-size: 130% 130%;
+  transition: background-color 420ms var(--gs-ease-out);
+}
+
+.dark .gs-ambient-bg {
+  background-color: #151619;
+  background-image:
+    radial-gradient(circle at 90% 4%, rgba(92, 98, 112, 0.30), transparent 44%),
+    radial-gradient(circle at 80% 38%, rgba(58, 66, 78, 0.28), transparent 36%),
+    radial-gradient(circle at 88% 66%, rgba(74, 78, 86, 0.22), transparent 32%),
+    radial-gradient(circle at 22% 84%, rgba(50, 56, 66, 0.32), transparent 42%),
+    radial-gradient(circle at 6% 22%, rgba(68, 70, 76, 0.24), transparent 40%);
+  background-size: 130% 130%;
+}
+
+.gs-glass-bar {
+  background-color: var(--gs-chrome-bg);
+  border-color: var(--gs-border);
+  transition: background-color 260ms var(--gs-ease-out), border-color 260ms var(--gs-ease-out);
+}
+
+.gs-glass-sidebar {
+  background-color: var(--gs-sidebar-bg);
+  border-color: var(--gs-border);
+  transition: background-color 260ms var(--gs-ease-out), border-color 260ms var(--gs-ease-out);
+}
+
+.gs-glass-toolbar {
+  background-color: var(--gs-toolbar-bg);
+  border-color: var(--gs-border);
+  transition: background-color 260ms var(--gs-ease-out), border-color 260ms var(--gs-ease-out);
+}
+
+.gs-glass-popover {
+  background-color: var(--gs-popover-bg);
+  border: 1px solid var(--gs-border);
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.20), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.gs-paper-surface {
+  background-color: var(--gs-paper-bg);
+  color: var(--gs-paper-text);
+  border: 1px solid var(--gs-paper-border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07), 0 1px 4px rgba(0, 0, 0, 0.05);
+  transition:
+    background-color 360ms var(--gs-ease-out),
+    color 360ms var(--gs-ease-out),
+    border-color 360ms var(--gs-ease-out),
+    box-shadow 300ms var(--gs-ease-out);
+}
+
+.gs-editor-layer {
+  font-family: var(--font-script);
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: 0px;
+  tab-size: 4;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Smooth collapsible accordion using CSS Grid */
+.gs-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 340ms var(--gs-spring-soft),
+    opacity 220ms var(--gs-ease-out);
+}
+
+.gs-accordion[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.gs-accordion > div {
+  overflow: hidden;
+}
+
+/* Smooth collapsible sidebar shell */
+.gs-sidebar-shell {
+  width: var(--gs-structure-w, 272px);
+  opacity: 1;
+  transform: translateX(0);
+  overflow: hidden;
+  flex-shrink: 0;
+  transition:
+    width 380ms var(--gs-spring-soft),
+    opacity 240ms var(--gs-ease-out),
+    transform 360ms var(--gs-spring-soft);
+}
+
+.gs-sidebar-shell[data-open='false'] {
+  width: 0px;
+  opacity: 0;
+  transform: translateX(-18px);
+  pointer-events: none;
+}
+
+/* Mientras se arrastra el borde de un panel: sin transiciones ni selección de texto */
+html.gs-resizing,
+html.gs-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+.gs-folder-panel {
+  transition: width 320ms var(--gs-ease-out);
+}
+html.gs-resizing .gs-sidebar-shell,
+html.gs-resizing .gs-folder-panel {
+  transition: none;
+}
+
+/* Tactile button bounce */
+.gs-press {
+  transition:
+    transform 220ms var(--gs-spring),
+    background-color 180ms var(--gs-ease-out),
+    color 180ms var(--gs-ease-out),
+    border-color 180ms var(--gs-ease-out),
+    opacity 180ms var(--gs-ease-out),
+    box-shadow 220ms var(--gs-ease-out);
+}
+
+.gs-press:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.gs-hover-lift {
+  transition:
+    transform 260ms var(--gs-spring),
+    box-shadow 260ms var(--gs-ease-out),
+    border-color 220ms var(--gs-ease-out),
+    background-color 220ms var(--gs-ease-out);
+}
+
+.gs-hover-lift:hover {
+  transform: translateY(-2px);
+}
+
+.gs-hover-lift:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Animated sliding thumb for segmented controls */
+.gs-seg-thumb {
+  transition: transform 340ms var(--gs-spring), width 300ms var(--gs-spring);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+  .gs-enter {
+    animation: gs-fade-rise 420ms var(--gs-spring-soft) both;
+  }
+
+  .gs-pop {
+    transform-origin: top right;
+    animation: gs-popover-unfold 280ms var(--gs-spring) both;
+  }
+
+  .gs-pop-up {
+    transform-origin: bottom left;
+    animation: gs-popover-unfold-up 260ms var(--gs-spring) both;
+  }
+
+  .gs-pop-center {
+    transform-origin: center;
+    animation: gs-modal-pop 340ms var(--gs-spring) both;
+  }
+
+  .gs-menu-item {
+    animation: gs-menu-item-in 260ms var(--gs-spring-soft) both;
+  }
+
+  .gs-modal-backdrop {
+    animation: gs-backdrop-in 240ms var(--gs-ease-out) both;
+  }
+
+  .gs-modal-backdrop[data-closing='true'] {
+    animation: gs-backdrop-out 190ms var(--gs-ease-in) both;
+  }
+
+  .gs-modal-panel {
+    transform-origin: center bottom;
+    animation: gs-modal-pop 340ms var(--gs-spring) both;
+  }
+
+  .gs-modal-panel[data-closing='true'] {
+    animation: gs-modal-out 180ms var(--gs-ease-in) both;
+  }
+
+  .gs-tab-in {
+    transform-origin: left center;
+    animation: gs-tab-pop 300ms var(--gs-spring) both;
+  }
+
+  .gs-dot-pop {
+    animation: gs-dot-pulse 280ms var(--gs-spring) both;
+  }
+
+  .gs-view-swap {
+    animation: gs-view-in 320ms var(--gs-spring-soft) both;
+  }
+
+  .gs-sheet-swap {
+    animation: gs-sheet-in 360ms var(--gs-spring-soft) both;
+  }
+
+  .gs-panel-swap {
+    animation: gs-panel-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .gs-check-pop {
+    animation: gs-check-bounce 420ms var(--gs-spring) both;
+  }
+
+  .gs-toast-in {
+    animation: gs-toast-spring 380ms var(--gs-spring) both;
+  }
+
+  .gs-outline-moved {
+    animation: gs-outline-flash 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes gs-ambient-drift {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 60%;
+  }
+  100% {
+    background-position: 20% 100%;
+  }
+}
+
+@keyframes gs-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gs-popover-unfold {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.88);
+    filter: blur(4px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes gs-popover-unfold-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes gs-menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gs-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gs-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes gs-modal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.91);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gs-modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+
+@keyframes gs-tab-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gs-dot-pulse {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes gs-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gs-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gs-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gs-check-bounce {
+  0% {
+    transform: scale(0.4) rotate(-25deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.22) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes gs-toast-spring {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gs-outline-flash {
+  0% {
+    background-color: rgba(120, 120, 128, 0.22);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .gs-accordion,
+  .gs-sidebar-shell,
+  .gs-press,
+  .gs-hover-lift,
+  .gs-seg-thumb,
+  .gs-paper-surface,
+  .gs-glass-bar,
+  .gs-glass-sidebar,
+  .gs-glass-toolbar {
+    transition: none !important;
+  }
+}
+
+/* Custom crisp scrollbars */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 120, 120, 0.28);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 180ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 120, 120, 0.48);
+  background-clip: padding-box;
+}
+
+/* Tarjetas de estructura y escaleta */
+@media (prefers-reduced-motion: no-preference) {
+  .gs-card {
+    animation: gs-card-deal 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transform-origin: center center;
+    transition: translate 560ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 560ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .gs-card:hover {
+    translate: 3px -1px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.13);
+  }
+}
+/* Escaleta: la sinopsis se despliega al pasar el ratón, sin saltos; las tarjetas
+   de debajo se apartan acompañando el movimiento */
+@property --gs-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 14px;
+}
+.gs-synopsis {
+  display: block;
+  overflow: hidden;
+  max-height: 2.75em;
+  --gs-fade: 14px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gs-fade)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gs-fade)), transparent);
+  transition:
+    max-height 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    --gs-fade 300ms ease,
+    color 240ms ease;
+}
+.gs-escaleta-card:hover .gs-synopsis {
+  max-height: var(--gs-full, 24em);
+  --gs-fade: 0px;
+  color: var(--gs-text);
+  /* Pequeña espera: al recorrer la lista con el ratón no se abren todas */
+  transition-delay: 120ms, 120ms, 0ms;
+}
+.gs-escaleta-card {
+  transition:
+    translate 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    scale 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease;
+}
+.gs-escaleta-card:active {
+  scale: 0.985;
+}
+
+/* Estructura: el título largo se despliega al pasar el ratón, con la misma suavidad */
+.gs-outline-title {
+  display: block;
+  overflow: hidden;
+  line-height: 1.34em;
+  max-height: 1.34em;
+  --gs-fade: 22px;
+  /* Cerrado, el final de la línea se difumina en lugar de cortarse */
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 var(--gs-fade)),
+    linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 1.34em, 100% 100%;
+  -webkit-mask-position: 0 0, 0 1.34em;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: linear-gradient(to left, transparent 0, #000 var(--gs-fade)), linear-gradient(#000, #000);
+  mask-size: 100% 1.34em, 100% 100%;
+  mask-position: 0 0, 0 1.34em;
+  mask-repeat: no-repeat;
+  transition:
+    max-height 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    --gs-fade 300ms ease;
+}
+.gs-outline-card:hover .gs-outline-title {
+  max-height: var(--gs-full, 6em);
+  --gs-fade: 0px;
+  transition-delay: 120ms;
+}
+/* Mientras se arrastra no se despliega nada: las medidas deben quedarse quietas */
+.gs-dragging .gs-outline-title {
+  max-height: 1.34em !important;
+  transition: none;
+}
+.gs-outline-card {
+  transition:
+    translate 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    scale 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gs-outline-card:active {
+  scale: 0.985;
+}
+
+@keyframes gs-card-deal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Numeración automática de escenas, en el margen (no altera el texto) */
+[data-scene] {
+  position: relative;
+}
+[data-scene]::before {
+  content: attr(data-scene) '.';
+  position: absolute;
+  right: 100%;
+  top: 0;
+  margin-right: 0.5em;
+  font-weight: 700;
+}
+
+html.gs-paper-pending [data-gs-paper-target] {
+  opacity: 0;
+}
+
+
+/* Tarjeta de Inicio: cada mancha de color se desplaza con el ratón (--hx, --hy de −1 a 1),
+   unas más que otras, para dar profundidad. Sin ratón vuelve a su sitio. */
+.gs-hero {
+  --hx: 0;
+  --hy: 0;
+  --mx: 0;
+  --my: 0;
+  /* Imán: se desplaza hacia el ratón y el lado más cercano se levanta hacia él,
+     como atraído; la sombra se va al lado contrario */
+  transform: perspective(1100px)
+    translate3d(calc(var(--mx) * 12px), calc(var(--my) * 8px), 0)
+    rotateY(calc(var(--mx) * -5deg)) rotateX(calc(var(--my) * 5deg));
+  will-change: transform;
+  background-clip: padding-box;
+  box-shadow:
+    0 2px 4px rgba(10, 20, 40, 0.08),
+    calc(var(--mx) * -6px) calc(12px - var(--my) * 4px) 26px -6px rgba(10, 20, 40, 0.24),
+    calc(var(--mx) * -14px) calc(34px - var(--my) * 8px) 64px -16px rgba(10, 30, 70, 0.42);
+  background:
+    radial-gradient(ellipse 55% 90% at calc(96% + var(--hx) * 14%) calc(108% + var(--hy) * 16%), rgb(245, 212, 9) 0%, rgba(245, 212, 9, 0.55) 35%, transparent 70%),
+    radial-gradient(ellipse 70% 120% at calc(78% - var(--hx) * 18%) calc(-10% - var(--hy) * 14%), rgb(203, 15, 16) 0%, rgba(203, 15, 16, 0.85) 40%, transparent 72%),
+    radial-gradient(ellipse 45% 70% at calc(4% + var(--hx) * 10%) calc(112% + var(--hy) * 10%), rgba(203, 15, 16, 0.7), transparent 70%),
+    linear-gradient(calc(120deg + var(--hx) * 14deg), rgb(1, 62, 122), rgb(1, 92, 171));
+}
+
+/* La tarjeta flota en el aire: sube y baja despacio, con un leve vaivén */
+.gs-hero-float {
+  animation: gs-hero-float 7s ease-in-out infinite;
+}
+@keyframes gs-hero-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(-0.25deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gs-hero-float { animation: none; }
+}

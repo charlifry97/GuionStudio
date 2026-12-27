@@ -1,0 +1,194 @@
+export type ScriptElementType =
+  | 'ACT'
+  | 'SEQ'
+  | 'SCENE'
+  | 'ACTION'
+  | 'CHARACTER'
+  | 'PARENTHETICAL'
+  | 'DIALOGUE'
+  | 'TRANSITION'
+  | 'BLANK';
+
+export type EditableElementType = Exclude<ScriptElementType, 'BLANK'>;
+
+export interface ClassifiedLine {
+  start: number;
+  end: number;
+  cls: ScriptElementType;
+}
+
+export interface OutlineItem {
+  type: 'ACT' | 'SEQ' | 'SCENE';
+  offset: number;
+  line: number;
+  text: string;
+}
+
+export type HighlightCategories = Record<string, string>;
+
+export interface HighlightRange {
+  category: string;
+  start: number;
+  end: number;
+}
+
+export interface HighlightsPayload {
+  categories: HighlightCategories;
+  ranges: HighlightRange[];
+}
+
+export type StorySectionKey = 'Argumento' | 'Sinopsis' | 'Storyline' | 'Logline';
+
+export type StorySections = Record<StorySectionKey, string>;
+
+export interface ProjectMetadata {
+  guionista: string;
+  version: string;
+  fecha: string;
+  productora: string;
+  'tipo de metraje': string;
+  titulo?: string;
+}
+
+export interface RecoveryMeta {
+  session_id: string;
+  base_file: string;
+  saved_at: number;
+  reason: string;
+}
+
+export interface GuionProjectFile {
+  version: 2;
+  application: 'GuionStudio';
+  title: string;
+  metadata: ProjectMetadata;
+  content: string;
+  story_sections: StorySections;
+  highlights: HighlightsPayload;
+  recovery?: RecoveryMeta;
+}
+
+export type ViewMode = 'script' | 'story' | 'refs';
+
+export type SidebarTab = 'outline' | 'escaleta' | 'characters' | 'locations';
+
+export interface ProjectDocument {
+  id: string;
+  fileName: string | null;
+  filePath?: string | null;
+  importedFrom: string | null;
+  projectTitle: string;
+  metadata: ProjectMetadata;
+  content: string;
+  storySections: StorySections;
+  highlights: HighlightsPayload;
+  activeHighlight: string;
+  highlightFilter: string | null;
+  viewMode: ViewMode;
+  modified: boolean;
+  autosaveId: string;
+  undoStack: string[];
+  redoStack: string[];
+  storyUndo: Record<StorySectionKey, string[]>;
+  storyRedo: Record<StorySectionKey, string[]>;
+  activeStorySection: StorySectionKey;
+}
+
+export interface RecentProjectEntry {
+  id: string;
+  name: string;
+  filePath?: string | null;
+  title: string;
+  updatedAt: number;
+  project: GuionProjectFile;
+}
+
+export interface LocalProjectSummary {
+  path: string;
+  name: string;
+  folder: string;
+  title: string;
+  updatedAt: number;
+  size: number;
+  source: 'docs' | 'legacy-recent';
+}
+
+export interface RecoveryEntry {
+  id: string;
+  title: string;
+  savedAt: number;
+  baseFile: string;
+  project: GuionProjectFile;
+}
+
+export type PaperPresetName =
+  | 'Marfil'
+  | 'Blanco'
+  | 'Sepia'
+  | 'Verde suave'
+  | 'Gris'
+  | 'Noche';
+
+export interface PaperPreset {
+  bg: string;
+  text: string;
+  border: string;
+  swatch: string;
+}
+
+export type ExportFormat = 'docx' | 'pdf' | 'txt' | 'html' | 'rtf' | 'fountain' | 'fdx';
+
+export type PartialSectionName =
+  | 'Sinopsis'
+  | 'Argumento'
+  | 'Guion'
+  | 'Logline'
+  | 'Storyline';
+
+export type SpellLanguage =
+  | 'es_ES'
+  | 'es_MX'
+  | 'es_AR'
+  | 'en_US'
+  | 'en_GB'
+  | 'fr_FR'
+  | 'pt_BR'
+  | 'it_IT';
+
+export interface SpellingError {
+  word: string;
+  start: number;
+  end: number;
+}
+
+export interface MemorySuggestion {
+  kind: 'character' | 'location';
+  name: string;
+}
+
+export interface SearchMatch {
+  source: 'Guion' | StorySectionKey;
+  start: number;
+  end: number;
+  context: string;
+  sentence: string;
+  location: string;
+}
+
+export interface ToastMessage {
+  id: string;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  duration?: number;
+}
+
+export interface ShortcutDefinition {
+  id: string;
+  label: string;
+  defaultAccel: string;
+}
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+export type UILanguage = 'es' | 'en' | 'fr' | 'pt';
