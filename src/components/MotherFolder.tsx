@@ -55,7 +55,8 @@ export function MotherFolder({
   const [newPaper, setNewPaper] = useState<{ name: string; fmt: ExportFormat } | null>(null);
   const [data, setData] = useState<Reply | null>(null);
   const [parent, setParent] = useState('');
-  const [name, setName] = useState('');
+  // Carpeta nueva: el nombre se pide en una ventanita (null = cerrada)
+  const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set(['']));
   const [menu, setMenu] = useState<{ path: string; dir: boolean; x: number; y: number } | null>(null);
@@ -144,8 +145,9 @@ export function MotherFolder({
   }, [menu]);
 
   const create = async () => {
-    if (name.trim() && (await call('create', { parent, name }))) {
-      setName('');
+    const folder = (name ?? '').trim();
+    setName(null);
+    if (folder && (await call('create', { parent, name: folder }))) {
       setExpanded((prev) => new Set(prev).add(parent));
     }
   };
@@ -329,7 +331,7 @@ export function MotherFolder({
       pressRef.current = null;
       if (!pending) return;
       // Con un diálogo abierto (borrar, editar información…) no se coge nada
-      if (editing || deleting || renaming || newPaper || dups || document.querySelector('.gs-modal-backdrop, [role="alertdialog"]')) return;
+      if (editing || deleting || renaming || newPaper || dups || name !== null || document.querySelector('.gs-modal-backdrop, [role="alertdialog"]')) return;
       navigator.vibrate?.(12);
       // Al soltar llega un clic: no debe abrir el archivo ni plegar la carpeta
       draggedRef.current = true;
@@ -738,6 +740,44 @@ export function MotherFolder({
           document.body
         )}
 
+      {name !== null &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/35 p-4 text-[var(--gs-text)]"
+            onKeyDown={(e) => e.key === 'Escape' && setName(null)}
+          >
+            <div role="dialog" aria-label="Carpeta nueva" className="gs-glass-popover rounded-xl w-full max-w-[380px] p-5 flex flex-col gap-3">
+              <h2 className="text-base font-bold">Carpeta nueva</h2>
+              <p className="text-xs text-[var(--gs-muted)] break-all">
+                Se crea en <b className="text-[var(--gs-text)]">{parent || 'Carpeta madre'}</b>
+              </p>
+              <input
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && void create()}
+                placeholder="Nombre de la carpeta"
+                aria-label="Nombre de la carpeta"
+                className="w-full h-9 px-3 rounded-lg border border-[var(--gs-border)] bg-transparent text-sm select-text"
+              />
+              <div className="flex justify-end gap-2 pt-1">
+                <button type="button" className="h-8 px-4 rounded-lg border border-[var(--gs-border)] text-xs font-medium cursor-pointer" onClick={() => setName(null)}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={!name.trim()}
+                  className="h-8 px-4 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-xs font-bold cursor-pointer disabled:opacity-40"
+                  onClick={() => void create()}
+                >
+                  Crear
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
       {newPaper &&
         createPortal(
           <div
@@ -860,6 +900,15 @@ export function MotherFolder({
           </button>
           <button
             type="button"
+            className={square}
+            onClick={() => setName('')}
+            title={`Crear carpeta en ${parent.split('/').pop() || 'Carpeta madre'}`}
+            aria-label="Crear carpeta"
+          >
+            <FolderPlus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
             className={`${square} disabled:opacity-40`}
             disabled={!data?.entries.some((e) => !e.dir && e.path === selected)}
             onClick={() => setEditing(selected)}
@@ -936,19 +985,6 @@ export function MotherFolder({
         )}
         {error && <p className="text-xs text-red-600 break-words">{error}</p>}
         {!error && data?.notice && <p className="text-xs text-[var(--gs-muted)] break-words">{data.notice}</p>}
-        <div className="flex gap-1.5">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void create()}
-            placeholder={`Nueva carpeta en ${parent.split('/').pop() || 'Carpeta madre'}`}
-            aria-label="Nombre de la carpeta nueva"
-            className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-[var(--gs-border)] bg-transparent text-xs select-text"
-          />
-          <button type="button" className={square} onClick={() => void create()} title="Crear carpeta" aria-label="Crear carpeta">
-            <FolderPlus className="w-4 h-4" />
-          </button>
-        </div>
       </div>
       {syncing && <LanSyncDialog project={project} anchor={syncButton.current} onClose={() => setSyncing(false)} />}
     </aside>
