@@ -480,6 +480,9 @@ export function MotherFolder({
 
   const button =
     'gs-press h-8 px-3 rounded-lg border border-[var(--gs-border)] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer';
+  // Botón cuadrado de solo icono para la fila de acciones
+  const square =
+    'gs-press w-9 h-9 shrink-0 rounded-lg border border-[var(--gs-border)] inline-flex items-center justify-center hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer';
 
   if (!open) {
     // Recogida: no ocupa columna; solo sobresale una pestaña del borde derecho
@@ -756,36 +759,71 @@ export function MotherFolder({
       )}
 
       <div className="p-3 border-t border-[var(--gs-border)] flex flex-col gap-2 shrink min-h-0 max-h-[70%] overflow-y-auto">
-        <div className="flex gap-2">
+        {/* Acciones en una fila de botones cuadrados; el nombre sale al pasar el ratón */}
+        <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Acciones de la Carpeta madre">
           <button
             type="button"
-            className={`${button} flex-1 justify-center disabled:opacity-40`}
+            className={`${square} disabled:opacity-40`}
             disabled={!data?.entries.some((e) => !e.dir && e.path === selected)}
             onClick={() => setEditing(selected)}
+            title="Editar información del archivo seleccionado"
+            aria-label="Editar información"
           >
-            <FilePen className="w-3.5 h-3.5" /> Editar información
+            <FilePen className="w-4 h-4" />
           </button>
           <button
             type="button"
-            className={`${button} justify-center disabled:opacity-40`}
+            className={`${square} disabled:opacity-40`}
             disabled={!data?.entries.some((e) => !e.dir && e.path === selected)}
             onClick={() => setDeleting({ path: selected, dir: false })}
             title="Mover el archivo seleccionado a la papelera"
             aria-label="Borrar archivo"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4" />
           </button>
+          <button
+            type="button"
+            className={`${square} disabled:opacity-40`}
+            disabled={Boolean(dupScan) || !data?.entries.some((e) => !e.dir)}
+            onClick={() => void scanDuplicates()}
+            title="Buscar duplicados: archivos con el mismo contenido (99 % o más); se queda el más antiguo"
+            aria-label="Buscar duplicados"
+          >
+            <CopyX className="w-4 h-4" />
+          </button>
+          {!android && (
+            <>
+              <button type="button" className={square} onClick={() => void call('open', { path: parent })} title="Abrir en Archivos" aria-label="Abrir en Archivos">
+                <FolderOpen className="w-4 h-4" />
+              </button>
+              <button type="button" className={square} onClick={() => void call('move')} title="Cambiar ubicación de la Carpeta madre" aria-label="Cambiar ubicación">
+                <FolderInput className="w-4 h-4" />
+              </button>
+            </>
+          )}
+          {/* Siempre a la vista; sin el puente nativo (navegador) se ve desactivado */}
+          <span
+            className="flex"
+            title={foldersBridge() ? 'Sincronización LAN: pasar Carpetas madre y proyectos entre el móvil y el PC por wifi' : 'Sincronización LAN: disponible en la aplicación instalada'}
+          >
+            <button
+              ref={syncButton}
+              type="button"
+              className={`${square} disabled:opacity-40 disabled:pointer-events-none ${syncing ? 'bg-black/8 dark:bg-white/10' : ''}`}
+              disabled={!foldersBridge()}
+              aria-expanded={syncing}
+              aria-label="Sincronización LAN"
+              onClick={() => setSyncing((v) => !v)}
+            >
+              <Wifi className="w-4 h-4" />
+            </button>
+          </span>
         </div>
-        <button
-          type="button"
-          className={`${button} justify-center disabled:opacity-40`}
-          disabled={Boolean(dupScan) || !data?.entries.some((e) => !e.dir)}
-          onClick={() => void scanDuplicates()}
-          title="Busca archivos con el mismo contenido (99 % o más) y deja solo el más antiguo"
-        >
-          <CopyX className="w-3.5 h-3.5" />
-          {dupScan ? `Analizando ${dupScan.done} de ${dupScan.total}…` : 'Buscar duplicados'}
-        </button>
+        {dupScan && (
+          <p className="text-xs text-[var(--gs-muted)]">
+            Buscando duplicados: {dupScan.done} de {dupScan.total}…
+          </p>
+        )}
         {dupNotice && <p className="text-xs text-[var(--gs-muted)] break-words">{dupNotice}</p>}
         {ordering && <p className="text-xs text-[var(--gs-muted)]">Numerando versiones…</p>}
         {android && !storageOk && (
@@ -803,42 +841,19 @@ export function MotherFolder({
         {!error && data?.notice && <p className="text-xs text-[var(--gs-muted)] break-words">{data.notice}</p>}
         <p className="text-[11px] text-[var(--gs-muted)]">Arrastra los archivos dentro de su carpeta: el primero es la versión 1.</p>
         <p className="text-[11px] text-[var(--gs-muted)] break-all">{data?.root}</p>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && void create()}
-          placeholder={`Nueva carpeta en ${parent.split('/').pop() || 'Carpeta madre'}`}
-          className="w-full h-8 px-3 rounded-lg border border-[var(--gs-border)] bg-transparent text-xs select-text"
-        />
-        <button type="button" className={`${button} justify-center`} onClick={() => void create()}>
-          <FolderPlus className="w-3.5 h-3.5" /> Crear carpeta
-        </button>
-        {!android && (
-          <>
-            <button type="button" className={`${button} justify-center`} onClick={() => void call('open', { path: parent })}>
-              <FolderOpen className="w-3.5 h-3.5" /> Abrir en Archivos
-            </button>
-            <button type="button" className={`${button} justify-center`} onClick={() => void call('move')}>
-              <FolderInput className="w-3.5 h-3.5" /> Cambiar ubicación
-            </button>
-          </>
-        )}
-        {/* Siempre a la vista; sin el puente nativo (navegador) se ve desactivado */}
-        <span
-          className="flex"
-          title={foldersBridge() ? 'Pasar Carpetas madre y proyectos entre el móvil y el PC por wifi' : 'Disponible en la aplicación instalada'}
-        >
-          <button
-            ref={syncButton}
-            type="button"
-            className={`${button} flex-1 justify-center disabled:opacity-40 disabled:pointer-events-none ${syncing ? 'bg-black/8 dark:bg-white/10' : ''}`}
-            disabled={!foldersBridge()}
-            aria-expanded={syncing}
-            onClick={() => setSyncing((v) => !v)}
-          >
-            <Wifi className="w-3.5 h-3.5" /> Sincronización LAN
+        <div className="flex gap-1.5">
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void create()}
+            placeholder={`Nueva carpeta en ${parent.split('/').pop() || 'Carpeta madre'}`}
+            aria-label="Nombre de la carpeta nueva"
+            className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-[var(--gs-border)] bg-transparent text-xs select-text"
+          />
+          <button type="button" className={square} onClick={() => void create()} title="Crear carpeta" aria-label="Crear carpeta">
+            <FolderPlus className="w-4 h-4" />
           </button>
-        </span>
+        </div>
       </div>
       {syncing && <LanSyncDialog project={project} anchor={syncButton.current} onClose={() => setSyncing(false)} />}
     </aside>
