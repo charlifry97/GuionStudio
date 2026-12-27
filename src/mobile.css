@@ -364,7 +364,8 @@ html.gs-phone .gs-menu-item {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
 }
-html.gs-phone .gs-menu-item > span:last-child:not(:first-child) {
+/* Solo el atajo de teclado (gris, a la derecha); nunca el nombre de la opción */
+html.gs-phone .gs-menu-item > span.shrink-0[class*="text-[var(--gs-muted)]"]:last-child:not(:first-child) {
   display: none;
 }
 
