@@ -563,6 +563,23 @@ export function MotherFolder({
         <button type="button" className={button} onClick={() => void call('list')} title="Actualizar" aria-label="Actualizar">
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
+        {/* Siempre a la vista; sin el puente nativo (navegador) se ve desactivado */}
+        <span
+          className="flex"
+          title={foldersBridge() ? 'Sincronización LAN: pasar Carpetas madre y proyectos entre el móvil y el PC por wifi' : 'Sincronización LAN: disponible en la aplicación instalada'}
+        >
+          <button
+            ref={syncButton}
+            type="button"
+            className={`${button} disabled:opacity-40 disabled:pointer-events-none ${syncing ? 'bg-black/8 dark:bg-white/10' : ''}`}
+            disabled={!foldersBridge()}
+            aria-expanded={syncing}
+            aria-label="Sincronización LAN"
+            onClick={() => setSyncing((v) => !v)}
+          >
+            <Wifi className="w-3.5 h-3.5" />
+          </button>
+        </span>
         <button type="button" className={button} onClick={() => setOpen(false)} title="Ocultar" aria-label="Ocultar Carpeta madre">
           <PanelRightClose className="w-3.5 h-3.5" />
         </button>
@@ -947,23 +964,6 @@ export function MotherFolder({
               </button>
             </>
           )}
-          {/* Siempre a la vista; sin el puente nativo (navegador) se ve desactivado */}
-          <span
-            className="flex"
-            title={foldersBridge() ? 'Sincronización LAN: pasar Carpetas madre y proyectos entre el móvil y el PC por wifi' : 'Sincronización LAN: disponible en la aplicación instalada'}
-          >
-            <button
-              ref={syncButton}
-              type="button"
-              className={`${square} disabled:opacity-40 disabled:pointer-events-none ${syncing ? 'bg-black/8 dark:bg-white/10' : ''}`}
-              disabled={!foldersBridge()}
-              aria-expanded={syncing}
-              aria-label="Sincronización LAN"
-              onClick={() => setSyncing((v) => !v)}
-            >
-              <Wifi className="w-4 h-4" />
-            </button>
-          </span>
         </div>
         {dupScan && (
           <p className="text-xs text-[var(--gs-muted)]">
