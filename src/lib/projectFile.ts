@@ -9,16 +9,31 @@ import { parseImportedFile } from './storage';
 
 export const projectFileName = (title: string) => `${safeFileStem(title) || 'Proyecto'}.guion`;
 
-/** Lo último que este programa leyó o escribió en el archivo */
-export interface ProjectLink {
-  title: string;
-  path: string;
-  mtime: number;
-  saved: string;
+/** ¿Es el archivo que se guarda solo, en la raíz de una Carpeta madre? */
+export const isProjectPath = (path: string, title: string) =>
+  path.split(/[\\/]/).slice(-2).join('/') === `Carpeta madre/${projectFileName(title)}`;
+
+/** Lo último que este programa leyó o escribió en cada archivo; `fresh`: aún no ha escrito en él */
+const known = new Map<string, { raw: string; fresh: boolean }>();
+const linked = new Set<string>();
+const keyOf = (id: string, title: string) => `${id}\n${title}`;
+
+export function rememberProjectFile(id: string, title: string, raw: string, fresh = false): void {
+  known.set(keyOf(id, title), { raw, fresh });
+  linked.add(id);
+}
+/** ¿Se guarda ya este proyecto en su Carpeta madre? */
+export const isLinked = (id: string) => linked.has(id);
+export const knownRaw = (id: string, title: string) => known.get(keyOf(id, title))?.raw;
+/** Como si el programa se acabara de abrir */
+export function forgetProjectFiles(): void {
+  known.clear();
+  linked.clear();
 }
 
 export type WriteResult =
-  | { state: 'same' | 'saved'; link: ProjectLink }
+  /** `replaced`: había otra versión, llegada de fuera, y se ha guardado una copia de ella */
+  | { state: 'same' | 'saved'; created: boolean; replaced: boolean }
   /** En disco hay fichas con trabajo y aquí no: no se ha escrito nada */
   | { state: 'lost-cards'; previous: GuionProjectFile };
 
@@ -48,56 +63,60 @@ async function readDisk(title: string, path: string): Promise<{ raw: string; mti
 export interface WriteOptions {
   /** La persona ha elegido seguir sin las fichas que hay en disco */
   withoutCards?: boolean;
+  /** El proyecto llegó sin identificador: el de disco puede ser el suyo */
+  unidentified?: boolean;
   /** Solo crear el archivo: si ya existe, se deja como está */
   onlyNew?: boolean;
 }
 
-async function write(
-  project: GuionProjectFile,
-  link: ProjectLink | null,
-  { withoutCards, onlyNew }: WriteOptions
-): Promise<WriteResult> {
+async function write(project: GuionProjectFile, options: WriteOptions): Promise<WriteResult> {
   const title = project.title;
+  const id = project.project_id ?? '';
   const path = projectFileName(title);
   const text = JSON.stringify(project, null, 2);
-  const mine = link?.title === title && link.path === path ? link : null;
-  if (mine?.saved === text) return { state: 'same', link: mine };
+  const mine = known.get(keyOf(id, title));
+  if (mine?.raw === text) return { state: 'same', created: false, replaced: false };
 
   const disk = await readDisk(title, path);
-  if (disk && (onlyNew || disk.raw === text))
-    return { state: 'same', link: { title, path, mtime: disk.mtime, saved: disk.raw } };
-  if (disk && disk.raw !== mine?.saved) {
-    // Lo que hay no lo ha escrito este documento: antes de cambiarlo se guarda una copia
+  if (disk && options.onlyNew) return { state: 'same', created: false, replaced: false };
+  if (disk?.raw === text) {
+    rememberProjectFile(id, title, text, !mine);
+    return { state: 'same', created: false, replaced: false };
+  }
+  const foreign = disk !== null && disk.raw !== mine?.raw;
+  let replaced = false;
+  // Se copia lo que no ha escrito este programa y, una vez por sesión, lo que se abrió
+  if (disk && (foreign || mine?.fresh)) {
     const previous = readProject(disk.raw, path);
-    if (previous && !withoutCards && worked(previous) && !worked(project)) return { state: 'lost-cards', previous };
+    const related = previous?.project_id === id || options.unidentified;
+    if (foreign && previous && related && !options.withoutCards && worked(previous) && !worked(project))
+      return { state: 'lost-cards', previous };
     await saveBackup(title, {
       kind: previous?.project_id ? 'version' : 'original',
       from: '',
       project: previous ?? project,
       ...(previous?.project_id ? {} : { raw: disk.raw }),
     });
+    replaced = foreign && Boolean(previous?.project_id);
   }
-  const reply = await folderRequest(title, 'overwrite', {
+  await folderRequest(title, 'overwrite', {
     path,
     data: toBase64(text),
     ...(disk ? { mtime: String(disk.mtime) } : { create: '1' }),
   });
+  rememberProjectFile(id, title, text);
   if (worked(project)) {
     // El proyecto ya está guardado: esta copia es una red más y su fallo no lo invalida
     await saveBackup(title, { kind: 'fichas', from: '', project }).catch((e) => console.info('Sin copia de fichas:', e));
   }
-  return { state: 'saved', link: { title, path, mtime: reply.mtime ?? 0, saved: text } };
+  return { state: 'saved', created: !disk, replaced };
 }
 
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Guarda el proyecto en la raíz de su Carpeta madre. Las escrituras van de una en una */
-export function writeProjectFile(
-  project: GuionProjectFile,
-  link: ProjectLink | null,
-  options: WriteOptions = {}
-): Promise<WriteResult> {
-  const job = queue.then(() => write(project, link, options));
+export function writeProjectFile(project: GuionProjectFile, options: WriteOptions = {}): Promise<WriteResult> {
+  const job = queue.then(() => write(project, options));
   queue = job.catch(() => undefined);
   return job;
 }
@@ -142,6 +161,7 @@ export function recoverCards(doc: ProjectDocument, previous: GuionProjectFile): 
   return {
     ...doc,
     projectId: previous.project_id ?? doc.projectId,
+    unidentified: false,
     cards: { ...both(doc.cards), data },
     undoStack: doc.undoStack.map(both),
     redoStack: doc.redoStack.map(both),

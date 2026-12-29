@@ -1,7 +1,7 @@
 // «Copias de seguridad»: lo que se ha guardado aparte de este proyecto, para abrirlo o borrarlo.
 import { useEffect, useState } from 'react';
 import { useI18n } from '../contexts/I18nContext';
-import { deleteBackup, listBackups, readBackup, type Backup, type BackupInfo } from '../lib/backups';
+import { deleteBackup, listAllBackups, readBackup, type Backup, type BackupInfo } from '../lib/backups';
 import { ModalFrame, btnSecondary } from './Modals';
 
 function when(at: number, lang: string): string {
@@ -26,16 +26,18 @@ function weight(bytes: number, lang: string): string {
 }
 
 export function BackupsDialog({
-  title,
+  titles,
   onOpen,
   onClose,
 }: {
-  title: string;
+  /** El título actual y los anteriores: cada uno tiene su carpeta de copias */
+  titles: string[];
   onOpen: (backup: Backup) => void;
   onClose: () => void;
 }) {
   const { t, lang } = useI18n();
-  const [list, setList] = useState<BackupInfo[] | null>(null);
+  const title = titles[0];
+  const [list, setList] = useState<(BackupInfo & { title: string })[] | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export function BackupsDialog({
       setBusy(false);
     }
   };
-  const refresh = async () => setList(await listBackups(title));
+  const refresh = async () => setList(await listAllBackups(titles));
 
   useEffect(() => {
     void run(refresh);
@@ -80,7 +82,7 @@ export function BackupsDialog({
                 {asking === b.name ? t.backups.confirm : t.backups.kinds[b.kind]}
               </p>
               <p className="text-xs text-[var(--gs-muted)] break-words">
-                {[when(b.at, lang), b.from && t.backups.from(b.from), weight(b.size, lang)].filter(Boolean).join(' · ')}
+                {[when(b.at, lang), b.from && t.backups.from(b.from), b.title !== title && `«${b.title}»`, weight(b.size, lang)].filter(Boolean).join(' · ')}
               </p>
             </div>
             <div className="flex gap-2 shrink-0">
@@ -92,7 +94,7 @@ export function BackupsDialog({
                     className={`${btnSecondary} !text-red-700 dark:!text-red-300`}
                     onClick={() =>
                       void run(async () => {
-                        await deleteBackup(title, b.name);
+                        await deleteBackup(b.title, b.name);
                         setAsking(null);
                         await refresh();
                       })
@@ -111,7 +113,7 @@ export function BackupsDialog({
                     type="button"
                     disabled={busy}
                     className={btnSecondary}
-                    onClick={() => void run(async () => onOpen(await readBackup(title, b.name)))}
+                    onClick={() => void run(async () => onOpen(await readBackup(b.title, b.name)))}
                   >
                     {t.backups.open}
                   </button>

@@ -73,6 +73,43 @@ export async function listBackups(title: string): Promise<BackupInfo[]> {
   return newestFirst(backups.flatMap((b) => parseBackupName(b.name, b.size) ?? []));
 }
 
+// Las copias están en la carpeta del título que tenía el proyecto: se recuerdan los anteriores
+const TITLES_KEY = 'guionstudio.titles.v1';
+function readTitles(): Record<string, string[]> {
+  try {
+    return (JSON.parse(localStorage.getItem(TITLES_KEY) ?? '{}') ?? {}) as Record<string, string[]>;
+  } catch {
+    return {};
+  }
+}
+
+export function rememberTitle(projectId: string, title: string): void {
+  if (!title.trim()) return;
+  const all = readTitles();
+  all[projectId] = [title, ...(all[projectId] ?? []).filter((x) => x !== title)].slice(0, 5);
+  try {
+    localStorage.setItem(TITLES_KEY, JSON.stringify(all));
+  } catch {
+    // Sin sitio en el almacenamiento: las copias siguen en su carpeta
+  }
+}
+
+/** El título actual y los que tuvo antes */
+export const titlesOf = (projectId: string, title: string): string[] => [
+  ...new Set([title, ...(readTitles()[projectId] ?? [])]),
+];
+
+export async function listAllBackups(titles: string[]): Promise<(BackupInfo & { title: string })[]> {
+  const lists = await Promise.all(
+    titles.map(async (title, i) => {
+      // Si falla la carpeta de un título antiguo, se enseñan las demás
+      const list = await (i ? listBackups(title).catch(() => []) : listBackups(title));
+      return list.map((b) => ({ ...b, title }));
+    })
+  );
+  return lists.flat().sort((a, b) => b.at - a.at);
+}
+
 export async function readBackup(title: string, name: string): Promise<Backup> {
   const { data } = await folderRequest(title, 'backup-read', { name });
   try {

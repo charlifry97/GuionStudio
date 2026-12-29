@@ -35,6 +35,8 @@ interface TopBarProps {
   onToggleSidebar: () => void;
   onChangeViewMode: (mode: ViewMode) => void;
   onChangeTitle: (next: string) => void;
+  /** Se ha terminado de escribir el título en su campo */
+  onTitleDone: () => void;
   titleInputRef: React.RefObject<HTMLInputElement | null>;
   openPopover: TopBarPopover;
   onSetPopover: (next: TopBarPopover) => void;
@@ -57,6 +59,7 @@ export function TopBar({
   onToggleSidebar,
   onChangeViewMode,
   onChangeTitle,
+  onTitleDone,
   titleInputRef,
   openPopover,
   onSetPopover,
@@ -196,6 +199,7 @@ export function TopBar({
             type="text"
             value={activeDoc.projectTitle}
             onChange={(e) => onChangeTitle(e.target.value)}
+            onBlur={onTitleDone}
             placeholder={t.topBar.titlePlaceholder}
             aria-label={t.topBar.titleAria}
             className="gs-tab-in w-full max-w-[340px] h-8 px-3 rounded-lg bg-transparent hover:bg-black/5 dark:hover:bg-white/8 focus:bg-black/6 dark:focus:bg-white/10 focus:ring-2 focus:ring-neutral-500/25 text-center text-sm font-semibold text-[var(--gs-text)] placeholder:text-[var(--gs-muted)] focus:outline-none transition-all duration-200 truncate"

@@ -54,6 +54,7 @@ export function createDocFromProject(
     storyRedo: createEmptyStoryHistory(),
     activeStorySection: 'Argumento',
     projectId: projectId || newId(),
+    unidentified: !projectId && opts.raw != null && Boolean(project.title),
     cards: readCards(cards, project.content ?? ''),
     extra,
     original: projectId ? null : (opts.raw ?? null),

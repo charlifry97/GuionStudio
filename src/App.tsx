@@ -3,14 +3,17 @@ import { MARKED_EXTS, marksToHighlights, readDocument } from './lib/importers';
 import { buildWorkspaceFile, sectionForPath, type Workspace } from './lib/exporters';
 import { isSmallChange } from './lib/similarity';
 import { createDocFromProject, createDocFromTemplate, makeId } from './lib/documents';
-import { saveBackup } from './lib/backups';
+import { rememberTitle, saveBackup, titlesOf } from './lib/backups';
 import {
   backupOriginal,
   findLostCards,
+  isLinked,
+  isProjectPath,
+  knownRaw,
   projectFileName,
   recoverCards,
+  rememberProjectFile,
   writeProjectFile,
-  type ProjectLink,
 } from './lib/projectFile';
 import { hasUserWork } from './lib/sceneCards';
 // Aparte de la primera línea: es el punto de apoyo de los parches de Android y Apple
@@ -137,7 +140,7 @@ type ActiveModal =
   | { type: 'unsaved'; docId: string; title: string }
   | { type: 'about' }
   | { type: 'update' }
-  | { type: 'backups'; title: string }
+  | { type: 'backups'; titles: string[] }
   | { type: 'quit-unsaved' }
   | { type: 'templates' };
 
@@ -225,6 +228,8 @@ export default function App() {
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [openPopover, setOpenPopover] = useState<TopBarPopover>(null);
   const [modal, setModal] = useState<ActiveModal>({ type: 'none' });
+  const modalRef = useRef(modal);
+  modalRef.current = modal;
   const [savedCheck, setSavedCheck] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [envelopeLaunch, setEnvelopeLaunch] = useState<EnvelopeLaunch | null>(null);
@@ -249,6 +254,8 @@ export default function App() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  /** Título que tenía el documento cuyo título se está escribiendo: las carpetas esperan a que termine */
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const savedTimerRef = useRef<number | null>(null);
 
   const activeDoc = useMemo(
@@ -484,6 +491,42 @@ export default function App() {
     [t.home.openProject]
   );
 
+  /** Abre una copia como proyecto aparte: sin archivo ni identificador, guardarla nunca pisa el otro */
+  const openAsCopy = useCallback(
+    (project: GuionProjectFile) => {
+      const title = t.backups.copyTitle(project.title || t.common.untitled);
+      const doc = createDocFromProject({ ...project, project_id: undefined, title });
+      setDocs((prev) => [...prev, doc]);
+      setActiveTabId(doc.id);
+    },
+    [t]
+  );
+
+  /** Si el proyecto ya está abierto va a su pestaña: dos pestañas del mismo se pisarían al guardar */
+  const showIfOpen = useCallback(
+    (project: GuionProjectFile, raw: string): boolean => {
+      const open = docsRef.current.find((d) =>
+        project.project_id ? d.projectId === project.project_id : d.original === raw
+      );
+      if (!open) return false;
+      setActiveTabId(open.id);
+      const name = open.projectTitle || t.common.untitled;
+      const same =
+        !project.project_id ||
+        raw === knownRaw(open.projectId, open.projectTitle) ||
+        raw === JSON.stringify(serializeProject(open), null, 2);
+      if (same) notify(t.toasts.alreadyOpen(name));
+      else
+        notify(t.toasts.alreadyOpenOther(name), {
+          actionLabel: t.toasts.openAsCopy,
+          onAction: () => openAsCopy(project),
+          duration: 12000,
+        });
+      return true;
+    },
+    [notify, openAsCopy, t]
+  );
+
   const handleFileChosen = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -521,6 +564,11 @@ export default function App() {
       try {
         const raw = await file.text();
         const { project, isProject, notice } = parseImportedFile(raw, file.name);
+        if (isProject && showIfOpen(project, raw)) {
+          setEnvelopeLaunch(null);
+          setWorkspaceVeiled(false);
+          return;
+        }
         if (!project.title) {
           project.title = fallbackTitle;
         }
@@ -567,7 +615,7 @@ export default function App() {
         notify(t.toasts.readFileFailed);
       }
     },
-    [docs, launchEnvelope, notify, t.toasts.alreadyOpen, t.toasts.readFileFailed]
+    [docs, launchEnvelope, notify, showIfOpen, t.toasts.alreadyOpen, t.toasts.readFileFailed]
   );
 
   const handleOpenLocalProject = useCallback(
@@ -605,6 +653,11 @@ export default function App() {
           raw: string;
         };
         const { project, isProject, notice } = parseImportedFile(payload.raw, payload.name);
+        if (isProject && showIfOpen(project, payload.raw)) {
+          setEnvelopeLaunch(null);
+          setWorkspaceVeiled(false);
+          return;
+        }
         if (!project.title) {
           project.title = payload.name.replace(/\.[^.]+$/, '');
         }
@@ -615,6 +668,8 @@ export default function App() {
           modified: false,
           raw: isProject ? payload.raw : null,
         });
+        if (isProject && isProjectPath(payload.path, doc.projectTitle))
+          rememberProjectFile(doc.projectId, doc.projectTitle, payload.raw, true);
         setDocs((prev) => [...prev, doc]);
         setActiveTabId(doc.id);
 
@@ -653,7 +708,7 @@ export default function App() {
         notify(t.toasts.readFileFailed);
       }
     },
-    [docs, launchEnvelope, notify, t.toasts.alreadyOpen, t.toasts.readFileFailed]
+    [docs, launchEnvelope, notify, showIfOpen, t.toasts.alreadyOpen, t.toasts.readFileFailed]
   );
 
   const handleOpenRecent = useCallback(
@@ -675,6 +730,7 @@ export default function App() {
         setActiveTabId(existing.id);
         return;
       }
+      if (showIfOpen(entry.project, JSON.stringify(entry.project, null, 2))) return;
       const doc = createDocFromProject(entry.project, {
         fileName: entry.name || null,
         filePath: entry.filePath ?? null,
@@ -690,7 +746,7 @@ export default function App() {
       setDocs((prev) => [...prev, doc]);
       setActiveTabId(doc.id);
     },
-    [docs, launchEnvelope]
+    [docs, launchEnvelope, showIfOpen]
   );
 
   const handleRemoveRecent = useCallback(
@@ -714,8 +770,8 @@ export default function App() {
 
   // Avisos que podrían repetirse en cada revisión: el mismo, como mucho cada 10 minutos
   const warned = useRef<Record<string, number>>({});
-  const mayWarn = (key: string) => {
-    if (Date.now() - (warned.current[key] ?? 0) < 10 * 60 * 1000) return false;
+  const mayWarn = (key: string, minutes = 10) => {
+    if (Date.now() - (warned.current[key] ?? 0) < minutes * 60 * 1000) return false;
     warned.current[key] = Date.now();
     return true;
   };
@@ -735,17 +791,20 @@ export default function App() {
     [updateDoc, notify, t.toasts]
   );
 
+  // Proyectos en los que se ha elegido seguir sin las fichas que había
+  const withoutCards = useRef(new Set<string>());
   const askLostCards = useCallback(
-    (docId: string, previous: GuionProjectFile, onWithout: () => void) => {
-      if (!mayWarn(`${docId}:cards`)) return;
-      notify(t.toasts.cardsLost, {
+    (docId: string, previous: GuionProjectFile, message: string) => {
+      const stillOpen = () => docsRef.current.some((d) => d.id === docId);
+      notify(message, {
         actionLabel: t.toasts.cardsRecover,
         onAction: () => {
+          if (!stillOpen()) return;
           updateDoc(docId, (d) => recoverCards(d, previous));
           notify(t.toasts.cardsRecovered);
         },
         secondaryLabel: t.toasts.cardsWithout,
-        onSecondary: onWithout,
+        onSecondary: () => void withoutCards.current.add(docId),
         duration: 30000,
       });
     },
@@ -759,10 +818,10 @@ export default function App() {
       if (doc.original === null || cardsChecked.current.has(doc.id)) continue;
       cardsChecked.current.add(doc.id);
       findLostCards(serializeProject(doc), doc.projectTitle)
-        .then((previous) => previous && askLostCards(doc.id, previous, () => undefined))
+        .then((previous) => previous && askLostCards(doc.id, previous, t.toasts.cardsLost))
         .catch((e) => console.info('No se pudieron mirar las copias:', e));
     }
-  }, [docs, askLostCards]);
+  }, [docs, askLostCards, t.toasts]);
 
   const handleSaveDoc = useCallback(
     async (doc: ProjectDocument, forceRename = false) => {
@@ -786,6 +845,8 @@ export default function App() {
           });
           if (res.ok) {
             savedDirectly = true;
+            if (isProjectPath(doc.filePath, doc.projectTitle))
+              rememberProjectFile(doc.projectId, doc.projectTitle, jsonContent);
             void scanLocalFiles();
           }
         } catch {
@@ -823,12 +884,14 @@ export default function App() {
   );
 
   // Revisión de la Carpeta madre (definida más abajo): se hace al momento antes de cerrar
-  const checkFolderFilesRef = useRef<(only?: ProjectDocument) => void>(() => {});
+  const checkFolderFilesRef = useRef<(only?: ProjectDocument, opts?: { closing?: boolean; keepModified?: boolean }) => void>(
+    () => {}
+  );
   const actuallyCloseDoc = useCallback(
-    (id: string) => {
+    (id: string, discard = false) => {
       const target = docs.find((d) => d.id === id);
       if (target) {
-        checkFolderFilesRef.current(target);
+        checkFolderFilesRef.current(target, { closing: true, keepModified: !discard });
         removeRecoverySession(target.autosaveId);
         setRecoveryEntries((prev) => prev.filter((e) => e.id !== target.autosaveId));
       }
@@ -1043,23 +1106,28 @@ export default function App() {
 
   // El proyecto completo, con sus fichas, en la raíz de la Carpeta madre. A diferencia de
   // los archivos de arriba es siempre el mismo: ni pregunta ni crea versiones.
-  const projectLinks = useRef<Record<string, ProjectLink>>({});
   const saveProjectFile = useCallback(
-    async (doc: ProjectDocument, withoutCards = false): Promise<void> => {
+    async (doc: ProjectDocument, closing = false): Promise<void> => {
       if (!foldersBridge()) return;
       await keepOriginal(doc);
       try {
-        const known = projectLinks.current[doc.id] ?? null;
-        const result = await writeProjectFile(serializeProject(doc), known, { withoutCards });
+        const result = await writeProjectFile(serializeProject(doc), {
+          unidentified: doc.unidentified,
+          // Al cerrar ya no se puede preguntar: se guarda, y las fichas de antes quedan en su copia
+          withoutCards: closing || withoutCards.current.has(doc.id),
+        });
         if (result.state === 'lost-cards') {
-          askLostCards(doc.id, result.previous, () => {
-            const now = docsRef.current.find((d) => d.id === doc.id);
-            if (now) void saveProjectFile(now, true);
-          });
+          if (mayWarn(`${doc.id}:cards`, 3)) askLostCards(doc.id, result.previous, t.toasts.cardsLostOnSave);
           return;
         }
-        projectLinks.current[doc.id] = result.link;
-        if (result.link.path !== known?.path) window.dispatchEvent(new Event('gs-refresh'));
+        if (result.created) window.dispatchEvent(new Event('gs-refresh'));
+        if (result.replaced) {
+          notify(t.toasts.projectReplaced, {
+            actionLabel: t.toasts.seeBackups,
+            onAction: () => setModal({ type: 'backups', titles: titlesOf(doc.projectId, doc.projectTitle) }),
+            duration: 12000,
+          });
+        }
       } catch (e) {
         const reason = e instanceof Error ? e.message : String(e);
         if (mayWarn(`${doc.id}:${reason}`)) notify(t.toasts.projectFileFailed(reason), { duration: 7000 });
@@ -1068,6 +1136,8 @@ export default function App() {
     [keepOriginal, askLostCards, notify, t.toasts]
   );
 
+  /** Se ha elegido cerrar el programa sin guardar */
+  const leaving = useRef(false);
   /** Lo que se está escribiendo: al cerrar el programa se espera a que termine */
   const writing = useRef(new Set<Promise<unknown>>());
   const track = (job: Promise<unknown>) => {
@@ -1075,12 +1145,20 @@ export default function App() {
     void job.finally(() => writing.current.delete(job));
   };
   const checkFolderFiles = useCallback(
-    (only?: ProjectDocument) => {
+    (only?: ProjectDocument, { closing = false, keepModified = true } = {}) => {
+      if (leaving.current) return;
       const now = Date.now();
+      // Mientras se pregunta si guardar, o a medio escribir el título, el proyecto espera
+      const waiting =
+        !closing &&
+        (modalRef.current.type === 'unsaved' ||
+          modalRef.current.type === 'quit-unsaved' ||
+          (titleInputRef.current !== null && document.activeElement === titleInputRef.current));
       for (const doc of only ? [only] : docsRef.current) {
         // Quien no usa la Carpeta madre no se encuentra carpetas nuevas
         const inFolder = Object.values(syncedRef.current[doc.id] ?? {}).some(Boolean);
-        if (inFolder || projectLinks.current[doc.id]) track(saveProjectFile(doc));
+        if (!waiting && (keepModified || !doc.modified) && (inFolder || isLinked(doc.projectId)))
+          track(saveProjectFile(doc, closing));
         for (const [key, current] of Object.entries(syncedRef.current[doc.id] ?? {})) {
           const section = key as Workspace;
           if (!current) continue;
@@ -1117,7 +1195,8 @@ export default function App() {
   useEffect(() => {
     const w = window as unknown as { gsRequestClose?: () => void };
     w.gsRequestClose = () => {
-      checkFolderFilesRef.current();
+      // Lo que tiene cambios sin guardar espera a la respuesta
+      checkFolderFilesRef.current(undefined, { closing: true, keepModified: false });
       if (!docsRef.current.some((d) => d.modified)) {
         void written().then(goodbye);
         return;
@@ -1157,10 +1236,11 @@ export default function App() {
         if (name.toLowerCase().endsWith('.guion')) {
           const raw = new TextDecoder().decode(bytes);
           const { project } = parseImportedFile(raw, name);
+          if (showIfOpen(project, raw)) return;
           const opened = createDocFromProject(project, { importedFrom: name, raw });
           // Es el proyecto de esta Carpeta madre: se seguirá guardando en él
           if (opened.projectTitle === doc.projectTitle && path === projectFileName(doc.projectTitle))
-            projectLinks.current[opened.id] = { title: opened.projectTitle, path, mtime: reply.mtime ?? 0, saved: raw };
+            rememberProjectFile(opened.projectId, opened.projectTitle, raw, true);
           setDocs((prev) => [...prev, opened]);
           setActiveTabId(opened.id);
           return;
@@ -1230,7 +1310,7 @@ export default function App() {
         openingFile.current = null;
       }
     },
-    [activeDoc, writeWorkspace, updateDoc, notify, t.toasts]
+    [activeDoc, writeWorkspace, updateDoc, notify, showIfOpen, t.toasts]
   );
 
   const handleRenamedFile = useCallback((oldPath: string, newPath: string) => {
@@ -1494,7 +1574,7 @@ export default function App() {
           setModal({ type: 'about' });
           break;
         case 'backups':
-          if (activeDoc) setModal({ type: 'backups', title: activeDoc.projectTitle });
+          if (activeDoc) setModal({ type: 'backups', titles: titlesOf(activeDoc.projectId, activeDoc.projectTitle) });
           break;
         case 'lan-sync':
           setLanSyncOpen(true);
@@ -1612,6 +1692,8 @@ export default function App() {
   const unsavedDoc =
     modal.type === 'unsaved' ? docs.find((d) => d.id === modal.docId) ?? null : null;
 
+  const folderTitle = (renaming && renaming.id === activeDoc?.id ? renaming.title : activeDoc?.projectTitle) ?? '';
+
   return (
     <I18nProvider lang={uiLang} setLang={handleChangeUILang}>
     <div
@@ -1635,10 +1717,16 @@ export default function App() {
           if (activeDoc) updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: mode }));
         }}
         onChangeTitle={(next) => {
-          if (activeDoc) {
-            updateDoc(activeDoc.id, (d) => ({ ...d, projectTitle: next, modified: true }));
+          if (!activeDoc) return;
+          // Las copias siguen en la carpeta del título de antes (el del principio, no el de cada letra)
+          if (renaming?.id !== activeDoc.id) {
+            rememberTitle(activeDoc.projectId, activeDoc.projectTitle);
+            if (document.activeElement === titleInputRef.current)
+              setRenaming({ id: activeDoc.id, title: activeDoc.projectTitle });
           }
+          updateDoc(activeDoc.id, (d) => ({ ...d, projectTitle: next, modified: true }));
         }}
+        onTitleDone={() => setRenaming(null)}
         titleInputRef={titleInputRef}
         openPopover={openPopover}
         onSetPopover={setOpenPopover}
@@ -1781,7 +1869,7 @@ export default function App() {
             {/* La Carpeta madre también desde Guion (recogida al principio) */}
             <MotherFolder
               key={`guion-${activeDoc.projectTitle}`}
-              project={activeDoc.projectTitle}
+              project={folderTitle}
               initiallyOpen={false}
               metadata={activeDoc.metadata}
               onOpenFile={(path) => void openFolderFile(path)}
@@ -1797,7 +1885,7 @@ export default function App() {
             className="gs-view-swap flex-1 min-w-0 flex overflow-hidden"
           >
             <ReferencesWorkspace
-              projectTitle={activeDoc.projectTitle}
+              projectTitle={folderTitle}
               sidebarVisible={sidebarVisible}
               folder={{
                 metadata: activeDoc.metadata,
@@ -1816,7 +1904,7 @@ export default function App() {
             className="gs-view-swap flex-1 min-w-0 flex overflow-hidden"
           >
             <StoryWorkspace
-              projectTitle={activeDoc.projectTitle}
+              projectTitle={folderTitle}
               openFileName={openName(activeDoc.activeStorySection)}
               onSaveVersion={() => void saveVersion(activeDoc, activeDoc.activeStorySection)}
               folder={{
@@ -1953,7 +2041,7 @@ export default function App() {
             const open = docsRef.current.find((d) => d.projectId === project.project_id);
             if (open) await saveProjectFile(open);
             // Desde Recientes puede ser más antiguo que el de la carpeta: solo se crea si falta
-            else await writeProjectFile(project, null, { onlyNew: true });
+            else await writeProjectFile(project, { onlyNew: true });
           }}
           onDone={(fileName) => {
             flashSavedCheck();
@@ -2043,7 +2131,7 @@ export default function App() {
             setModal({ type: 'none' });
           }}
           onDiscard={() => {
-            actuallyCloseDoc(unsavedDoc.id);
+            actuallyCloseDoc(unsavedDoc.id, true);
             setModal({ type: 'none' });
           }}
           onCancel={() => setModal({ type: 'none' })}
@@ -2053,16 +2141,9 @@ export default function App() {
       {modal.type === 'about' && <AboutModal onClose={() => setModal({ type: 'none' })} />}
       {modal.type === 'backups' && (
         <BackupsDialog
-          title={modal.title}
+          titles={modal.titles}
           onOpen={({ project }) => {
-            // Otro proyecto, sin archivo ni identificador: guardarla nunca pisa el actual
-            const doc = createDocFromProject({
-              ...project,
-              project_id: undefined,
-              title: t.backups.copyTitle(modal.title || t.common.untitled),
-            });
-            setDocs((prev) => [...prev, doc]);
-            setActiveTabId(doc.id);
+            openAsCopy(project);
             setModal({ type: 'none' });
           }}
           onClose={() => setModal({ type: 'none' })}
@@ -2078,6 +2159,7 @@ export default function App() {
               if (!(await handleSaveDoc(d))) allDirect = false;
             }
             setModal({ type: 'none' });
+            checkFolderFilesRef.current(undefined, { closing: true });
             if (allDirect) void written().then(goodbye);
             else {
               postToLauncher('close-cancel');
@@ -2086,6 +2168,7 @@ export default function App() {
           }}
           onDiscard={() => {
             for (const d of docsRef.current) if (d.modified) removeRecoverySession(d.autosaveId);
+            leaving.current = true;
             setModal({ type: 'none' });
             void written().then(goodbye);
           }}

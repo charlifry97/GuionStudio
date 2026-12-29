@@ -440,6 +440,11 @@ export interface Translations {
     recovered: (name: string) => string;
     uiLangChanged: (langName: string) => string;
     cardsLost: string;
+    cardsLostOnSave: string;
+    projectReplaced: string;
+    seeBackups: string;
+    alreadyOpenOther: (name: string) => string;
+    openAsCopy: string;
     cardsRecover: string;
     cardsWithout: string;
     cardsRecovered: string;
@@ -1001,6 +1006,11 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       recovered: (name) => `Se recuperó «${name}».`,
       uiLangChanged: (langName) => `Idioma de la interfaz cambiado a ${langName}.`,
       cardsLost: 'Este proyecto tenía fichas que ya no están. ¿Las recuperas?',
+      cardsLostOnSave: 'Este proyecto tenía fichas que ya no están. Hasta que elijas, no se guarda en la Carpeta madre. ¿Las recuperas?',
+      projectReplaced: 'La Carpeta madre tenía otra versión de este proyecto. Se ha guardado el tuyo y queda una copia de la otra.',
+      seeBackups: 'Ver copias',
+      alreadyOpenOther: (name) => `«${name}» ya está abierto, pero este archivo es distinto.`,
+      openAsCopy: 'Abrir como copia',
       cardsRecover: 'Recuperar',
       cardsWithout: 'Seguir sin ellas',
       cardsRecovered: 'Fichas recuperadas.',
@@ -1558,6 +1568,11 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       recovered: (name) => `Recovered “${name}”.`,
       uiLangChanged: (langName) => `Interface language switched to ${langName}.`,
       cardsLost: 'This project had scene cards that are now missing. Recover them?',
+      cardsLostOnSave: 'This project had scene cards that are now missing. It will not be saved in the main folder until you choose. Recover them?',
+      projectReplaced: 'The main folder had another version of this project. Yours was saved and a copy of the other one was kept.',
+      seeBackups: 'See copies',
+      alreadyOpenOther: (name) => `“${name}” is already open, but this file is different.`,
+      openAsCopy: 'Open as a copy',
       cardsRecover: 'Recover',
       cardsWithout: 'Continue without them',
       cardsRecovered: 'Scene cards recovered.',
@@ -2117,6 +2132,11 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       recovered: (name) => `« ${name} » récupéré.`,
       uiLangChanged: (langName) => `Langue de l’interface changée en ${langName}.`,
       cardsLost: 'Ce projet avait des fiches de scène qui ont disparu. Les récupérer ?',
+      cardsLostOnSave: 'Ce projet avait des fiches qui ont disparu. Il ne sera pas enregistré dans le dossier principal tant que vous n’aurez pas choisi. Les récupérer ?',
+      projectReplaced: 'Le dossier principal contenait une autre version de ce projet. La vôtre est enregistrée et une copie de l’autre est conservée.',
+      seeBackups: 'Voir les copies',
+      alreadyOpenOther: (name) => `« ${name} » est déjà ouvert, mais ce fichier est différent.`,
+      openAsCopy: 'Ouvrir comme copie',
       cardsRecover: 'Récupérer',
       cardsWithout: 'Continuer sans elles',
       cardsRecovered: 'Fiches récupérées.',
@@ -2676,6 +2696,11 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       recovered: (name) => `“${name}” recuperado.`,
       uiLangChanged: (langName) => `Idioma da interface alterado para ${langName}.`,
       cardsLost: 'Este projeto tinha fichas de cena que já não estão. Recuperá-las?',
+      cardsLostOnSave: 'Este projeto tinha fichas que já não estão. Até escolher, não é guardado na pasta principal. Recuperá-las?',
+      projectReplaced: 'A pasta principal tinha outra versão deste projeto. A sua foi guardada e ficou uma cópia da outra.',
+      seeBackups: 'Ver cópias',
+      alreadyOpenOther: (name) => `«${name}» já está aberto, mas este ficheiro é diferente.`,
+      openAsCopy: 'Abrir como cópia',
       cardsRecover: 'Recuperar',
       cardsWithout: 'Continuar sem elas',
       cardsRecovered: 'Fichas recuperadas.',

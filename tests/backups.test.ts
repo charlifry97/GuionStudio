@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { backupName, backupsToDelete, deleteBackup, listBackups, parseBackupName, readBackup, saveBackup, type Backup, type BackupInfo } from '../src/lib/backups';
+import { rememberTitle, titlesOf, listAllBackups, backupName, backupsToDelete, deleteBackup, listBackups, parseBackupName, readBackup, saveBackup, type Backup, type BackupInfo } from '../src/lib/backups';
 import { createDocFromProject } from '../src/lib/documents';
 import { parseImportedFile, serializeProject } from '../src/lib/storage';
 import { fakeFolders, type FakeFolders } from './fakeFolders';
@@ -98,6 +98,17 @@ describe('guardar copias', () => {
     await deleteBackup(T, (await listBackups(T))[0].name);
     expect(await kinds()).toEqual([]);
   });
+});
+
+it('al cambiar el título se siguen viendo las copias anteriores', async () => {
+  fakeFolders();
+  await saveBackup('Vieja', version('a'));
+  rememberTitle('p1', 'Vieja');
+  rememberTitle('p1', 'Vieja');
+  expect(titlesOf('p1', 'Nueva')).toEqual(['Nueva', 'Vieja']);
+  expect(titlesOf('p1', 'Vieja')).toEqual(['Vieja']);
+  expect(titlesOf('p2', 'Otra')).toEqual(['Otra']);
+  expect((await listAllBackups(['Vieja'])).map((b) => b.title)).toEqual(['Vieja']);
 });
 
 it('en el navegador no hace nada', async () => {

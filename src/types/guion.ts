@@ -95,6 +95,10 @@ export interface UndoEntry {
   content: string;
   placed: PlacedCard[];
   unplaced: UnplacedCard[];
+  /** Resaltados que tenía ese texto */
+  ranges: HighlightRange[];
+  /** Resaltados que dejó el cambio: si siguen igual, al deshacer vuelven exactamente los de antes */
+  leaves: HighlightRange[];
   /** Si fue un movimiento: cómo se llega a `content` desde el texto que hay al deshacer */
   pieces?: Piece[];
 }
@@ -147,6 +151,8 @@ export interface ProjectDocument {
   storyRedo: Record<StorySectionKey, string[]>;
   activeStorySection: StorySectionKey;
   projectId: string;
+  /** Llegó sin identificador (lo guardó una versión anterior): pudo perder sus fichas */
+  unidentified: boolean;
   cards: SceneCards;
   /** Campos del archivo que este programa no conoce */
   extra: Record<string, unknown>;

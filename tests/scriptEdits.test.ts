@@ -108,6 +108,32 @@ describe('deshacer y rehacer', () => {
   });
 });
 
+describe('los resaltados vuelven con el texto', () => {
+  const text = script([A, B]);
+  const both = () => mark(mark(doc(text), 'espera'), 'Luis trabaja');
+  it.each([
+    ['borrar una escena', A],
+    ['borrar una palabra', text.replace('espera', '')],
+    ['borrarlo todo', ''],
+    ['reemplazar en varios sitios', text.replaceAll('a', 'o')],
+  ])('%s y deshacer', (_name, after) => {
+    const d = both();
+    const edited = applyScriptEdit(d, after);
+    expect(undoScript(edited).highlights.ranges).toEqual(d.highlights.ranges);
+    expect(redoScript(undoScript(edited)).highlights.ranges).toEqual(edited.highlights.ranges);
+  });
+
+  it('conserva lo resaltado después de borrar', () => {
+    const later = mark(applyScriptEdit(mark(doc(text), 'Luis'), A), 'espera');
+    expect(marked(undoScript(later)).sort()).toEqual(['Luis', 'espera']);
+  });
+
+  it('cortar y pegar una escena conserva sus resaltados', () => {
+    const cut = applyScriptEdit(both(), `${B}`);
+    expect(marked(applyScriptEdit(cut, script([B, A]))).sort()).toEqual(['Luis trabaja', 'espera']);
+  });
+});
+
 it('invertPieces deshace mapByPieces', () => {
   const pieces = [{ start: 5, end: 9 }, { start: 0, end: 5 }, { start: 9, end: 12 }];
   const ranges = [{ category: 'x', start: 3, end: 7 }];
