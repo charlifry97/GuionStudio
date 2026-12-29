@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, CopyX, File, FilePen, FilePlus, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, RefreshCw, Trash2, Wifi } from 'lucide-react';
+import { ChevronRight, CopyX, Layers, File, FilePen, FilePlus, Folder, FolderInput, FolderOpen, FolderPlus, PanelRightClose, RefreshCw, Trash2, Wifi } from 'lucide-react';
 import { findDuplicates, type Duplicate } from '../lib/duplicates';
+import { findVersionGroups, type VersionGroup } from '../lib/versionGroups';
+import { useI18n } from '../contexts/I18nContext';
+import { VersionsDialog } from './VersionsDialog';
 import { LanSyncDialog } from './LanSyncDialog';
 import { isAndroidApp } from '../lib/androidBridge';
 import { androidStorage, requestAndroidStorage } from '../lib/androidFolders';
@@ -50,6 +53,8 @@ export function MotherFolder({
   // Detector de duplicados: progreso de la lectura, resultado por confirmar y aviso final
   const [dupScan, setDupScan] = useState<{ done: number; total: number } | null>(null);
   const [dups, setDups] = useState<Duplicate[] | null>(null);
+  const { t: tr } = useI18n();
+  const [versions, setVersions] = useState<VersionGroup[] | null>(null);
   const [dupNotice, setDupNotice] = useState('');
   // Papel nuevo: nombre y formato del archivo que se va a crear en la carpeta seleccionada
   const [newPaper, setNewPaper] = useState<{ name: string; fmt: ExportFormat } | null>(null);
@@ -230,6 +235,36 @@ export function MotherFolder({
     setDupNotice(
       removed === 1 ? 'Se ha eliminado 1 duplicado; se ha quedado el más antiguo.' : `Se han eliminado ${removed} duplicados; se han quedado los más antiguos.`
     );
+  };
+
+  const scanVersions = async () => {
+    if (dupScan) return;
+    setDupNotice('');
+    setDupScan({ done: 0, total: 0 });
+    try {
+      const fresh = await folderRequest(project, 'list');
+      setData(fresh);
+      const found = await findVersionGroups(project, fresh.entries, (done, total) => setDupScan({ done, total }));
+      if (found.length) setVersions(found);
+      else setDupNotice(tr.versions.none);
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e));
+    } finally {
+      setDupScan(null);
+    }
+  };
+
+  const removeVersions = async (paths: string[]) => {
+    setVersions(null);
+    let removed = 0;
+    for (const path of paths) {
+      if (await call('delete', { path })) {
+        onDeleted(path);
+        if (selected === path) setSelected('');
+        removed += 1;
+      }
+    }
+    setDupNotice(tr.versions.done(removed));
   };
 
   const confirmRename = async () => {
@@ -886,6 +921,8 @@ export function MotherFolder({
           document.body
         )}
 
+      {versions && createPortal(<VersionsDialog groups={versions} forever={android} onRemove={(paths) => void removeVersions(paths)} onClose={() => setVersions(null)} />, document.body)}
+
       {editing && (
         <FileInfoDialog
           project={project}
@@ -954,6 +991,16 @@ export function MotherFolder({
           >
             <CopyX className="w-4 h-4" />
           </button>
+          <button
+            type="button"
+            className={`${square} disabled:opacity-40`}
+            disabled={Boolean(dupScan) || !data?.entries.some((e) => !e.dir)}
+            onClick={() => void scanVersions()}
+            title={tr.versions.subtitle}
+            aria-label={tr.versions.title}
+          >
+            <Layers className="w-4 h-4" />
+          </button>
           {!android && (
             <>
               <button type="button" className={square} onClick={() => void call('open', { path: parent })} title="Abrir en Archivos" aria-label="Abrir en Archivos">
@@ -967,7 +1014,7 @@ export function MotherFolder({
         </div>
         {dupScan && (
           <p className="text-xs text-[var(--gs-muted)]">
-            Buscando duplicados: {dupScan.done} de {dupScan.total}…
+            {tr.versions.reading(dupScan.done, dupScan.total)}
           </p>
         )}
         {dupNotice && <p className="text-xs text-[var(--gs-muted)] break-words">{dupNotice}</p>}

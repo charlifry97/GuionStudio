@@ -20,7 +20,7 @@ const MIN_WORDS = 5;
 
 export type Duplicate = { keep: string; remove: string; similarity: number };
 
-type Scanned = { path: string; mtime: number; version: number; words?: string[]; hash?: string; size: number };
+export type Scanned = { path: string; mtime: number; version: number; words?: string[]; hash?: string; size: number };
 
 const words = (text: string) =>
   text
@@ -78,7 +78,8 @@ function fingerprint(bytes: Uint8Array): string {
 
 const versionOf = (path: string) => Number(/[ _-]v(\d+)(?:\.[^.]+)?$|\(v(\d+)\)/i.exec(path)?.slice(1).find(Boolean) ?? 0);
 
-async function scan(project: string, path: string): Promise<Scanned | null> {
+/** Lee un archivo para compararlo: por sus palabras o, si no es un documento, por sus bytes */
+export async function scan(project: string, path: string): Promise<Scanned | null> {
   const name = path.split('/').pop() ?? '';
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
   let reply;

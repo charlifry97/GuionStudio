@@ -473,6 +473,17 @@ export interface Translations {
     later: (n: number) => string;
     decide: string;
   };
+  versions: {
+    title: string;
+    subtitle: string;
+    newest: string;
+    similar: (percent: number) => string;
+    remove: (n: number) => string;
+    removeForever: (n: number) => string;
+    none: string;
+    reading: (done: number, total: number) => string;
+    done: (n: number) => string;
+  };
   toasts: {
     welcomeOpened: string;
     templateOpened: (name: string, story?: string) => string;
@@ -1086,6 +1097,17 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       renamed: 'cambia de nombre',
       later: (n) => n === 1 ? 'Queda 1 archivo por elegir: se preguntará la próxima vez.' : `Quedan ${n} archivos por elegir: se preguntará la próxima vez.`,
       decide: 'Abre el proyecto y pulsa «Decidir» para elegir lo que falta, en este equipo o en el otro.',
+    },
+    versions: {
+      title: 'Limpiar versiones',
+      subtitle: 'Versiones muy parecidas del mismo documento. Deja marcadas las que quieras conservar.',
+      newest: 'la más nueva',
+      similar: (percent) => `${percent} % igual que la más nueva`,
+      remove: (n) => `Mover a la papelera (${n})`,
+      removeForever: (n) => `Borrar para siempre (${n})`,
+      none: 'No hay versiones parecidas.',
+      reading: (done, total) => `Leyendo archivos: ${done} de ${total}…`,
+      done: (n) => n === 1 ? 'Se ha quitado 1 versión.' : `Se han quitado ${n} versiones.`,
     },
     toasts: {
       welcomeOpened: 'Se abrió el ejemplo de Shrek con 3 actos y las 12 etapas del viaje del héroe.',
@@ -1702,6 +1724,17 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       later: (n) => n === 1 ? '1 file left to choose: you will be asked next time.' : `${n} files left to choose: you will be asked next time.`,
       decide: 'Open the project and press “Decide” to choose what is left, on this device or the other.',
     },
+    versions: {
+      title: 'Clean up versions',
+      subtitle: 'Very similar versions of the same document. Leave ticked the ones you want to keep.',
+      newest: 'the newest',
+      similar: (percent) => `${percent}% the same as the newest`,
+      remove: (n) => `Move to trash (${n})`,
+      removeForever: (n) => `Delete forever (${n})`,
+      none: 'There are no similar versions.',
+      reading: (done, total) => `Reading files: ${done} of ${total}…`,
+      done: (n) => n === 1 ? '1 version removed.' : `${n} versions removed.`,
+    },
     toasts: {
       welcomeOpened: 'Opened the Shrek example with 3 acts and all 12 Hero’s Journey stages.',
       templateOpened: (name, story) =>
@@ -2314,6 +2347,17 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       renamed: 'renommé',
       later: (n) => n === 1 ? 'Il reste 1 fichier à choisir : la question reviendra.' : `Il reste ${n} fichiers à choisir : la question reviendra.`,
       decide: 'Ouvrez le projet et appuyez sur « Décider » pour choisir ce qui reste, sur cet appareil ou sur l’autre.',
+    },
+    versions: {
+      title: 'Nettoyer les versions',
+      subtitle: 'Versions très proches du même document. Laissez cochées celles que vous voulez garder.',
+      newest: 'la plus récente',
+      similar: (percent) => `${percent} % identique à la plus récente`,
+      remove: (n) => `Mettre à la corbeille (${n})`,
+      removeForever: (n) => `Supprimer définitivement (${n})`,
+      none: 'Aucune version proche.',
+      reading: (done, total) => `Lecture des fichiers : ${done} sur ${total}…`,
+      done: (n) => n === 1 ? '1 version retirée.' : `${n} versions retirées.`,
     },
     toasts: {
       welcomeOpened: 'Exemple de Shrek ouvert avec 3 actes et les 12 étapes du voyage du héros.',
@@ -2929,6 +2973,17 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       renamed: 'muda de nome',
       later: (n) => n === 1 ? 'Falta escolher 1 ficheiro: será perguntado da próxima vez.' : `Faltam escolher ${n} ficheiros: será perguntado da próxima vez.`,
       decide: 'Abra o projeto e prima «Decidir» para escolher o que falta, neste dispositivo ou no outro.',
+    },
+    versions: {
+      title: 'Limpar versões',
+      subtitle: 'Versões muito parecidas do mesmo documento. Deixe marcadas as que quer conservar.',
+      newest: 'a mais recente',
+      similar: (percent) => `${percent} % igual à mais recente`,
+      remove: (n) => `Mover para o lixo (${n})`,
+      removeForever: (n) => `Apagar para sempre (${n})`,
+      none: 'Não há versões parecidas.',
+      reading: (done, total) => `A ler ficheiros: ${done} de ${total}…`,
+      done: (n) => n === 1 ? 'Foi retirada 1 versão.' : `Foram retiradas ${n} versões.`,
     },
     toasts: {
       welcomeOpened: 'Exemplo do Shrek aberto com 3 atos e as 12 etapas da jornada do herói.',
