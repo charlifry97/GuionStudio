@@ -7,6 +7,12 @@ const es = {
   title: 'Comentarios y revisión',
   back: 'Volver a escribir',
   leave: 'Salir',
+  roles: {
+    own: 'Tuyo',
+    tutor: 'Tutoría',
+    collab: 'Colaboración',
+    hint: { own: 'Es tuyo y está en este equipo', tutor: (w: string) => `Guion de ${w}: lo comentas como tutor o tutora`, collab: (w: string) => `Guion de ${w}: colaboras, puedes proponer cambios` },
+  },
   pack: 'Empaquetar…',
   unpack: 'Desempaquetar…',
   menuPack: 'Empaquetar para revisar…',
@@ -68,8 +74,8 @@ const es = {
   forget: (w: string) => `Olvidar a ${w}`,
   yourName: 'Tu nombre',
   may: 'Qué puede hacer',
-  mayComment: 'Solo comentar',
-  mayEdit: 'Comentar y proponer cambios',
+  mayComment: 'Tutoría: solo comentar',
+  mayEdit: 'Colaboración: comentar y proponer cambios',
   include: 'Además del guion y sus resaltados, incluir',
   parts: { story: 'La historia', people: 'Personajes y modelos', cards: 'Fichas de las escenas', comments: 'Los comentarios que ya hay' },
   noMedia: 'Las fotos y vídeos de Medias no se incluyen.',
@@ -154,6 +160,7 @@ const es = {
     notKept: 'No se ha podido guardar en este navegador. Devuelve la revisión antes de cerrar.',
   },
   wifi: {
+    received: 'Recibido y sin abrir', arrived: (from: string, title: string) => `«${title}», de ${from}`, discard: 'Descartar',
     menu: 'Colaborar por wifi…',
     title: 'Colaborar por wifi',
     intro: 'Para dos personas en el mismo lugar, sin internet. Solo se intercambia lo que envíes: nadie ve tus proyectos ni tus carpetas.',
@@ -198,7 +205,7 @@ const es = {
 export type ReviewText = typeof es;
 
 const en: ReviewText = {
-  title: 'Comments and review', back: 'Back to writing', leave: 'Exit', pack: 'Pack…', unpack: 'Unpack…', menuPack: 'Pack for review…', menuUnpack: 'Unpack…',
+  title: 'Comments and review', back: 'Back to writing', leave: 'Exit', roles: { own: 'Yours', tutor: 'Tutoring', collab: 'Collaboration', hint: { own: 'It is yours and is on this device', tutor: (w) => `${w}’s script: you comment as a tutor`, collab: (w) => `${w}’s script: you collaborate and can suggest changes` } }, pack: 'Pack…', unpack: 'Unpack…', menuPack: 'Pack for review…', menuUnpack: 'Unpack…',
   comment: 'Comment', general: 'General comment', generalTitle: 'About the whole script', noPlace: 'No longer have a place in the script', writeComment: 'Write your comment',
   changeText: 'Change text', proposeText: 'Suggest a change', addBelow: 'Add below', writeBelow: 'New text', emptyRemoves: 'Leave it empty to remove the line.', save: 'Save',
   reply: 'Reply', writeReply: 'Write your reply', resolve: 'Resolve', reopen: 'Reopen', resolved: 'Resolved', remove: 'Delete', removed: 'Comment deleted.',
@@ -215,7 +222,7 @@ const en: ReviewText = {
   giveBack: 'Return review', nothingYet: 'You have not written any comments or changes yet.', material: { story: 'Story', people: 'Characters', models: 'Actantial models', cards: 'Scene cards' },
   banner: (w, c, p) => `${w}: ${[c && n(c, 'comment', 'comments'), p && n(p, 'change', 'changes')].filter(Boolean).join(' and ')} to look at.`, see: 'View', hide: 'Not now',
   packTitle: 'Pack for review', packIntro: 'Creates a file with your script as it is now. You can keep writing while you wait for the answer.', to: 'For whom', toHint: 'Name of the person', role: 'Who they are (tutor, producer…)', contact: 'Email or phone', optional: 'optional',
-  forget: (w) => `Forget ${w}`, yourName: 'Your name', may: 'What they can do', mayComment: 'Only comment', mayEdit: 'Comment and suggest changes', include: 'Besides the script and its highlights, include',
+  forget: (w) => `Forget ${w}`, yourName: 'Your name', may: 'What they can do', mayComment: 'Tutoring: only comment', mayEdit: 'Collaboration: comment and suggest changes', include: 'Besides the script and its highlights, include',
   parts: { story: 'The story', people: 'Characters and models', cards: 'Scene cards', comments: 'Existing comments' }, noMedia: 'Photos and videos in Media are not included.', message: 'Message', password: 'Password',
   passwordHint: 'Send it some other way. If it is lost, the pack cannot be opened.', service: 'The file goes through whatever service you use to send it (WhatsApp, your email…). With a password, that service cannot read it.',
   saveFile: 'Save pack', share: 'Share…', saved: (f) => `Pack saved: ${f}`, dragIt: 'Its folder is now open. Drag the file into your email or chat.', attachIt: 'Attach that file to your email or chat.', mail: 'Write email', whatsapp: 'Open WhatsApp',
@@ -267,6 +274,7 @@ const en: ReviewText = {
     notKept: 'It could not be saved in this browser. Return the review before closing.',
   },
   wifi: {
+    received: 'Received and not opened yet', arrived: (from, title) => `“${title}”, from ${from}`, discard: 'Discard',
     menu: 'Collaborate over Wi-Fi…',
     title: 'Collaborate over Wi-Fi',
     intro: 'For two people in the same place, without internet. Only what you send is exchanged: nobody sees your projects or folders.',
@@ -310,7 +318,7 @@ const en: ReviewText = {
 };
 
 const fr: ReviewText = {
-  title: 'Commentaires et révision', back: 'Reprendre l’écriture', leave: 'Quitter', pack: 'Empaqueter…', unpack: 'Dépaqueter…', menuPack: 'Empaqueter pour révision…', menuUnpack: 'Dépaqueter…',
+  title: 'Commentaires et révision', back: 'Reprendre l’écriture', leave: 'Quitter', roles: { own: 'À vous', tutor: 'Tutorat', collab: 'Collaboration', hint: { own: 'Il est à vous et se trouve sur cet appareil', tutor: (w) => `Scénario de ${w} : vous le commentez en tutorat`, collab: (w) => `Scénario de ${w} : vous collaborez et pouvez proposer des changements` } }, pack: 'Empaqueter…', unpack: 'Dépaqueter…', menuPack: 'Empaqueter pour révision…', menuUnpack: 'Dépaqueter…',
   comment: 'Commenter', general: 'Commentaire général', generalTitle: 'Sur tout le scénario', noPlace: 'N’ont plus de place dans le scénario', writeComment: 'Écrivez votre commentaire',
   changeText: 'Modifier le texte', proposeText: 'Proposer un changement', addBelow: 'Ajouter dessous', writeBelow: 'Nouveau texte', emptyRemoves: 'Laissez vide pour supprimer la ligne.', save: 'Enregistrer',
   reply: 'Répondre', writeReply: 'Écrivez votre réponse', resolve: 'Résolu', reopen: 'Rouvrir', resolved: 'Résolu', remove: 'Supprimer', removed: 'Commentaire supprimé.',
@@ -327,7 +335,7 @@ const fr: ReviewText = {
   giveBack: 'Renvoyer la révision', nothingYet: 'Vous n’avez encore écrit ni commentaire ni changement.', material: { story: 'Histoire', people: 'Personnages', models: 'Modèles actantiels', cards: 'Fiches de scène' },
   banner: (w, c, p) => `${w} : ${[c && n(c, 'commentaire', 'commentaires'), p && n(p, 'changement', 'changements')].filter(Boolean).join(' et ')} à voir.`, see: 'Voir', hide: 'Pas maintenant',
   packTitle: 'Empaqueter pour révision', packIntro: 'Crée un fichier avec votre scénario tel qu’il est. Vous pouvez continuer à écrire en attendant la réponse.', to: 'Pour qui', toHint: 'Nom de la personne', role: 'Son rôle (tuteur, productrice…)', contact: 'E-mail ou téléphone', optional: 'facultatif',
-  forget: (w) => `Oublier ${w}`, yourName: 'Votre nom', may: 'Ce que la personne peut faire', mayComment: 'Commenter seulement', mayEdit: 'Commenter et proposer des changements', include: 'En plus du scénario et de ses surlignages, inclure',
+  forget: (w) => `Oublier ${w}`, yourName: 'Votre nom', may: 'Ce que la personne peut faire', mayComment: 'Tutorat : commenter seulement', mayEdit: 'Collaboration : commenter et proposer des changements', include: 'En plus du scénario et de ses surlignages, inclure',
   parts: { story: 'L’histoire', people: 'Personnages et modèles', cards: 'Fiches de scène', comments: 'Les commentaires existants' }, noMedia: 'Les photos et vidéos de Médias ne sont pas incluses.', message: 'Message', password: 'Mot de passe',
   passwordHint: 'Envoyez-le par un autre moyen. S’il est perdu, le paquet ne peut pas être ouvert.', service: 'Le fichier passe par le service utilisé pour l’envoyer (WhatsApp, votre messagerie…). Avec un mot de passe, ce service ne peut pas le lire.',
   saveFile: 'Enregistrer le paquet', share: 'Partager…', saved: (f) => `Paquet enregistré : ${f}`, dragIt: 'Son dossier est ouvert. Glissez le fichier dans votre e-mail ou votre discussion.', attachIt: 'Joignez ce fichier à votre e-mail ou votre discussion.', mail: 'Écrire un e-mail', whatsapp: 'Ouvrir WhatsApp',
@@ -379,6 +387,7 @@ const fr: ReviewText = {
     notKept: 'Impossible d’enregistrer dans ce navigateur. Renvoyez la révision avant de fermer.',
   },
   wifi: {
+    received: 'Reçu et pas encore ouvert', arrived: (from, title) => `« ${title} », de ${from}`, discard: 'Supprimer',
     menu: 'Collaborer en Wi-Fi…',
     title: 'Collaborer en Wi-Fi',
     intro: 'Pour deux personnes au même endroit, sans internet. Seul ce que vous envoyez est échangé : personne ne voit vos projets ni vos dossiers.',
@@ -422,7 +431,7 @@ const fr: ReviewText = {
 };
 
 const pt: ReviewText = {
-  title: 'Comentários e revisão', back: 'Voltar a escrever', leave: 'Sair', pack: 'Empacotar…', unpack: 'Desempacotar…', menuPack: 'Empacotar para revisão…', menuUnpack: 'Desempacotar…',
+  title: 'Comentários e revisão', back: 'Voltar a escrever', leave: 'Sair', roles: { own: 'Seu', tutor: 'Tutoria', collab: 'Colaboração', hint: { own: 'É seu e está neste aparelho', tutor: (w) => `Roteiro de ${w}: você comenta na tutoria`, collab: (w) => `Roteiro de ${w}: você colabora e pode propor mudanças` } }, pack: 'Empacotar…', unpack: 'Desempacotar…', menuPack: 'Empacotar para revisão…', menuUnpack: 'Desempacotar…',
   comment: 'Comentar', general: 'Comentário geral', generalTitle: 'Sobre todo o roteiro', noPlace: 'Já não têm lugar no roteiro', writeComment: 'Escreva o seu comentário',
   changeText: 'Mudar texto', proposeText: 'Propor mudança', addBelow: 'Adicionar abaixo', writeBelow: 'Texto novo', emptyRemoves: 'Se deixar vazio, a linha é removida.', save: 'Salvar',
   reply: 'Responder', writeReply: 'Escreva a sua resposta', resolve: 'Resolvido', reopen: 'Reabrir', resolved: 'Resolvido', remove: 'Apagar', removed: 'Comentário apagado.',
@@ -439,7 +448,7 @@ const pt: ReviewText = {
   giveBack: 'Devolver revisão', nothingYet: 'Você ainda não escreveu nenhum comentário nem mudança.', material: { story: 'História', people: 'Personagens', models: 'Modelos actanciais', cards: 'Fichas de cena' },
   banner: (w, c, p) => `${w}: ${[c && n(c, 'comentário', 'comentários'), p && n(p, 'mudança', 'mudanças')].filter(Boolean).join(' e ')} por ver.`, see: 'Ver', hide: 'Agora não',
   packTitle: 'Empacotar para revisão', packIntro: 'Cria um arquivo com o roteiro como está agora. Você pode continuar escrevendo enquanto espera a resposta.', to: 'Para quem', toHint: 'Nome da pessoa', role: 'Quem é (tutor, produtora…)', contact: 'E-mail ou telefone', optional: 'opcional',
-  forget: (w) => `Esquecer ${w}`, yourName: 'O seu nome', may: 'O que pode fazer', mayComment: 'Só comentar', mayEdit: 'Comentar e propor mudanças', include: 'Além do roteiro e dos destaques, incluir',
+  forget: (w) => `Esquecer ${w}`, yourName: 'O seu nome', may: 'O que pode fazer', mayComment: 'Tutoria: só comentar', mayEdit: 'Colaboração: comentar e propor mudanças', include: 'Além do roteiro e dos destaques, incluir',
   parts: { story: 'A história', people: 'Personagens e modelos', cards: 'Fichas de cena', comments: 'Os comentários que já existem' }, noMedia: 'As fotos e vídeos de Mídias não são incluídos.', message: 'Mensagem', password: 'Senha',
   passwordHint: 'Envie-a por outro meio. Se for perdida, o pacote não pode ser aberto.', service: 'O arquivo passa pelo serviço que você usar para enviá-lo (WhatsApp, e-mail…). Com senha, esse serviço não consegue lê-lo.',
   saveFile: 'Salvar pacote', share: 'Compartilhar…', saved: (f) => `Pacote salvo: ${f}`, dragIt: 'A pasta dele foi aberta. Arraste o arquivo para o e-mail ou a conversa.', attachIt: 'Anexe esse arquivo ao e-mail ou à conversa.', mail: 'Escrever e-mail', whatsapp: 'Abrir WhatsApp',
@@ -491,6 +500,7 @@ const pt: ReviewText = {
     notKept: 'Não foi possível salvar neste navegador. Devolva a revisão antes de fechar.',
   },
   wifi: {
+    received: 'Recebido e ainda não aberto', arrived: (from, title) => `“${title}”, de ${from}`, discard: 'Descartar',
     menu: 'Colaborar por wifi…',
     title: 'Colaborar por wifi',
     intro: 'Para duas pessoas no mesmo lugar, sem internet. Só se troca o que você enviar: ninguém vê os seus projetos nem as suas pastas.',

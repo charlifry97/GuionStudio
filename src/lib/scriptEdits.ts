@@ -193,12 +193,19 @@ const reverse = (doc: ProjectDocument, back: ProjectDocument, entry: UndoEntry):
   ...(entry.pending ? { pending: doc.pending } : {}),
   ...(entry.names ? { names: namesNow(doc, entry.names) } : {}),
   ...(entry.marks ? { marks: marksNow(doc, entry.marks) } : {}),
+  ...(entry.joined ? { joined: true } : {}),
 });
+
+/** Apunta que lo de la última mezcla se ha quitado a mano (o que se ha vuelto a poner) */
+export function markUndone(doc: ProjectDocument, undone: boolean): ProjectDocument {
+  const { undone_merge: _u, ...extra } = doc.extra;
+  return { ...doc, extra: undone ? { ...extra, undone_merge: Date.now() } : extra };
+}
 
 export function undoScript(doc: ProjectDocument): ProjectDocument {
   const entry = doc.undoStack[doc.undoStack.length - 1];
   if (!entry) return doc;
-  const back = restore(doc, entry);
+  const back = entry.joined ? markUndone(restore(doc, entry), true) : restore(doc, entry);
   return {
     ...back,
     undoStack: doc.undoStack.slice(0, -1),
@@ -209,7 +216,7 @@ export function undoScript(doc: ProjectDocument): ProjectDocument {
 export function redoScript(doc: ProjectDocument): ProjectDocument {
   const entry = doc.redoStack[doc.redoStack.length - 1];
   if (!entry) return doc;
-  const back = restore(doc, entry);
+  const back = entry.joined ? markUndone(restore(doc, entry), false) : restore(doc, entry);
   return {
     ...back,
     redoStack: doc.redoStack.slice(0, -1),

@@ -116,6 +116,8 @@ export interface UndoEntry {
   /** Tras cambiar el nombre de un personaje: cómo se llamaba su ficha */
   names?: Record<string, string>;
   /** Tras aceptar una propuesta de una revisión: cómo estaba marcada */
+  /** Fue juntar dos versiones */
+  joined?: boolean;
   marks?: { review: string; change: string; state?: 'yes' | 'no' | 'aside' }[];
 }
 
@@ -176,6 +178,8 @@ export interface GuionProjectFile {
   cards?: SceneCards;
   pending?: Decision[];
   last_merge?: LastMerge;
+  /** Cuándo se deshizo aquí una mezcla: en la siguiente se pregunta lo que falte, no se borra */
+  undone_merge?: number;
   /** Campos de versiones futuras: se conservan al guardar */
   [other: string]: unknown;
 }
@@ -207,6 +211,8 @@ export interface ProjectDocument {
   projectId: string;
   /** Hasta qué mezcla con el archivo de su Carpeta madre tiene incorporada */
   mergeTurn?: number;
+  /** Los textos de Historia tal como los dejó la última mezcla */
+  joinedStory?: Partial<Record<StorySectionKey, string>>;
   /** Llegó sin identificador (lo guardó una versión anterior): pudo perder sus fichas */
   unidentified: boolean;
   cards: SceneCards;
@@ -235,6 +241,8 @@ export interface LocalProjectSummary {
   updatedAt: number;
   size: number;
   source: 'docs' | 'legacy-recent';
+  /** Si es el guion de otra persona: de quién y para qué */
+  reviewing?: unknown;
 }
 
 export interface RecoveryEntry {

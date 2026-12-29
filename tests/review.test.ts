@@ -3,7 +3,7 @@ import { addComment, answer, commentAt, readComments, removeComment } from '../s
 import { createCharacter } from '../src/lib/characters';
 import { createDocFromProject } from '../src/lib/documents';
 import {
-  accept, addBelow, changeLine, changesBetween, ownChanges, revertChange, waitingOf, importReturn, keepChange, makePack, makeReturn, openPack, placeOf, readPack, readReviews, reject, reviewingOf, type Pack,
+  accept, addBelow, changeLine, changesBetween, ownChanges, revertChange, waitingOf, importReturn, keepChange, makePack, makeReturn, openPack, placeOf, readPack, readReviews, reject, reviewingOf, type Pack, roleIn,
 } from '../src/lib/review';
 import { applyScriptEdit, redoScript, reorderScene, undoScript } from '../src/lib/scriptEdits';
 import { orderOf } from '../src/lib/board';
@@ -276,4 +276,16 @@ it('lo que espera respuesta: lo de otras personas, sin contar lo propio ni lo ya
   const less = waitingOf(reject(mine, rid, list[0][0]), 'Carlos')!;
   expect(less).toMatchObject({ comments: 1, changes: 0 });
   expect(less.mark).not.toBe(w.mark);
+});
+
+describe('de quién es cada proyecto', () => {
+  it('distingue lo tuyo, la tutoría y la colaboración, también tras guardarlo', () => {
+    const own = doc();
+    const send = (mode: 'comment' | 'edit') =>
+      openPack(makePack(own, { from: 'Ana', to: 'Marta', mode, message: '', include: { story: false, people: false, cards: false, comments: false } }), 'Marta');
+    expect(roleIn(serializeProject(own).reviewing)).toEqual({ kind: 'own', from: '' });
+    expect(roleIn(serializeProject(send('comment')).reviewing)).toEqual({ kind: 'tutor', from: 'Ana' });
+    expect(roleIn(serializeProject(send('edit')).reviewing)).toEqual({ kind: 'collab', from: 'Ana' });
+    expect(roleIn('roto')).toEqual({ kind: 'own', from: '' });
+  });
 });

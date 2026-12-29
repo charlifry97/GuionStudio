@@ -260,6 +260,7 @@ class LocalBridgeState:
                 return
 
             title = rp.stem
+            reviewing = None
             if ext in {".guion", ".json"}:
                 try:
                     raw = rp.read_text(encoding="utf-8", errors="replace")
@@ -268,6 +269,10 @@ class LocalBridgeState:
                         return
                     if isinstance(parsed, dict):
                         title = _extract_title_from_json(parsed, rp.stem)
+                        # El guion de otra persona: solo de quién es y para qué, no su contenido
+                        rev = parsed.get("reviewing")
+                        if isinstance(rev, dict):
+                            reviewing = {k: str(rev.get(k) or "")[:200] for k in ("id", "from", "mode")}
                 except Exception:
                     if ext == ".json":
                         return
@@ -281,6 +286,7 @@ class LocalBridgeState:
                 "updatedAt": int(st.st_mtime * 1000),
                 "size": st.st_size,
                 "source": source,
+                **({"reviewing": reviewing} if reviewing else {}),
             }
 
         # 1. Scan ~/Documentos (and subfolders) recursively

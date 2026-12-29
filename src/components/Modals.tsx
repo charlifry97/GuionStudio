@@ -50,6 +50,7 @@ import {
   loadDictionary,
 } from '../lib/spellEngine';
 import { UI_LANGUAGES } from '../lib/i18n';
+import { RoleTag } from './ProjectRole';
 import { useI18n } from '../contexts/I18nContext';
 import { useHeroMotion } from '../lib/heroMotion';
 import { isPhone, isTablet } from '../lib/device';
@@ -1421,7 +1422,10 @@ export function RecoveryModal({
               className="rounded-xl bg-white/12 border border-white/20 backdrop-blur-sm p-3 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{entry.title || t.common.untitled}</div>
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <span className="truncate">{entry.title || t.common.untitled}</span>
+                  <RoleTag onColor reviewing={entry.project.reviewing} />
+                </div>
                 <div className="text-xs text-white/75 tabular-nums truncate">
                   {entry.baseFile || t.modals.recovery.newDraft} · {formatTime(entry.savedAt)}
                 </div>

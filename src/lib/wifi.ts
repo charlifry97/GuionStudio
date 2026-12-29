@@ -1,6 +1,7 @@
 // Intercambiar paquetes con otra persona por el mismo wifi. Un equipo de escritorio espera y el otro
 // (móvil u ordenador) se conecta. Del código salen dos cosas: la entrada, que es lo único que viaja, y la
 // llave con la que se cierra todo. El servidor del PC solo mueve sobres que no puede leer.
+import { hashOf } from './hash';
 import { androidLan, type LanHost } from './androidBridge';
 import { folderRequest, fromBase64, toBase64 } from './folderBridge';
 import { newId } from './sceneCards';
@@ -48,6 +49,43 @@ export function loadPartners(): Partner[] {
     return [];
   }
 }
+// ── Lo recibido que aún no se ha abierto ──
+// Quien lo envía ya ve que ha llegado: se guarda antes de decírselo, por si se cancela.
+
+export interface Received {
+  id: string;
+  from: string;
+  title: string;
+  at: number;
+  raw: string;
+}
+const RECEIVED = 'guionstudio.wifi.received.v1';
+export function loadReceived(): Received[] {
+  try {
+    const all: unknown = JSON.parse(localStorage.getItem(RECEIVED) ?? '[]');
+    return Array.isArray(all) ? all.filter((r): r is Received => [r?.id, r?.from, r?.title, r?.raw].every(str)) : [];
+  } catch {
+    return [];
+  }
+}
+/** `null` si no cabe */
+export function keepReceived(item: Omit<Received, 'id' | 'at'>): string | null {
+  const id = hashOf(item.raw);
+  try {
+    localStorage.setItem(RECEIVED, JSON.stringify([{ ...item, id, at: Date.now() }, ...loadReceived().filter((r) => r.id !== id)]));
+    return id;
+  } catch {
+    return null;
+  }
+}
+export function dropReceived(id: string): void {
+  try {
+    localStorage.setItem(RECEIVED, JSON.stringify(loadReceived().filter((r) => r.id !== id)));
+  } catch {
+    // Seguirá en la lista: se puede quitar otra vez
+  }
+}
+
 const savePartners = (list: Partner[]) => {
   try {
     localStorage.setItem(PARTNERS, JSON.stringify(list.slice(0, 30)));

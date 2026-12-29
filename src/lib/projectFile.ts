@@ -200,6 +200,9 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
     });
     replaced = foreign && Boolean(previous?.project_id);
   }
+  // Se deshizo una mezcla: lo juntado sigue en su copia aunque el archivo vuelva atrás
+  if (disk && !foreign && shared && project.undone_merge && project.undone_merge !== shared.undone_merge)
+    await saveBackup(title, { kind: 'mezcla', from: loadIdentity().device || 'Este equipo', project: shared });
   await folderRequest(title, 'overwrite', {
     path,
     data: toBase64(text),
@@ -211,6 +214,20 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
     await saveBackup(title, { kind: 'fichas', from: '', project }).catch((e) => console.info('Sin copia de fichas:', e));
   }
   return { state: 'saved', created: !disk, replaced };
+}
+
+/**
+ * Antes de guardar en un archivo abierto por su sitio: ¿lo ha cambiado otro programa desde que
+ * se leyó (`last`)? `null`: no. `other`: ahora hay otra cosa, y no se debe pisar.
+ */
+export function joinOpened(last: string | undefined, disk: string, project: GuionProjectFile, name: string): MergeResult | 'other' | null {
+  if (last === undefined || disk === last || disk === JSON.stringify(project, null, 2)) return null;
+  const [theirs, base] = [readProject(disk, name), readProject(last, name)];
+  if (!theirs || !(sameId(theirs, project) || (!theirs.project_id && sameWork(theirs, project)))) return 'other';
+  // Guardado de otra forma, pero dice lo mismo
+  if (base && sameProject(base, theirs)) return null;
+  const now = Date.now();
+  return mergeProjects(base, project, theirs, { a: { from: loadIdentity().device || 'Este equipo', at: now }, b: { from: name, at: now } });
 }
 
 /** La app guarda aquí cómo escribir ya lo que esté abierto: se usa antes de sincronizar */

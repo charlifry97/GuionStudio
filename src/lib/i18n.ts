@@ -639,6 +639,7 @@ export interface Translations {
     cardsLost: string;
     cardsLostOnSave: string;
     projectReplaced: string;
+    fileChanged: (name: string) => string;
     seeBackups: string;
     alreadyOpenOther: (name: string) => string;
     openAsCopy: string;
@@ -1400,6 +1401,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       cardsLost: 'Este proyecto tenía fichas que ya no están. ¿Las recuperas?',
       cardsLostOnSave: 'Este proyecto tenía fichas que ya no están. Hasta que elijas, no se guarda en la Carpeta madre. ¿Las recuperas?',
       projectReplaced: 'La Carpeta madre tenía otra versión de este proyecto. Se ha guardado el tuyo y queda una copia de la otra.',
+      fileChanged: (name) => `Alguien ha puesto otro proyecto en «${name}». No se ha tocado: guarda el tuyo con otro nombre.`,
       seeBackups: 'Ver copias',
       alreadyOpenOther: (name) => `«${name}» ya está abierto, pero este archivo es distinto.`,
       openAsCopy: 'Abrir como copia',
@@ -2157,6 +2159,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       cardsLost: 'This project had scene cards that are now missing. Recover them?',
       cardsLostOnSave: 'This project had scene cards that are now missing. It will not be saved in the main folder until you choose. Recover them?',
       projectReplaced: 'The main folder had another version of this project. Yours was saved and a copy of the other one was kept.',
+      fileChanged: (name) => `Another project is now in “${name}”. It was left as it is: save yours under another name.`,
       seeBackups: 'See copies',
       alreadyOpenOther: (name) => `“${name}” is already open, but this file is different.`,
       openAsCopy: 'Open as a copy',
@@ -2916,6 +2919,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       cardsLost: 'Ce projet avait des fiches de scène qui ont disparu. Les récupérer ?',
       cardsLostOnSave: 'Ce projet avait des fiches qui ont disparu. Il ne sera pas enregistré dans le dossier principal tant que vous n’aurez pas choisi. Les récupérer ?',
       projectReplaced: 'Le dossier principal contenait une autre version de ce projet. La vôtre est enregistrée et une copie de l’autre est conservée.',
+      fileChanged: (name) => `Un autre projet se trouve maintenant dans « ${name} ». Il n’a pas été modifié : enregistrez le vôtre sous un autre nom.`,
       seeBackups: 'Voir les copies',
       alreadyOpenOther: (name) => `« ${name} » est déjà ouvert, mais ce fichier est différent.`,
       openAsCopy: 'Ouvrir comme copie',
@@ -3675,6 +3679,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       cardsLost: 'Este projeto tinha fichas de cena que já não estão. Recuperá-las?',
       cardsLostOnSave: 'Este projeto tinha fichas que já não estão. Até escolher, não é guardado na pasta principal. Recuperá-las?',
       projectReplaced: 'A pasta principal tinha outra versão deste projeto. A sua foi guardada e ficou uma cópia da outra.',
+      fileChanged: (name) => `Agora há outro projeto em “${name}”. Não foi alterado: guarde o seu com outro nome.`,
       seeBackups: 'Ver cópias',
       alreadyOpenOther: (name) => `«${name}» já está aberto, mas este ficheiro é diferente.`,
       openAsCopy: 'Abrir como cópia',

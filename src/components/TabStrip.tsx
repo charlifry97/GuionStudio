@@ -1,6 +1,7 @@
 import { Home, X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import type { ProjectDocument } from '../types/guion';
+import { RoleMark } from './ProjectRole';
 
 interface TabStripProps {
   docs: ProjectDocument[];
@@ -58,6 +59,7 @@ export function TabStrip({
                 : 'text-[var(--gs-muted)] hover:bg-black/5 dark:hover:bg-white/8 hover:text-[var(--gs-text)]'
             }`}
           >
+            <RoleMark reviewing={doc.extra.reviewing} />
             <span className="truncate" title={displayTitle}>
               {displayTitle}
             </span>

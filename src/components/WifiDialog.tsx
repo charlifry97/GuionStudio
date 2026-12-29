@@ -4,7 +4,7 @@ import { Check, Laptop, Wifi, X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { isMobileApp, type LanHost } from '../lib/androidBridge';
 import { REVIEW_DICT } from '../lib/i18nReview';
-import { findHosts, forgetPartner, guestSession, hostSession, loadPartners, netWire, pcWire, type WifiSession, type WifiState } from '../lib/wifi';
+import { dropReceived, findHosts, forgetPartner, guestSession, hostSession, keepReceived, loadPartners, loadReceived, netWire, pcWire, type WifiSession, type WifiState } from '../lib/wifi';
 import { ModalFrame, btnPrimary, btnSecondary, inputCls } from './Modals';
 
 export interface ToSend {
@@ -17,7 +17,7 @@ let closing = 0;
 const problem = 'text-xs font-medium text-red-700 dark:text-red-300';
 const box = 'rounded-xl border border-[var(--gs-border)] p-3 flex flex-col gap-2';
 
-export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; sending: ToSend | null; onReceive: (raw: string) => void; onClose: () => void }) {
+export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; sending: ToSend | null; onReceive: (raw: string, received?: string) => void; onClose: () => void }) {
   const { lang } = useI18n();
   const w = REVIEW_DICT[lang].wifi;
   const phone = isMobileApp();
@@ -126,15 +126,18 @@ export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; se
       setError(why(e));
     }
   };
-  const open = async (id: string, raw: string) => {
+  const [waiting, setWaiting] = useState(loadReceived);
+  const open = async (id: string, raw: string, from: string, title: string) => {
     if (!session) return;
+    // Antes de responder que ha llegado: si luego se cancela, sigue en esta ventana
+    const received = keepReceived({ raw, from, title }) ?? undefined;
     await act(() => session.answer(id, true));
     if (side === 'host') {
       // Se espera a que la otra persona sepa que se ha abierto, antes de cerrar la puerta
       current.current = null;
       closing = window.setTimeout(() => void session.close(), 4000);
     }
-    onReceive(raw);
+    onReceive(raw, received);
   };
 
   let body: ReactNode;
@@ -153,7 +156,7 @@ export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; se
           <div key={i.id} role="status" className={`${box} bg-sky-100 dark:bg-sky-950/60`}>
             <p className="font-medium break-words">{w.arrives(i.from, i.title)}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={btnPrimary} onClick={() => void open(i.id, i.raw)}><Check className="w-3.5 h-3.5" /> {w.open}</button>
+              <button type="button" className={btnPrimary} onClick={() => void open(i.id, i.raw, i.from, i.title)}><Check className="w-3.5 h-3.5" /> {w.open}</button>
               <button type="button" className={btnSecondary} onClick={() => void act(() => session.answer(i.id, false))}>{w.refuse}</button>
             </div>
           </div>
@@ -250,6 +253,18 @@ export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; se
   return (
     <ModalFrame title={w.title} subtitle={w.intro} onClose={onClose}>
       <div className="flex flex-col gap-3 text-sm">
+        {waiting.length > 0 && (
+          <section className="flex flex-col gap-2" aria-label={w.received}>
+            <h3 className="text-xs font-medium">{w.received}</h3>
+            {waiting.map((r) => (
+              <div key={r.id} className={`${box} flex-row flex-wrap items-center`}>
+                <span className="min-w-0 grow break-words">{w.arrived(r.from, r.title)}</span>
+                <button type="button" className={btnPrimary} onClick={() => onReceive(r.raw, r.id)}>{w.open}</button>
+                <button type="button" className={btnSecondary} onClick={() => { dropReceived(r.id); setWaiting(loadReceived()); }}>{w.discard}</button>
+              </div>
+            ))}
+          </section>
+        )}
         {body}
         {error && <p role="alert" className={problem}>{error}</p>}
       </div>

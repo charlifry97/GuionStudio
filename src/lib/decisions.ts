@@ -4,7 +4,7 @@ import { createDocFromProject } from './documents';
 import { mergeRanges } from './parser';
 import { mergeLines, partsOf, sameText } from './merge';
 import { hashOf } from './hash';
-import { applyScriptEdit, MAX_UNDO } from './scriptEdits';
+import { applyScriptEdit, markUndone, MAX_UNDO } from './scriptEdits';
 import type { Decision, DecisionVersion, GuionProjectFile, HighlightRange, Piece, ProjectDocument, StorySectionKey } from '../types/guion';
 
 export { readPending } from './pending';
@@ -12,10 +12,10 @@ export { readPending } from './pending';
 export type Choice = 'a' | 'b' | 'both';
 
 /** Ctrl+Z tras una decisión devuelve también la pregunta */
-const remember = (doc: ProjectDocument, next: ProjectDocument): ProjectDocument => {
+const remember = (doc: ProjectDocument, next: ProjectDocument, joined = false): ProjectDocument => {
   if (next.undoStack === doc.undoStack) return next;
   const last = next.undoStack[next.undoStack.length - 1];
-  return { ...next, undoStack: [...next.undoStack.slice(0, -1), { ...last, pending: doc.pending }] };
+  return { ...next, undoStack: [...next.undoStack.slice(0, -1), { ...last, pending: doc.pending, ...(joined ? { joined } : {}) }] };
 };
 
 const signed = (v: DecisionVersion) => `— ${v.from} —`;
@@ -101,16 +101,32 @@ function useField(doc: ProjectDocument, d: Decision, value: unknown): ProjectDoc
   return doc;
 }
 
+/** Lo que hay ahora en el campo de una decisión */
+function fieldNow(doc: ProjectDocument, d: Decision): unknown {
+  const [group, ...path] = JSON.parse(d.key) as string[];
+  const from: Record<string, unknown> = {
+    ...doc.extra, title: doc.projectTitle, metadata: doc.metadata, categories: doc.highlights.categories, extra: doc.extra, cards: doc.cards.data, 'cards-extra': doc.cards,
+  };
+  return path.reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), from[group]);
+}
+/** Notas y textos largos: lo que se siga escribiendo en ellos no se puede perder */
+const isLong = (d: Decision) => d.kind === 'field' && /"(notes|summary|wants|needs)"\]$/.test(d.key);
+
 /** ¿Tiene sentido quedarse con las dos? */
 export const canKeepBoth = (d: Decision): boolean =>
   d.kind === 'file' ||
   d.kind === 'story' ||
   (d.kind === 'scene' && !d.b.gone && !/^(ACT|SEQ|START)/.test(d.key)) ||
-  (d.kind === 'field' && /"(notes|summary|wants|needs)"\]$/.test(d.key) && Boolean(d.a.text && d.b.text));
+  (isLong(d) && Boolean(d.a.text && d.b.text));
 
 /** La decisión con la versión `a` tal como está ahora: se ha podido seguir escribiendo */
 export function current(doc: ProjectDocument, d: Decision): Decision {
   if (d.kind === 'story') return { ...d, a: { ...d.a, text: doc.storySections[d.key as StorySectionKey] ?? '' } };
+  if (d.kind === 'field') {
+    const value = fieldNow(doc, d);
+    const text = value === undefined || value === null ? '' : typeof value === 'string' ? value : JSON.stringify(value);
+    return text === d.a.text ? d : { ...d, a: { ...d.a, text, value } };
+  }
   if (d.kind !== 'scene') return d;
   const part = partsOf(doc.content, doc.cards.placed).find((p) => p.key === d.key);
   if (!part) return d;
@@ -143,11 +159,11 @@ export function decide(doc: ProjectDocument, id: string, choice: Choice): Projec
       next = useScene(from, d, d.b);
     }
     else if (d.kind === 'order') next = useOrder(doc, d.b);
-    else if (d.kind === 'field') next = useField(doc, d, d.b.value);
+    else if (d.kind === 'field') next = useField(doc, d, isLong(d) ? withLater(d, current(doc, d).a.text) || undefined : d.b.value);
   }
   if (choice === 'both') {
     if (d.kind === 'scene') next = keepAside(doc, d, d.b);
-    else if (d.kind === 'field') next = useField(doc, d, both(d.a, d.b));
+    else if (d.kind === 'field') next = useField(doc, d, both(current(doc, d).a, d.b));
   }
   const [section] = d.kind === 'file' ? (JSON.parse(d.key) as string[]) : [];
   if (section === 'Guion' && choice === 'b') next = applyScriptEdit(doc, d.b.text, { kind: 'replace' });
@@ -177,11 +193,12 @@ export function adopt(doc: ProjectDocument, project: GuionProjectFile): ProjectD
       storyUndo[key] = [...(storyUndo[key] ?? []).slice(-(MAX_UNDO - 1)), doc.storySections[key]];
   const next = applyScriptEdit(doc, fresh.content, { ranges: fresh.highlights.ranges, kind: 'replace' });
   return {
-    ...remember(doc, next),
+    ...remember(doc, next, true),
     projectTitle: fresh.projectTitle,
     metadata: fresh.metadata,
     storySections: fresh.storySections,
     storyUndo,
+    joinedStory: fresh.storySections,
     highlights: fresh.highlights,
     cards: fresh.cards,
     extra: fresh.extra,
@@ -191,3 +208,26 @@ export function adopt(doc: ProjectDocument, project: GuionProjectFile): ProjectD
     modified: true,
   };
 }
+
+/** Vuelve a lo de antes de juntar, sin que la próxima mezcla lo tome por borrado */
+export const undoMerge = (doc: ProjectDocument, before: GuionProjectFile): ProjectDocument => markUndone(adopt(doc, before), true);
+
+const step = (doc: ProjectDocument, key: StorySectionKey, from: 'storyUndo' | 'storyRedo', to: 'storyUndo' | 'storyRedo'): ProjectDocument => {
+  const stack = doc[from][key];
+  if (!stack.length) return doc;
+  const now = doc.storySections[key];
+  const text = stack[stack.length - 1];
+  const next: ProjectDocument = {
+    ...doc,
+    storySections: { ...doc.storySections, [key]: text },
+    [from]: { ...doc[from], [key]: stack.slice(0, -1) },
+    [to]: { ...doc[to], [key]: [...doc[to][key].slice(-(MAX_UNDO - 1)), now] },
+    modified: true,
+  };
+  const joined = doc.joinedStory?.[key];
+  if (joined === undefined || now === text) return next;
+  return from === 'storyUndo' && now === joined ? markUndone(next, true) : from === 'storyRedo' && text === joined ? markUndone(next, false) : next;
+};
+/** Deshacer y rehacer en un texto de la historia */
+export const undoStory = (doc: ProjectDocument, key: StorySectionKey) => step(doc, key, 'storyUndo', 'storyRedo');
+export const redoStory = (doc: ProjectDocument, key: StorySectionKey) => step(doc, key, 'storyRedo', 'storyUndo');

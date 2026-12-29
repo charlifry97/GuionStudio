@@ -189,6 +189,9 @@ export interface Change {
   gap?: number;
   /** edit: `before` estaba una sola vez en su escena */
   only?: boolean;
+  /** edit: si hay otro sitio que encaja igual, la escena como estaba y la línea en que empieza */
+  was?: string;
+  line?: number;
   /** add y move: lo que llevaba delante, de más cerca a más lejos */
   behind?: string[];
   state?: 'yes' | 'no' | 'aside';
@@ -258,12 +261,13 @@ function editsIn(o: Part, p: Part): LiveChange[] {
     const next = tx.slice(i2).find(Boolean);
     const cut = (list: string[], a: number, b: number) => list.slice(a, b).map((l) => `${l}\n`).join('');
     const before = cut(x, i, i2);
-    out.push({
+    const change: LiveChange = {
       kind: 'edit', scene: o.key, label: o.label, before, after: cut(y, j, j2),
       ...(anchor >= 0 ? { prev: tx[anchor] } : {}), ...(next ? { next } : {}), gap: i - anchor - 1,
       only: before.trim() ? runsOf(tx, linesOf(before).map((l) => l.trim())).length === 1 : false,
       at: offsets[j],
-    });
+    };
+    out.push(repeated(tx, change) ? { ...change, was: o.raw, line: i } : change);
   }
   return out;
 }
@@ -271,6 +275,26 @@ function editsIn(o: Part, p: Part): LiveChange[] {
 /** Líneas en las que empieza cada aparición seguida de `run` */
 const runsOf = (lines: string[], run: string[]): number[] =>
   lines.flatMap((_, i) => (run.every((l, k) => lines[i + k] === l) ? [i] : []));
+
+/** ¿Podría confundirse de sitio? Lo que cambia, o las líneas que lo rodean, están más de una vez */
+const repeated = (lines: string[], c: Change): boolean => {
+  const times = (l: string | undefined) => lines.filter((x) => x === l).length;
+  return c.before.trim() ? !c.only : times(c.prev) > 1 || (c.prev === undefined && times(c.next) > 1);
+};
+
+/** La línea que ocupa ahora la línea `line` de la escena como estaba; -1 si ya no está */
+function lineNow(c: Change, text: string[]): number {
+  const old = linesOf(c.was!).map((l) => l.trim());
+  const now = matches(old, text);
+  const run = linesOf(c.before).map((l) => l.trim());
+  if (c.before.trim()) {
+    const at = run.flatMap((l, k) => (l ? [(now.get(c.line! + k) ?? NaN) - k] : []));
+    return at.every((n) => n === at[0]) && runsOf(text, run).includes(at[0]) ? at[0] : -1;
+  }
+  let prev = c.line! - 1;
+  while (prev >= 0 && !old[prev]) prev--;
+  return prev < 0 ? -1 : (now.get(prev) ?? -1);
+}
 
 export interface Place {
   /** Se puede aplicar tal cual: ese trozo sigue como estaba */
@@ -306,6 +330,10 @@ export function placeOf(doc: ProjectDocument): (c: Change) => Place & { gone?: b
     if (c.before.trim()) {
       const run = linesOf(c.before).map((l) => l.trim());
       const found = runsOf(text, run);
+      if (c.was !== undefined && c.line !== undefined) {
+        const i = lineNow(c, text);
+        return i < 0 ? { fits: false, ...whole } : { fits: true, start: at(i), end: at(i + run.length) };
+      }
       const best =
         found.find((i) => before(i) === c.prev && after(i + run.length) === c.next) ??
         found.find((i) => (c.prev !== undefined && before(i) === c.prev) || (c.next !== undefined && after(i + run.length) === c.next)) ??
@@ -315,7 +343,9 @@ export function placeOf(doc: ProjectDocument): (c: Change) => Place & { gone?: b
     }
     // Algo nuevo: detrás de la línea que tenía delante, o delante de la que tenía detrás
     const ends = text.flatMap((l, i) => (l && l === c.prev ? [i] : []));
-    const line = ends.find((i) => after(i + 1) === c.next) ?? ends[0];
+    const exact = c.was !== undefined && c.line !== undefined && c.prev !== undefined;
+    const line = exact ? [lineNow(c, text)].find((i) => i >= 0) : (ends.find((i) => after(i + 1) === c.next) ?? ends[0]);
+    if (exact && line === undefined) return { fits: false, ...whole };
     if (line !== undefined) {
       let to = line + 1;
       while (to < text.length && !text[to] && to - line - 1 < (c.gap ?? 0)) to++;
@@ -332,6 +362,7 @@ export function readReviews(doc: ProjectDocument): Record<string, Review> {
   if (!isRecord(raw)) return {};
   const fits = (c: unknown): c is Change =>
     isRecord(c) && ['edit', 'add', 'remove', 'move'].includes(String(c.kind)) && [c.scene, c.label, c.before, c.after].every((s) => typeof s === 'string') &&
+    (c.was === undefined || typeof c.was === 'string') && (c.line === undefined || Number.isInteger(c.line)) &&
     (c.behind === undefined || (Array.isArray(c.behind) && c.behind.every((k) => typeof k === 'string')));
   return Object.fromEntries(
     Object.entries(raw).flatMap(([id, r]) =>
@@ -503,4 +534,13 @@ export function waitingOf(doc: ProjectDocument, me: string): { who: string; comm
   if (!comments.length && !changes.length) return null;
   const who = [...new Set([...comments.map(([, c]) => c.by), ...changes.map((c) => c.by)])].filter(Boolean).join(', ');
   return { who, comments: comments.length, changes: changes.length, mark: hashOf([...comments.map(([id]) => id), ...changes.map((c) => c.id)].sort().join()) };
+}
+
+// ── De quién es un proyecto ──
+
+export type ProjectRole = 'own' | 'tutor' | 'collab';
+/** `reviewing` tal como está en el archivo: solo lo lleva el guion de otra persona */
+export function roleIn(reviewing: unknown): { kind: ProjectRole; from: string } {
+  if (!isRecord(reviewing) || !str(reviewing.id)) return { kind: 'own', from: '' };
+  return { kind: reviewing.mode === 'edit' ? 'collab' : 'tutor', from: str(reviewing.from) };
 }

@@ -3,7 +3,6 @@ import appIcon from '../assets/icono.svg';
 import {
   FilePlus2,
   FolderOpen,
-  FileText,
   Download,
   PackageOpen,
   X,
@@ -11,6 +10,7 @@ import {
   RefreshCw,
   Folder,
 } from 'lucide-react';
+import { ProjectIcon, RoleTag } from './ProjectRole';
 import { useI18n } from '../contexts/I18nContext';
 import { useHeroMotion } from '../lib/heroMotion';
 import type { LocalProjectSummary, RecentProjectEntry } from '../types/guion';
@@ -201,12 +201,11 @@ export function HomeView({
                         onDoubleClick={(e) => onOpenRecent(entry, e.currentTarget)}
                         className="group flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-black/8 dark:bg-white/10 text-[var(--gs-text)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-[-4deg]">
-                          <FileText className="w-4 h-4" />
-                        </div>
+                        <ProjectIcon reviewing={entry.project.reviewing} />
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold text-[var(--gs-text)] truncate">
-                            {entry.title || entry.name}
+                          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--gs-text)]">
+                            <span className="truncate">{entry.title || entry.name}</span>
+                            <RoleTag reviewing={entry.project.reviewing} />
                           </div>
                           <div className="text-xs text-[var(--gs-muted)] truncate">
                             {entry.name}
@@ -326,12 +325,11 @@ export function HomeView({
                     onClick={(e) => onOpenLocalProject?.(item, e.currentTarget)}
                     className="gs-hover-lift group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--gs-border)] bg-[var(--gs-card-bg)]/70 hover:bg-[var(--gs-card-bg)] hover:border-neutral-400/45 text-left cursor-pointer"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-black/8 dark:bg-white/10 text-[var(--gs-text)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                      <FileText className="w-4 h-4" />
-                    </div>
+                    <ProjectIcon reviewing={item.reviewing} />
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-[var(--gs-text)] truncate">
-                        {item.title || item.name}
+                      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--gs-text)]">
+                        <span className="truncate">{item.title || item.name}</span>
+                        <RoleTag reviewing={item.reviewing} />
                       </div>
                       <div className="text-xs text-[var(--gs-muted)] truncate">
                         <span>{item.name}</span>

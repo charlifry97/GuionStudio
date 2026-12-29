@@ -245,9 +245,9 @@ export function mergeLines(base: string, a: string, b: string): { a: string; b: 
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const blank = (v: unknown) => v === undefined || v === null || v === '';
-const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge', 'same_as', 'characters', 'models', 'comments', 'reviews'];
+const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge', 'undone_merge', 'same_as', 'characters', 'models', 'comments', 'reviews'];
 const without = (p: GuionProjectFile): Record<string, unknown> => {
-  const { last_merge: _l, recovery: _r, ...rest } = p;
+  const { last_merge: _l, undone_merge: _u, recovery: _r, ...rest } = p;
   return { ...rest, pending: rest.pending?.length ? rest.pending : undefined };
 };
 /** ¿Dicen lo mismo los dos proyectos? */
@@ -287,13 +287,17 @@ export function mergeProjects(
 ): MergeResult {
   const only = (project: GuionProjectFile, fromA = 0, fromB = 0): MergeResult => ({ project, decisions: [], fromA, fromB });
   if (sameProject(a, b)) return only(a);
-  if (base) {
+  // Alguien deshizo la mezcla anterior: lo que le falta no lo ha borrado, así que se pregunta
+  const undone = [a, b].some((p) => p.undone_merge && p.undone_merge !== base?.undone_merge);
+  if (base && !undone) {
     // Los identificadores de las fichas que falten salen siempre de la base
     if (sameProject(base, a) && b.cards) return only(b, 0, 1);
     if (sameProject(base, b) && a.cards) return only(a, 1, 0);
   }
 
   const O = base && modelOf(base);
+  /** La base dice quién ha cambiado cada cosa */
+  const known = Boolean(O) && !undone;
   let A = modelOf(a, O ?? (b.cards ? modelOf(b) : undefined));
   if (O) A = rename(O, A);
   let B = modelOf(b, O ?? A);
@@ -327,10 +331,14 @@ export function mergeProjects(
     const ranges = rangesIn(m, p).map((r) => ({ ...r, end: Math.min(r.end, text.length) })).filter((r) => r.end > r.start);
     return { text, ...(ranges.length ? { ranges } : {}) };
   };
+  const loose = (m: Model | null) => new Map(m?.cards.unplaced.map((u) => [u.id, u]));
+  const [uo, ua, ub] = [loose(O), loose(A), loose(B)];
+  const dataOf = (m: Model | null, id: string) => m?.cards.data[id] ?? {};
+  const noted = (m: Model, id: string) => hasData(m.cards.data[id]) && !same(dataOf(m, id), dataOf(O, id));
   const chosen = new Map<string, { part: Part; model: Model }>();
   const markers = new Map<string, HighlightRange[]>();
   for (const key of new Set([...pa.keys(), ...pb.keys()])) {
-    const again = twice.has(`scene:${key}`);
+    const again = undone || twice.has(`scene:${key}`);
     const [o, x, y] = [again && pa.has(key) && pb.has(key) ? undefined : po.get(key), pa.get(key), pb.get(key)];
     if (x && y) {
       let useB = false;
@@ -357,7 +365,9 @@ export function mergeProjects(
     // Está solo en un lado: es nueva, o el otro la ha borrado
     const [part, model] = x ? [x, A] : [y!, B];
     if (o) {
-      if (!again && sameText(part.raw, o.raw)) {
+      // Sin su tarjeta en «Sin colocar», quitarla se llevaría también las notas recién escritas
+      const notes = !(x ? ub : ua).has(key) && noted(model, key);
+      if (!again && !notes && sameText(part.raw, o.raw)) {
         taken[x ? 'b' : 'a']++;
         continue;
       }
@@ -369,7 +379,7 @@ export function mergeProjects(
   }
 
   const keysOf = (m: Model | null) => (m ? m.parts.map((p) => p.key).filter((k) => k !== 'START' && chosen.has(k)) : []);
-  const { order, other } = mergeOrder(O && !twice.has('order:order') ? keysOf(O) : null, keysOf(A), keysOf(B));
+  const { order, other } = mergeOrder(O && known && !twice.has('order:order') ? keysOf(O) : null, keysOf(A), keysOf(B));
   const keys = chosen.has('START') ? ['START', ...order] : order;
   if (O && !other && keysOf(O).join('\n') !== order.join('\n')) {
     const moved = (list: string[]) => list.filter((k) => po.has(k)).join('\n') !== keysOf(O).join('\n');
@@ -418,8 +428,8 @@ export function mergeProjects(
   const value = (path: string[], label: string, o: unknown, x: unknown, y: unknown): unknown => {
     if (same(x, y)) return x;
     const again = twice.has(`field:${JSON.stringify(path)}`);
-    if (!again && (O ? same(x, o) : blank(x))) return taken.b++, y;
-    if (!again && (O ? same(y, o) : blank(y))) return taken.a++, x;
+    if (!again && (known ? same(x, o) : blank(x))) return taken.b++, y;
+    if (!again && (known ? same(y, o) : blank(y))) return taken.a++, x;
     const show = (v: unknown) => (blank(v) ? '' : typeof v === 'string' ? v : JSON.stringify(v));
     ask('field', JSON.stringify(path), label, { text: show(x), value: x }, { text: show(y), value: y });
     return x;
@@ -452,11 +462,11 @@ export function mergeProjects(
       }
       return out;
     }
-    if (Array.isArray(x) && Array.isArray(y)) return union(O ? o : undefined, x, y);
+    if (Array.isArray(x) && Array.isArray(y)) return union(known ? o : undefined, x, y);
     // Borrado en un lado: se va, salvo que el otro lo haya cambiado
     const [left, gone] = x === undefined ? [y, 'a'] : [x, 'b'];
     if ((x === undefined || y === undefined) && (isRecord(left) || Array.isArray(left))) {
-      if (O && o !== undefined && same(left, o)) return void taken[gone as 'a' | 'b']++;
+      if (known && o !== undefined && same(left, o)) return void taken[gone as 'a' | 'b']++;
       taken[gone === 'a' ? 'b' : 'a']++;
       return left;
     }
@@ -477,27 +487,35 @@ export function mergeProjects(
   const data: SceneCards['data'] = {};
   for (const id of new Set([...Object.keys(A.cards.data), ...Object.keys(B.cards.data)])) {
     const label = chosen.get(id)?.part.label ?? [...A.cards.unplaced, ...B.cards.unplaced].find((u) => u.id === id)?.heading ?? '';
-    const d = deep(['cards', id], label, O?.cards.data[id] ?? {}, A.cards.data[id] ?? {}, B.cards.data[id] ?? {}) as SceneData;
+    // Quien ya no tiene la escena no ha quitado sus notas una a una
+    const absent = (m: Model) => !m.cards.placed.some((c) => c.id === id) && !m.cards.unplaced.some((u) => u.id === id);
+    const [x, y] = [dataOf(A, id), dataOf(B, id)];
+    const d = (absent(A) ? y : absent(B) ? x : deep(['cards', id], label, dataOf(O, id), x, y)) as SceneData;
     if (Object.keys(d).length) data[id] = d;
   }
 
   // «Sin colocar»: lo de los dos, salvo lo que uno ha quitado y el otro no ha tocado
   const unplaced: UnplacedCard[] = [];
   const inScript = new Set(placed.map((c) => c.id));
-  const loose = (m: Model | null) => new Map(m?.cards.unplaced.map((u) => [u.id, u]));
-  const [uo, ua, ub] = [loose(O), loose(A), loose(B)];
+  /** La misma tarjeta con otro texto: se quedan las dos */
+  const twin = (u: UnplacedCard, from: string) => {
+    const id = `${u.id.slice(0, 20)}-${hashOf(json(u)).slice(0, 8)}`;
+    if (!ua.has(id) && !ub.has(id)) unplaced.push({ ...u, id, from });
+  };
   for (const id of new Set([...ua.keys(), ...ub.keys()])) {
-    if (inScript.has(id)) continue;
+    if (inScript.has(id)) {
+      // Uno la retiró después de escribir en ella y el otro la tiene en el guion
+      const was = [po.get(id)?.raw, uo.get(id)?.text, chosen.get(id)?.part.raw];
+      for (const [u, from] of [[ua.get(id), sides.a.from], [ub.get(id), sides.b.from]] as const)
+        if (u?.text.trim() && !was.some((t) => t !== undefined && sameText(t, u.text))) twin(u, from);
+      continue;
+    }
     const [o, x, y] = [uo.get(id), ua.get(id), ub.get(id)];
     if (x && y) {
       const useB = same(x, o) || same(x, y);
       unplaced.push(useB ? y : x);
-      if (!same(x, y) && !same(x, o) && !same(y, o)) {
-        // Cambiada en los dos: se quedan las dos tarjetas
-        const twin = `${id.slice(0, 20)}-${hashOf(json(y)).slice(0, 8)}`;
-        if (!ua.has(twin) && !ub.has(twin)) unplaced.push({ ...y, id: twin, from: sides.b.from });
-      }
-    } else if (!o || !same(x ?? y, o)) unplaced.push((x ?? y)!);
+      if (!same(x, y) && !same(x, o) && !same(y, o)) twin(y, sides.b.from);
+    } else if (!known || !o || !same(x ?? y, o) || noted(x ? A : B, id)) unplaced.push((x ?? y)!);
   }
 
   // Historia: por líneas, para juntar párrafos distintos de un mismo texto
@@ -505,15 +523,15 @@ export function mergeProjects(
   const sections = (p: GuionProjectFile | null) => (p?.story_sections ?? {}) as unknown as Record<string, string>;
   for (const key of new Set([...Object.keys(sections(a)), ...Object.keys(sections(b))])) {
     const [o, x, y] = [sections(base)[key] ?? '', sections(a)[key] ?? '', sections(b)[key] ?? ''];
-    const known = O && !twice.has(`story:${key}`);
-    if (sameText(x, y) || (known ? sameText(y, o) : !y.trim())) {
+    const told = known && !twice.has(`story:${key}`);
+    if (sameText(x, y) || (told ? sameText(y, o) : !y.trim())) {
       story[key] = x;
       if (!sameText(x, y)) taken.a++;
-    } else if (known ? sameText(x, o) : !x.trim()) {
+    } else if (told ? sameText(x, o) : !x.trim()) {
       story[key] = y;
       taken.b++;
     } else {
-      const m = known ? mergeLines(o, x, y) : { a: x, b: y, conflict: true };
+      const m = told ? mergeLines(o, x, y) : { a: x, b: y, conflict: true };
       story[key] = m.a;
       if (m.conflict && !sameText(m.a, m.b)) ask('story', key, key, { text: m.a }, { text: m.b });
       else taken.a++, taken.b++;
@@ -543,7 +561,7 @@ export function mergeProjects(
     if (x && y) {
       trials[id] = same(x, o) ? y : x;
       if (!same(x, y) && !same(x, o) && !same(y, o)) trials[`${id.slice(0, 20)}-${hashOf(json(y)).slice(0, 8)}`] = y;
-    } else if (!o || !same(x ?? y, o)) trials[id] = x ?? y;
+    } else if (!known || !o || !same(x ?? y, o)) trials[id] = x ?? y;
   }
 
   // Las que nadie ha resuelto siguen

@@ -275,6 +275,13 @@ export function restoreRecentProject(
   return next;
 }
 
+/** ¿Hay algo hecho? También ideas del Tablero, personajes, modelos o comentarios sin guion todavía */
+export const hasWork = (p: GuionProjectFile): boolean =>
+  p.content.trim().length > 0 ||
+  Object.values(p.story_sections).some((v) => v.trim().length > 0) ||
+  Boolean(p.cards?.unplaced?.length) ||
+  [p.cards?.data, p.characters, p.models, p.comments].some((v) => v !== null && typeof v === 'object' && Object.keys(v).length > 0);
+
 export function loadRecoverySessions(): RecoveryEntry[] {
   const list = readJson<RecoveryEntry[]>(KEYS.recovery, []);
   if (!Array.isArray(list)) return [];
@@ -284,8 +291,7 @@ export function loadRecoverySessions(): RecoveryEntry[] {
         item &&
         typeof item.id === 'string' &&
         item.project &&
-        (item.project.content.trim().length > 0 ||
-          Object.values(item.project.story_sections).some((v) => v.trim().length > 0))
+        hasWork(item.project)
     )
     .sort((a, b) => b.savedAt - a.savedAt);
 }
