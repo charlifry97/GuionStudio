@@ -3,6 +3,7 @@ import { MARKED_EXTS, marksToHighlights, readDocument } from './lib/importers';
 import { buildWorkspaceFile, sectionForPath, type Workspace } from './lib/exporters';
 import { isSmallChange } from './lib/similarity';
 import { createDocFromProject, createDocFromTemplate, makeId } from './lib/documents';
+import { MAX_UNDO, applyScriptEdit, redoScript, reorderScene, undoScript } from './lib/scriptEdits';
 import type { ExportFormat } from './types/guion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar, type TopBarPopover } from './components/TopBar';
@@ -38,16 +39,13 @@ import {
 import { PAPER_PRESETS } from './lib/constants';
 import type { ScriptTemplate } from './lib/scriptTemplates';
 import {
-  adjustHighlightRangesForEdit,
   classify,
   extractCharacters,
   extractLocations,
   extractOutline,
   findOccurrence,
   mergeRanges,
-  moveOutlineSpans,
   renumberEdits,
-  remapRangesAfterSwap,
   safeFileStem,
 } from './lib/parser';
 import { exportStoryWord, triggerDownload } from './lib/exporters';
@@ -111,8 +109,6 @@ import type {
   UILanguage,
   ViewMode,
 } from './types/guion';
-
-const MAX_UNDO = 80;
 
 type ActiveModal =
   | { type: 'none' }
@@ -802,62 +798,17 @@ export default function App() {
   const handleChangeScriptText = useCallback(
     (nextText: string, pushUndo = true) => {
       if (!activeDoc) return;
-      updateDoc(activeDoc.id, (doc) => {
-        if (nextText === doc.content) return doc;
-        const adjustedRanges = adjustHighlightRangesForEdit(
-          doc.highlights.ranges,
-          doc.content,
-          nextText
-        );
-        return {
-          ...doc,
-          content: nextText,
-          highlights: { ...doc.highlights, ranges: adjustedRanges },
-          modified: true,
-          undoStack: pushUndo ? [...doc.undoStack.slice(-(MAX_UNDO - 1)), doc.content] : doc.undoStack,
-          redoStack: pushUndo ? [] : doc.redoStack,
-        };
-      });
+      updateDoc(activeDoc.id, (doc) => applyScriptEdit(doc, nextText, { pushUndo }));
     },
     [activeDoc, updateDoc]
   );
 
   const handleUndoScript = useCallback(() => {
-    if (!activeDoc || activeDoc.undoStack.length === 0) return;
-    updateDoc(activeDoc.id, (doc) => {
-      if (doc.undoStack.length === 0) return doc;
-      const previous = doc.undoStack[doc.undoStack.length - 1];
-      return {
-        ...doc,
-        content: previous,
-        highlights: {
-          ...doc.highlights,
-          ranges: adjustHighlightRangesForEdit(doc.highlights.ranges, doc.content, previous),
-        },
-        undoStack: doc.undoStack.slice(0, -1),
-        redoStack: [...doc.redoStack.slice(-(MAX_UNDO - 1)), doc.content],
-        modified: true,
-      };
-    });
+    if (activeDoc) updateDoc(activeDoc.id, undoScript);
   }, [activeDoc, updateDoc]);
 
   const handleRedoScript = useCallback(() => {
-    if (!activeDoc || activeDoc.redoStack.length === 0) return;
-    updateDoc(activeDoc.id, (doc) => {
-      if (doc.redoStack.length === 0) return doc;
-      const nextText = doc.redoStack[doc.redoStack.length - 1];
-      return {
-        ...doc,
-        content: nextText,
-        highlights: {
-          ...doc.highlights,
-          ranges: adjustHighlightRangesForEdit(doc.highlights.ranges, doc.content, nextText),
-        },
-        redoStack: doc.redoStack.slice(0, -1),
-        undoStack: [...doc.undoStack.slice(-(MAX_UNDO - 1)), doc.content],
-        modified: true,
-      };
-    });
+    if (activeDoc) updateDoc(activeDoc.id, redoScript);
   }, [activeDoc, updateDoc]);
 
   const handleChangeStoryText = useCallback(
@@ -1120,19 +1071,12 @@ export default function App() {
         }
         updateDoc(doc.id, (d) => {
           if (section === 'Guion') {
-            const changed = text !== d.content || carriesMarks;
+            const next = applyScriptEdit(d, text, { kind: 'replace' });
             return {
-              ...d,
+              ...next,
               viewMode: 'script',
-              content: text,
-              highlights: carriesMarks
-                ? marksToHighlights(marks, d.highlights.categories)
-                : changed
-                  ? { ...d.highlights, ranges: adjustHighlightRangesForEdit(d.highlights.ranges, d.content, text) }
-                  : d.highlights,
-              undoStack: changed ? [...d.undoStack.slice(-(MAX_UNDO - 1)), d.content] : d.undoStack,
-              redoStack: changed ? [] : d.redoStack,
-              modified: d.modified || changed,
+              highlights: carriesMarks ? marksToHighlights(marks, d.highlights.categories) : next.highlights,
+              modified: next.modified || carriesMarks,
             };
           }
           const changed = text !== d.storySections[section];
@@ -1315,44 +1259,13 @@ export default function App() {
         end: r.end >= e.end ? r.end + delta : r.end > e.start ? Math.min(r.end, e.start + e.text.length) : r.end,
       }));
     }
-    updateDoc(activeDoc.id, (doc) => ({
-      ...doc,
-      content,
-      highlights: { ...doc.highlights, ranges },
-      undoStack: [...doc.undoStack.slice(-(MAX_UNDO - 1)), doc.content],
-      redoStack: [],
-      modified: true,
-    }));
+    updateDoc(activeDoc.id, (doc) => applyScriptEdit(doc, content, { ranges }));
     notify(edits.length === 1 ? 'Se ha renumerado 1 encabezado' : `Se han renumerado ${edits.length} encabezados`);
   }, [activeDoc, parsed.outline, updateDoc, notify]);
 
   const handleReorderOutlineItem = useCallback(
     (index: number, steps: number) => {
-      if (!activeDoc || steps === 0) return;
-      const outlineOf = (text: string) => extractOutline(text, classify(text));
-      const dir = steps < 0 ? -1 : 1;
-      let content = activeDoc.content;
-      let ranges = activeDoc.highlights.ranges;
-      let idx = index;
-      for (let k = 0; k < Math.abs(steps); k++) {
-        const spans = moveOutlineSpans(content, outlineOf(content), idx, dir);
-        if (!spans) break;
-        const [a0, a1, b0, b1] = spans;
-        content = content.slice(0, a0) + content.slice(b0, b1) + content.slice(a0, a1) + content.slice(b1);
-        ranges = remapRangesAfterSwap(ranges, spans);
-        const start = dir < 0 ? a0 : a0 + (b1 - b0);
-        idx = outlineOf(content).findIndex((o) => o.offset === start);
-        if (idx < 0) break;
-      }
-      if (content === activeDoc.content) return;
-      updateDoc(activeDoc.id, (doc) => ({
-        ...doc,
-        content,
-        highlights: { ...doc.highlights, ranges },
-        undoStack: [...doc.undoStack.slice(-(MAX_UNDO - 1)), doc.content],
-        redoStack: [],
-        modified: true,
-      }));
+      if (activeDoc) updateDoc(activeDoc.id, (doc) => reorderScene(doc, index, steps));
     },
     [activeDoc, updateDoc]
   );
@@ -1857,14 +1770,7 @@ export default function App() {
             setScriptJump({ start, end, token: Date.now() })
           }
           onReplace={(nextText, nextRanges) =>
-            updateDoc(activeDoc.id, (d) => ({
-              ...d,
-              content: nextText,
-              highlights: { ...d.highlights, ranges: nextRanges },
-              undoStack: [...d.undoStack.slice(-(MAX_UNDO - 1)), d.content],
-              redoStack: [],
-              modified: true,
-            }))
+            updateDoc(activeDoc.id, (d) => applyScriptEdit(d, nextText, { ranges: nextRanges }))
           }
           onNotify={notify}
           onClose={() => setModal({ type: 'none' })}

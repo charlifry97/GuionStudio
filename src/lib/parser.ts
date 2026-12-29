@@ -303,33 +303,6 @@ export function moveOutlineSpans(
   return [firstStart, firstEnd, secondStart, secondEnd];
 }
 
-export function remapRangesAfterSwap(
-  ranges: HighlightRange[],
-  spans: BlockSpans
-): HighlightRange[] {
-  const [a0, a1, b0, b1] = spans;
-  const lenA = a1 - a0;
-  const lenB = b1 - b0;
-  const result: HighlightRange[] = [];
-
-  for (const r of ranges) {
-    if (r.end <= a0 || r.start >= b1) {
-      result.push(r);
-      continue;
-    }
-    const pieces: Array<[number, number, number]> = [
-      [Math.max(r.start, a0), Math.min(r.end, a1), lenB],
-      [Math.max(r.start, b0), Math.min(r.end, b1), -lenA],
-    ];
-    for (const [lo, hi, delta] of pieces) {
-      if (hi > lo) {
-        result.push({ category: r.category, start: lo + delta, end: hi + delta });
-      }
-    }
-  }
-  return result;
-}
-
 export function stripStructuralPrefix(text: string): string {
   const trimmed = text.trim();
   if (trimmed.startsWith('##') || trimmed.startsWith('#')) {

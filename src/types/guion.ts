@@ -84,6 +84,21 @@ export interface SceneCards {
   [other: string]: unknown;
 }
 
+/** Trozo de un texto. Una lista de ellos, en su orden nuevo, describe un movimiento de escenas */
+export interface Piece {
+  start: number;
+  end: number;
+}
+
+/** Un paso de deshacer o rehacer del guion; los datos de las fichas no se deshacen */
+export interface UndoEntry {
+  content: string;
+  placed: PlacedCard[];
+  unplaced: UnplacedCard[];
+  /** Si fue un movimiento: cómo se llega a `content` desde el texto que hay al deshacer */
+  pieces?: Piece[];
+}
+
 export interface RecoveryMeta {
   session_id: string;
   base_file: string;
@@ -126,8 +141,8 @@ export interface ProjectDocument {
   viewMode: ViewMode;
   modified: boolean;
   autosaveId: string;
-  undoStack: string[];
-  redoStack: string[];
+  undoStack: UndoEntry[];
+  redoStack: UndoEntry[];
   storyUndo: Record<StorySectionKey, string[]>;
   storyRedo: Record<StorySectionKey, string[]>;
   activeStorySection: StorySectionKey;
