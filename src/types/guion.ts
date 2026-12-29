@@ -50,6 +50,40 @@ export interface ProjectMetadata {
   titulo?: string;
 }
 
+// ── Fichas de escena ──
+// El guion sigue siendo un solo texto; cada ficha apunta al inicio del encabezado de su escena.
+export type SceneStatus = 'idea' | 'draft' | 'done';
+
+/** Lo que escribe la persona en la ficha. Nunca lo toca «Deshacer» del guion. */
+export interface SceneData {
+  summary?: string;
+  notes?: string;
+  color?: string;
+  status?: SceneStatus;
+  [other: string]: unknown;
+}
+
+export interface PlacedCard {
+  id: string;
+  offset: number;
+}
+
+/** Escena retirada del guion o idea sin colocar; `ranges` se cuentan desde el inicio de `text` */
+export interface UnplacedCard {
+  id: string;
+  heading: string;
+  text: string;
+  ranges: HighlightRange[];
+  origin: 'idea' | 'removed';
+}
+
+export interface SceneCards {
+  placed: PlacedCard[];
+  unplaced: UnplacedCard[];
+  data: Record<string, SceneData>;
+  [other: string]: unknown;
+}
+
 export interface RecoveryMeta {
   session_id: string;
   base_file: string;
@@ -66,6 +100,11 @@ export interface GuionProjectFile {
   story_sections: StorySections;
   highlights: HighlightsPayload;
   recovery?: RecoveryMeta;
+  /** Desde la 4.0. La 3.3 los ignora, y los pierde si guarda el proyecto */
+  project_id?: string;
+  cards?: SceneCards;
+  /** Campos de versiones futuras: se conservan al guardar */
+  [other: string]: unknown;
 }
 
 export type ViewMode = 'script' | 'story' | 'refs';
@@ -92,6 +131,12 @@ export interface ProjectDocument {
   storyUndo: Record<StorySectionKey, string[]>;
   storyRedo: Record<StorySectionKey, string[]>;
   activeStorySection: StorySectionKey;
+  projectId: string;
+  cards: SceneCards;
+  /** Campos del archivo que este programa no conoce */
+  extra: Record<string, unknown>;
+  /** Archivo tal cual, si es anterior a la 4.0 y aún no se ha guardado una copia */
+  original: string | null;
 }
 
 export interface RecentProjectEntry {

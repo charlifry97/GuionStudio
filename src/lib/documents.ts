@@ -1,0 +1,85 @@
+// Documentos abiertos: del archivo de proyecto a lo que maneja el programa.
+import { DEFAULT_HIGHLIGHT_CATEGORIES } from './constants';
+import { newId, readCards } from './sceneCards';
+import type { ScriptTemplate } from './scriptTemplates';
+import { createEmptyStoryHistory, createEmptyStorySections } from './storage';
+import type { GuionProjectFile, ProjectDocument } from '../types/guion';
+
+export function makeId(prefix = 'doc'): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function createDocFromProject(
+  project: GuionProjectFile,
+  opts: {
+    fileName?: string | null;
+    filePath?: string | null;
+    importedFrom?: string | null;
+    modified?: boolean;
+    autosaveId?: string;
+    /** Contenido del .guion: si es anterior a la 4.0, se guardará una copia antes de tocarlo */
+    raw?: string | null;
+  } = {}
+): ProjectDocument {
+  const categories =
+    Object.keys(project.highlights.categories).length > 0
+      ? { ...project.highlights.categories }
+      : { ...DEFAULT_HIGHLIGHT_CATEGORIES };
+  const activeHighlight = Object.keys(categories)[0];
+  const {
+    version: _v, application: _a, title: _t, metadata: _m, content: _c, story_sections: _s, highlights: _h,
+    recovery: _r, project_id: projectId, cards, ...extra
+  } = project;
+  return {
+    id: makeId('doc'),
+    fileName: opts.fileName ?? null,
+    filePath: opts.filePath ?? null,
+    importedFrom: opts.importedFrom ?? null,
+    projectTitle: project.title ?? '',
+    metadata: { ...project.metadata },
+    content: project.content ?? '',
+    storySections: { ...createEmptyStorySections(), ...project.story_sections },
+    highlights: {
+      categories,
+      ranges: project.highlights.ranges.map((r) => ({ ...r })),
+    },
+    activeHighlight,
+    highlightFilter: null,
+    viewMode: 'script',
+    modified: opts.modified ?? false,
+    autosaveId: opts.autosaveId ?? makeId('rec'),
+    undoStack: [],
+    redoStack: [],
+    storyUndo: createEmptyStoryHistory(),
+    storyRedo: createEmptyStoryHistory(),
+    activeStorySection: 'Argumento',
+    projectId: projectId || newId(),
+    cards: readCards(cards, project.content ?? ''),
+    extra,
+    original: projectId ? null : (opts.raw ?? null),
+  };
+}
+
+export function createDocFromTemplate(template: ScriptTemplate): ProjectDocument {
+  return createDocFromProject(
+    {
+      version: 2,
+      application: 'GuionStudio',
+      title: template.defaultTitle,
+      metadata: {
+        guionista: '',
+        version: '1.0',
+        fecha: new Date().toISOString().slice(0, 10),
+        productora: '',
+        'tipo de metraje': 'Largometraje',
+      },
+      content: template.content,
+      story_sections: { ...createEmptyStorySections(), ...template.storySections },
+      highlights: {
+        categories: { ...DEFAULT_HIGHLIGHT_CATEGORIES },
+        ranges: [],
+      },
+    },
+    { modified: false }
+  );
+}

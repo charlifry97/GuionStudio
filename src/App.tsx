@@ -2,6 +2,7 @@ import { folderRequest, fromBase64, toBase64 } from './lib/folderBridge';
 import { MARKED_EXTS, marksToHighlights, readDocument } from './lib/importers';
 import { buildWorkspaceFile, sectionForPath, type Workspace } from './lib/exporters';
 import { isSmallChange } from './lib/similarity';
+import { createDocFromProject, createDocFromTemplate, makeId } from './lib/documents';
 import type { ExportFormat } from './types/guion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar, type TopBarPopover } from './components/TopBar';
@@ -34,7 +35,7 @@ import {
   TemplatesModal,
   UnsavedChangesModal,
 } from './components/Modals';
-import { DEFAULT_HIGHLIGHT_CATEGORIES, PAPER_PRESETS } from './lib/constants';
+import { PAPER_PRESETS } from './lib/constants';
 import type { ScriptTemplate } from './lib/scriptTemplates';
 import {
   adjustHighlightRangesForEdit,
@@ -54,8 +55,6 @@ import { loadDictionaries, setActiveLanguages } from './lib/spellEngine';
 import { I18nProvider } from './contexts/I18nContext';
 import { UI_DICT, UI_LANGUAGES } from './lib/i18n';
 import {
-  createEmptyStoryHistory,
-  createEmptyStorySections,
   loadCombinedPersonalWords,
   loadPaperPreset,
   loadPersonalDictionary,
@@ -131,75 +130,6 @@ type ActiveModal =
   | { type: 'update' }
   | { type: 'quit-unsaved' }
   | { type: 'templates' };
-
-function makeId(prefix = 'doc'): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-}
-
-function createDocFromProject(
-  project: GuionProjectFile,
-  opts: {
-    fileName?: string | null;
-    filePath?: string | null;
-    importedFrom?: string | null;
-    modified?: boolean;
-    autosaveId?: string;
-  } = {}
-): ProjectDocument {
-  const categories =
-    Object.keys(project.highlights.categories).length > 0
-      ? { ...project.highlights.categories }
-      : { ...DEFAULT_HIGHLIGHT_CATEGORIES };
-  const activeHighlight = Object.keys(categories)[0];
-  return {
-    id: makeId('doc'),
-    fileName: opts.fileName ?? null,
-    filePath: opts.filePath ?? null,
-    importedFrom: opts.importedFrom ?? null,
-    projectTitle: project.title ?? '',
-    metadata: { ...project.metadata },
-    content: project.content ?? '',
-    storySections: { ...createEmptyStorySections(), ...project.story_sections },
-    highlights: {
-      categories,
-      ranges: project.highlights.ranges.map((r) => ({ ...r })),
-    },
-    activeHighlight,
-    highlightFilter: null,
-    viewMode: 'script',
-    modified: opts.modified ?? false,
-    autosaveId: opts.autosaveId ?? makeId('rec'),
-    undoStack: [],
-    redoStack: [],
-    storyUndo: createEmptyStoryHistory(),
-    storyRedo: createEmptyStoryHistory(),
-    activeStorySection: 'Argumento',
-  };
-}
-
-function createDocFromTemplate(template: ScriptTemplate): ProjectDocument {
-  return createDocFromProject(
-    {
-      version: 2,
-      application: 'GuionStudio',
-      title: template.defaultTitle,
-      metadata: {
-        guionista: '',
-        version: '1.0',
-        fecha: new Date().toISOString().slice(0, 10),
-        productora: '',
-        'tipo de metraje': 'Largometraje',
-      },
-      content: template.content,
-      story_sections: { ...createEmptyStorySections(), ...template.storySections },
-      highlights: {
-        categories: { ...DEFAULT_HIGHLIGHT_CATEGORIES },
-        ranges: [],
-      },
-    },
-    { modified: false }
-  );
-}
 
 function eventMatchesAccel(e: KeyboardEvent, accel: string): boolean {
   const trimmed = accel.trim();
@@ -588,6 +518,7 @@ export default function App() {
           fileName: isProject ? file.name : null,
           importedFrom: isProject ? null : file.name,
           modified: false,
+          raw: isProject ? raw : null,
         });
         setDocs((prev) => [...prev, doc]);
         setActiveTabId(doc.id);
@@ -672,6 +603,7 @@ export default function App() {
           filePath: isProject || payload.name.toLowerCase().endsWith('.fountain') ? payload.path : null,
           importedFrom: isProject ? null : payload.name,
           modified: false,
+          raw: isProject ? payload.raw : null,
         });
         setDocs((prev) => [...prev, doc]);
         setActiveTabId(doc.id);
@@ -737,6 +669,7 @@ export default function App() {
         fileName: entry.name || null,
         filePath: entry.filePath ?? null,
         modified: false,
+        raw: JSON.stringify(entry.project, null, 2),
       });
       launchEnvelope({
         origin,
@@ -1160,8 +1093,9 @@ export default function App() {
         const reply = await folderRequest(doc.projectTitle, 'read', { path });
         const bytes = fromBase64(reply.data ?? '');
         if (name.toLowerCase().endsWith('.guion')) {
-          const { project } = parseImportedFile(new TextDecoder().decode(bytes), name);
-          const opened = createDocFromProject(project, { importedFrom: name });
+          const raw = new TextDecoder().decode(bytes);
+          const { project } = parseImportedFile(raw, name);
+          const opened = createDocFromProject(project, { importedFrom: name, raw });
           setDocs((prev) => [...prev, opened]);
           setActiveTabId(opened.id);
           return;
