@@ -123,6 +123,7 @@ export interface Translations {
     spellcheck: string;
     shortcuts: string;
     lanSync: string;
+    backups: string;
     about: string;
     update: string;
   };
@@ -409,6 +410,18 @@ export interface Translations {
     openPage: string;
     retry: string;
   };
+  backups: {
+    title: string;
+    size: (size: string) => string;
+    kinds: Record<'original' | 'fichas' | 'version' | 'mezcla', string>;
+    from: (who: string) => string;
+    open: string;
+    remove: string;
+    confirm: string;
+    empty: string;
+    note: string;
+    copyTitle: (title: string) => string;
+  };
   toasts: {
     welcomeOpened: string;
     templateOpened: (name: string, story?: string) => string;
@@ -542,6 +555,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       spellcheck: 'Diccionario e idiomas…',
       shortcuts: 'Atajos de teclado…',
       lanSync: 'Sincronización LAN…',
+      backups: 'Copias de seguridad…',
       about: 'Acerca de GuionStudio',
       update: 'Actualizar programa…',
     },
@@ -954,6 +968,18 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       openPage: 'Abrir la página de descargas',
       retry: 'Reintentar',
     },
+    backups: {
+      title: 'Copias de seguridad',
+      size: (size) => `ocupan ${size}`,
+      kinds: { original: 'Original anterior a la 4.0', fichas: 'Últimas fichas', version: 'Versión anterior', mezcla: 'Antes de mezclar' },
+      from: (who) => `de ${who}`,
+      open: 'Abrir',
+      remove: 'Borrar',
+      confirm: '¿Borrar esta copia? No se puede deshacer',
+      empty: 'Todavía no hay copias de este proyecto',
+      note: 'Se guardan las 5 últimas y el original. No se sincronizan.',
+      copyTitle: (title) => `${title} (copia)`,
+    },
     toasts: {
       welcomeOpened: 'Se abrió el ejemplo de Shrek con 3 actos y las 12 etapas del viaje del héroe.',
       templateOpened: (name, story) =>
@@ -1089,6 +1115,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       spellcheck: 'Dictionaries & languages…',
       shortcuts: 'Keyboard shortcuts…',
       lanSync: 'LAN sync…',
+      backups: 'Backup copies…',
       about: 'About GuionStudio',
       update: 'Update app…',
     },
@@ -1500,6 +1527,18 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       openPage: 'Open the downloads page',
       retry: 'Try again',
     },
+    backups: {
+      title: 'Backup copies',
+      size: (size) => `using ${size}`,
+      kinds: { original: 'Original from before 4.0', fichas: 'Latest scene cards', version: 'Previous version', mezcla: 'Before merging' },
+      from: (who) => `from ${who}`,
+      open: 'Open',
+      remove: 'Delete',
+      confirm: 'Delete this copy? This cannot be undone',
+      empty: 'There are no copies of this project yet',
+      note: 'The 5 most recent copies and the original are kept. They are not synced.',
+      copyTitle: (title) => `${title} (copy)`,
+    },
     toasts: {
       welcomeOpened: 'Opened the Shrek example with 3 acts and all 12 Hero’s Journey stages.',
       templateOpened: (name, story) =>
@@ -1633,6 +1672,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       spellcheck: 'Dictionnaires et langues…',
       shortcuts: 'Raccourcis clavier…',
       lanSync: 'Synchronisation LAN…',
+      backups: 'Copies de sécurité…',
       about: 'À propos de GuionStudio',
       update: 'Mettre à jour…',
     },
@@ -2044,6 +2084,18 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       openPage: 'Ouvrir la page de téléchargement',
       retry: 'Réessayer',
     },
+    backups: {
+      title: 'Copies de sécurité',
+      size: (size) => `${size} utilisés`,
+      kinds: { original: 'Original d’avant la 4.0', fichas: 'Dernières fiches', version: 'Version précédente', mezcla: 'Avant la fusion' },
+      from: (who) => `de ${who}`,
+      open: 'Ouvrir',
+      remove: 'Supprimer',
+      confirm: 'Supprimer cette copie ? Action irréversible',
+      empty: 'Aucune copie de ce projet pour l’instant',
+      note: 'Les 5 dernières copies et l’original sont conservés. Ils ne sont pas synchronisés.',
+      copyTitle: (title) => `${title} (copie)`,
+    },
     toasts: {
       welcomeOpened: 'Exemple de Shrek ouvert avec 3 actes et les 12 étapes du voyage du héros.',
       templateOpened: (name, story) =>
@@ -2179,6 +2231,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       spellcheck: 'Dicionários e idiomas…',
       shortcuts: 'Atalhos de teclado…',
       lanSync: 'Sincronização LAN…',
+      backups: 'Cópias de segurança…',
       about: 'Sobre o GuionStudio',
       update: 'Atualizar programa…',
     },
@@ -2589,6 +2642,18 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       webHint: 'Transfira a versão nova na página do GuionStudio.',
       openPage: 'Abrir a página de transferências',
       retry: 'Tentar de novo',
+    },
+    backups: {
+      title: 'Cópias de segurança',
+      size: (size) => `ocupam ${size}`,
+      kinds: { original: 'Original anterior à 4.0', fichas: 'Últimas fichas', version: 'Versão anterior', mezcla: 'Antes de juntar' },
+      from: (who) => `de ${who}`,
+      open: 'Abrir',
+      remove: 'Apagar',
+      confirm: 'Apagar esta cópia? Não é possível desfazer',
+      empty: 'Ainda não há cópias deste projeto',
+      note: 'Guardam-se as 5 últimas e o original. Não são sincronizadas.',
+      copyTitle: (title) => `${title} (cópia)`,
     },
     toasts: {
       welcomeOpened: 'Exemplo do Shrek aberto com 3 atos e as 12 etapas da jornada do herói.',

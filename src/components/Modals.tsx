@@ -64,7 +64,7 @@ import type {
   SpellLanguage,
 } from '../types/guion';
 
-function ModalFrame({
+export function ModalFrame({
   title,
   subtitle,
   onClose,
@@ -143,7 +143,7 @@ function ModalFrame({
 
 const inputCls =
   'w-full h-9 px-3 rounded-lg bg-black/5 dark:bg-white/8 border border-[var(--gs-border)] text-sm text-[var(--gs-text)] placeholder:text-[var(--gs-muted)] focus:outline-none focus:ring-2 focus:ring-neutral-500/40 transition-shadow duration-200';
-const btnSecondary =
+export const btnSecondary =
   'gs-press h-9 px-4 rounded-lg border border-[var(--gs-border)] bg-black/5 dark:bg-white/8 text-xs font-medium text-[var(--gs-text)] hover:bg-black/10 dark:hover:bg-white/14 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:pointer-events-none';
 const btnPrimary =
   'gs-press h-9 px-4 rounded-lg bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 text-xs font-semibold hover:opacity-90 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:pointer-events-none shadow-sm hover:shadow';

@@ -96,6 +96,7 @@ import {
 } from './lib/storage';
 import { applyStructureWidth } from './components/PanelResizer';
 import { ReferencesWorkspace } from './components/ReferencesWorkspace';
+import { BackupsDialog } from './components/BackupsDialog';
 import { LanSyncDialog } from './components/LanSyncDialog';
 import { MotherFolder } from './components/MotherFolder';
 
@@ -134,6 +135,7 @@ type ActiveModal =
   | { type: 'unsaved'; docId: string; title: string }
   | { type: 'about' }
   | { type: 'update' }
+  | { type: 'backups'; title: string }
   | { type: 'quit-unsaved' }
   | { type: 'templates' };
 
@@ -1489,6 +1491,9 @@ export default function App() {
         case 'about':
           setModal({ type: 'about' });
           break;
+        case 'backups':
+          if (activeDoc) setModal({ type: 'backups', title: activeDoc.projectTitle });
+          break;
         case 'lan-sync':
           setLanSyncOpen(true);
           break;
@@ -2044,6 +2049,23 @@ export default function App() {
       )}
 
       {modal.type === 'about' && <AboutModal onClose={() => setModal({ type: 'none' })} />}
+      {modal.type === 'backups' && (
+        <BackupsDialog
+          title={modal.title}
+          onOpen={({ project }) => {
+            // Otro proyecto, sin archivo ni identificador: guardarla nunca pisa el actual
+            const doc = createDocFromProject({
+              ...project,
+              project_id: undefined,
+              title: t.backups.copyTitle(modal.title || t.common.untitled),
+            });
+            setDocs((prev) => [...prev, doc]);
+            setActiveTabId(doc.id);
+            setModal({ type: 'none' });
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
       {modal.type === 'update' && <UpdateModal onClose={() => setModal({ type: 'none' })} />}
       {modal.type === 'quit-unsaved' && (
         <QuitUnsavedModal

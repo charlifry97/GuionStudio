@@ -1,3 +1,4 @@
+import { foldersBridge } from '../lib/folderBridge';
 import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, PAPER_PRESETS } from '../lib/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { isPhone } from '../lib/device';
@@ -194,6 +195,7 @@ export function MainMenuPopover({
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
       {item(t.menu.lanSync, 'lan-sync')}
+      {foldersBridge() && item(t.menu.backups, 'backups', !hasDoc)}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
       {item(t.menu.update, 'update')}
