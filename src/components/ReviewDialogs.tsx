@@ -1,8 +1,8 @@
 // Empaquetar, desempaquetar y devolver: el guion viaja en un archivo por el medio que cada uno use.
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Mail, MessageCircle, Share2, X } from 'lucide-react';
+import { Mail, MessageCircle, Share2, Wifi, X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
-import { isMobileApp } from '../lib/androidBridge';
+import { androidLan, isMobileApp } from '../lib/androidBridge';
 import { contactLink, forgetCollaborator, loadCollaborators, loadMyName, rememberCollaborator, saveMyName } from '../lib/collaborators';
 import { readComments } from '../lib/comments';
 import { triggerDownload } from '../lib/exporters';
@@ -14,6 +14,7 @@ import {
 } from '../lib/review';
 import { openWithPassword, sealWithPassword, type Sealed } from '../lib/seal';
 import type { ProjectDocument } from '../types/guion';
+import type { ToSend } from './WifiDialog';
 import { ModalFrame, btnPrimary, btnSecondary, inputCls } from './Modals';
 
 const useReviewText = () => {
@@ -28,6 +29,11 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   </label>
 );
 const problem = 'text-xs font-medium text-red-700 dark:text-red-300';
+
+/** Solo la aplicación instalada puede hablar con otro equipo */
+export const canWifi = () => Boolean(isMobileApp() ? androidLan() : foldersBridge());
+/** ¿Se ha pulsado «Enviar por wifi»? */
+const byWifi = (e: FormEvent) => ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'wifi';
 
 interface Sent {
   file: string;
@@ -75,17 +81,18 @@ function SentStep({ sent, contact, subject, onClose }: { sent: Sent; contact: st
   );
 }
 
-function Buttons({ onClose, action, busy, disabled }: { onClose: () => void; action: string; busy?: boolean; disabled?: boolean }) {
-  const { t } = useI18n();
+function Buttons({ onClose, action, busy, disabled, wifi }: { onClose: () => void; action: string; busy?: boolean; disabled?: boolean; wifi?: boolean }) {
+  const { t, r } = useReviewText();
   return (
-    <div className="mt-1 pt-3 border-t border-[var(--gs-border)] flex justify-end gap-2">
+    <div className="mt-1 pt-3 border-t border-[var(--gs-border)] flex flex-wrap justify-end gap-2">
       <button type="button" onClick={onClose} className={btnSecondary}>{t.common.cancel}</button>
+      {wifi && canWifi() && <button type="submit" value="wifi" className={btnSecondary} disabled={busy || disabled}><Wifi className="w-3.5 h-3.5" /> {r.wifi.send}</button>}
       <button type="submit" className={btnPrimary} disabled={busy || disabled}>{action}</button>
     </div>
   );
 }
 
-export function PackDialog({ doc, onClose }: { doc: ProjectDocument; onClose: () => void }) {
+export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onWifi: (what: ToSend, me: string) => void; onClose: () => void }) {
   const { r } = useReviewText();
   const [people, setPeople] = useState(loadCollaborators);
   const [to, setTo] = useState(people[0]?.name ?? '');
@@ -107,6 +114,10 @@ export function PackDialog({ doc, onClose }: { doc: ProjectDocument; onClose: ()
     try {
       saveMyName(from);
       const pack = makePack(doc, { from: from.trim(), to: to.trim(), mode, message: message.trim(), include });
+      if (byWifi(e)) {
+        rememberCollaborator({ name: to, role, contact });
+        return onWifi({ raw: JSON.stringify(pack), title: doc.projectTitle }, from.trim());
+      }
       setSent(await deliver(pack, doc.projectTitle, [doc.projectTitle, to.trim()].filter(Boolean).join(' - '), password));
       rememberCollaborator({ name: to, role, contact });
     } catch (e) {
@@ -168,14 +179,14 @@ export function PackDialog({ doc, onClose }: { doc: ProjectDocument; onClose: ()
           </Field>
           <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
           {error && <p role="alert" className={problem}>{error}</p>}
-          <Buttons onClose={onClose} action={r.saveFile} busy={busy} disabled={!to.trim() || !from.trim()} />
+          <Buttons onClose={onClose} action={r.saveFile} wifi busy={busy} disabled={!to.trim() || !from.trim()} />
         </form>
       )}
     </ModalFrame>
   );
 }
 
-export function ReturnDialog({ doc, onSign, onClose }: { doc: ProjectDocument; onSign: (name: string) => ProjectDocument; onClose: () => void }) {
+export function ReturnDialog({ doc, onSign, onWifi, onClose }: { doc: ProjectDocument; onWifi: (what: ToSend, me: string) => void; onSign: (name: string) => ProjectDocument; onClose: () => void }) {
   const { r } = useReviewText();
   const reviewing = reviewingOf(doc)!;
   const [me, setMe] = useState(reviewing.me);
@@ -197,7 +208,9 @@ export function ReturnDialog({ doc, onSign, onClose }: { doc: ProjectDocument; o
     setError('');
     try {
       saveMyName(me);
-      setSent(await deliver(makeReturn(onSign(me.trim())), doc.projectTitle, r.backFile(title, me.trim()), password));
+      const pack = makeReturn(onSign(me.trim()));
+      if (byWifi(e)) return onWifi({ raw: JSON.stringify(pack), title }, me.trim());
+      setSent(await deliver(pack, doc.projectTitle, r.backFile(title, me.trim()), password));
     } catch (e) {
       setError(`${r.failed} ${e instanceof Error ? e.message : ''}`);
     }
@@ -218,7 +231,7 @@ export function ReturnDialog({ doc, onSign, onClose }: { doc: ProjectDocument; o
           </Field>
           <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
           {error && <p role="alert" className={problem}>{error}</p>}
-          <Buttons onClose={onClose} action={r.saveFile} busy={busy} disabled={!me.trim()} />
+          <Buttons onClose={onClose} action={r.saveFile} wifi busy={busy} disabled={!me.trim()} />
         </form>
       )}
     </ModalFrame>

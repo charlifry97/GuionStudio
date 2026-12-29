@@ -120,6 +120,7 @@ import { MergeDialog, PendingBanner } from './components/MergeDialog';
 import { LanSyncDialog } from './components/LanSyncDialog';
 import { MotherFolder } from './components/MotherFolder';
 import { PackDialog, ReturnDialog, UnpackDialog } from './components/ReviewDialogs';
+import { WifiDialog, type ToSend } from './components/WifiDialog';
 import { ReviewView } from './components/ReviewView';
 import { btnPrimary, btnSecondary } from './components/Modals';
 import { loadMyName } from './lib/collaborators';
@@ -169,6 +170,7 @@ type ActiveModal =
   | { type: 'pack'; docId: string }
   | { type: 'give-back'; docId: string }
   | { type: 'unpack'; raw: string }
+  | { type: 'wifi'; me: string; sending: ToSend | null }
   | { type: 'templates' };
 
 function eventMatchesAccel(e: KeyboardEvent, accel: string): boolean {
@@ -1920,6 +1922,9 @@ export default function App() {
         case 'give-back':
           if (activeDoc) setModal({ type: 'give-back', docId: activeDoc.id });
           break;
+        case 'wifi':
+          setModal({ type: 'wifi', me: loadMyName(activeDoc?.metadata.guionista) || rt.someone, sending: null });
+          break;
         case 'unpack':
           handleOpenFileTrigger();
           break;
@@ -2684,8 +2689,9 @@ export default function App() {
         (() => {
           const doc = docs.find((d) => d.id === modal.docId);
           const onClose = () => setModal({ type: 'none' });
+          const onWifi = (sending: ToSend, me: string) => setModal({ type: 'wifi', me, sending });
           if (!doc) return null;
-          if (modal.type === 'pack') return <PackDialog doc={doc} onClose={onClose} />;
+          if (modal.type === 'pack') return <PackDialog doc={doc} onWifi={onWifi} onClose={onClose} />;
           return (
             <ReturnDialog
               doc={doc}
@@ -2693,10 +2699,14 @@ export default function App() {
                 updateDoc(doc.id, (d) => signReview(d, name));
                 return signReview(doc, name);
               }}
+              onWifi={onWifi}
               onClose={onClose}
             />
           );
         })()}
+      {modal.type === 'wifi' && (
+        <WifiDialog me={modal.me} sending={modal.sending} onReceive={(raw) => setModal({ type: 'unpack', raw })} onClose={() => setModal({ type: 'none' })} />
+      )}
       {modal.type === 'unpack' && (
         <UnpackDialog raw={modal.raw} find={findReturned} onOpen={startReview} onImport={bringReturn} onClose={() => setModal({ type: 'none' })} />
       )}

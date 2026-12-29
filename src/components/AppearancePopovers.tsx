@@ -3,6 +3,7 @@ import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, PAPER_PRESETS } from '../lib/constant
 import { useI18n } from '../contexts/I18nContext';
 import { isPhone } from '../lib/device';
 import { REVIEW_DICT } from '../lib/i18nReview';
+import { canWifi } from './ReviewDialogs';
 import type { PaperPresetName, ThemePreference } from '../types/guion';
 
 /** Un solo menú de apariencia: tema arriba y color del papel debajo. */
@@ -205,6 +206,7 @@ export function MainMenuPopover({
       {!reviewing && item(`${r.title}…`, 'review', !hasDoc)}
       {reviewing ? item(`${r.giveBack}…`, 'give-back') : item(r.menuPack, 'pack', !hasDoc)}
       {item(r.menuUnpack, 'unpack')}
+      {canWifi() && item(r.wifi.menu, 'wifi')}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
       {hasPending && item(t.merge.title, 'merge')}

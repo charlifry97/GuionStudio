@@ -95,11 +95,11 @@ Descarga `GuionStudio-Apple-3.3.0-Xcode.zip` desde [Releases de la versión Appl
 3. En el móvil, abre **Sincronización LAN**, elige tu PC y escribe el código (los dos con el mismo nombre de autor).
 4. Elige **Sincronización total** (o una sola dirección), las carpetas que quieres trasladar, revisa los cambios y pulsa **Sincronizar ahora**.
 
-Nada sale de tu red: no hay servidores, cuentas ni internet. Si tienes el cortafuegos de Ubuntu activo, permite el puerto de GuionStudio solo para redes locales:
+Nada sale de tu red: no hay servidores, cuentas ni internet. Si tienes el cortafuegos de Ubuntu activo, permite los puertos de GuionStudio solo para redes locales (47831 para sincronizar tus equipos; 47832 para «Colaborar por wifi»):
 
 ```bash
-sudo ufw allow from 192.168.0.0/16 to any port 47831 proto tcp
-sudo ufw allow from 10.0.0.0/8 to any port 47831 proto tcp
+sudo ufw allow from 192.168.0.0/16 to any port 47831,47832 proto tcp
+sudo ufw allow from 10.0.0.0/8 to any port 47831,47832 proto tcp
 ```
 
 ## Desarrollo

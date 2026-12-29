@@ -23,7 +23,9 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 import re
 import secrets
 from pathlib import Path
@@ -1467,6 +1469,273 @@ def _lan_manifest(root: Path) -> dict:
     return {"files": files, "dirs": dirs}
 
 
+# ── Colaborador por wifi ──
+# Otra puerta, en otro puerto: quien revisa no es un equipo tuyo. Este servidor no conoce los
+# proyectos ni las carpetas; solo guarda en memoria sobres cerrados (los cifra y los abre la
+# interfaz) y se los da a quien trae su llave de entrada.
+COLLAB_PORT = 47832
+MAX_COLLAB_BYTES = 24 * 1024 * 1024
+MAX_COLLAB_WAITING = 10
+
+
+class _CollabHandler(http.server.BaseHTTPRequestHandler):
+    collab: "LanCollab"
+    server_version = "GuionStudio"
+    timeout = 30
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002
+        return
+
+    def _json(self, code: int, payload: Any) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.close_connection = True
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        if self.path == "/gs-sync/hola":
+            self._json(200, {"app": "GuionStudio", "id": self.collab.id, "name": host_name()})
+        else:
+            self._json(404, {"error": "No hay nada aquí"})
+
+    def do_POST(self) -> None:
+        if self.path != "/gs-colab/cambio":
+            self._json(404, {"error": "No hay nada aquí"})
+            return
+        door = self.collab.door(self.headers.get("X-GS-Token", ""))
+        if door is None:
+            self._json(401, {"error": "Código incorrecto"})
+            return
+        length = self.headers.get("Content-Length") or ""
+        if not length.isdigit() or int(length) > MAX_COLLAB_BYTES:
+            self._json(413, {"error": "El paquete es demasiado grande"})
+            return
+        try:
+            self._json(200, self.collab.exchange(door, json.loads(self.rfile.read(int(length)))))
+        except (ValueError, TypeError, AttributeError, KeyError):
+            self._json(400, {"error": "No se entiende lo que ha llegado"})
+        except OSError:
+            self.close_connection = True
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_args):
+        return None
+
+
+def _collab_candidates() -> list[str]:
+    """Los demás equipos posibles de las redes en las que está este"""
+    import ipaddress
+
+    own = _lan_addresses()
+    found: list[str] = []
+    for ip in own:
+        if ipaddress.ip_address(ip).is_private:
+            found += [str(h) for h in ipaddress.ip_network(f"{ip}/24", strict=False).hosts()]
+    return [ip for ip in dict.fromkeys(found) if ip not in own]
+
+
+class LanCollab:
+    """Los dos lados: espera a otra persona, o llama al equipo que espera."""
+
+    def __init__(self) -> None:
+        self.httpd: http.server.ThreadingHTTPServer | None = None
+        self.id = ""
+        self.doors: dict[str, dict] = {}
+        self.lock = threading.Lock()
+
+    # ── Quien espera ──
+
+    def set_doors(self, raw: str) -> None:
+        with self.lock:
+            fresh = {}
+            for d in json.loads(raw or "[]"):
+                token = str(d["token"])
+                known = self.doors.get(token) or {
+                    "token": token, "hello": "", "seen": None, "in": {}, "out": {}, "have": [], "said": {}, "answers": {},
+                }
+                fresh[token] = {**known, "mine": str(d["hello"])}
+            self.doors = fresh
+
+    def start(self, doors: str, own_id: str) -> dict:
+        self.set_doors(doors)
+        self.id = own_id[:40]
+        if self.httpd is None:
+            owner = self
+
+            class Handler(_CollabHandler):
+                collab = owner
+
+            try:
+                self.httpd = http.server.ThreadingHTTPServer(("0.0.0.0", COLLAB_PORT), Handler)
+            except OSError as error:
+                raise ValueError(f"No se pudo abrir el puerto {COLLAB_PORT} ({error})") from error
+            self.httpd.daemon_threads = True
+            threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        return self.status()
+
+    def stop(self) -> dict:
+        if self.httpd is not None:
+            httpd, self.httpd = self.httpd, None
+            httpd.shutdown()
+            httpd.server_close()
+        with self.lock:
+            self.doors = {}
+        return {"running": False}
+
+    def door(self, token: str) -> dict | None:
+        with self.lock:
+            for known, door in self.doors.items():
+                if secrets.compare_digest(known.encode(), token.encode()):
+                    return door
+        return None
+
+    def exchange(self, door: dict, body: dict) -> dict:
+        import time
+
+        def text(value: Any, limit: int) -> str:
+            if not isinstance(value, str) or not value or len(value) > limit:
+                raise ValueError("Mensaje no válido")
+            return value
+
+        send = [(text(i["id"], 64), text(i["data"], MAX_COLLAB_BYTES)) for i in body.get("send", [])]
+        hello = text(body["hello"], 4096) if "hello" in body else ""
+        have = [text(i, 64) for i in body.get("have", [])]
+        answers = {text(k, 64): "yes" if v == "yes" else "no" for k, v in body.get("answers", {}).items()}
+        with self.lock:
+            door["seen"] = time.monotonic()
+            door["hello"] = hello or door["hello"]
+            for item, data in send:
+                if item in door["have"]:
+                    continue
+                if len(door["in"]) >= MAX_COLLAB_WAITING:
+                    raise ValueError("Hay demasiados paquetes esperando")
+                door["have"].append(item)
+                door["in"][item] = data
+            for item in have:
+                door["out"].pop(item, None)
+            # Solo cuenta la respuesta a algo que se le envió
+            door["answers"].update({k: v for k, v in answers.items() if k in door["answers"]})
+            return {
+                "hello": door["mine"], "items": [{"id": k, "data": v} for k, v in door["out"].items()],
+                "have": list(door["have"]), "answers": dict(door["said"]),
+            }
+
+    def status(self) -> dict:
+        import time
+
+        now = time.monotonic()
+        with self.lock:
+            doors = list(self.doors.values())
+            return {
+                "running": self.httpd is not None, "addresses": _lan_addresses(),
+                "doors": [{"token": d["token"], "hello": d["hello"], "ago": None if d["seen"] is None else round(now - d["seen"], 1)} for d in doors],
+                "items": [{"token": d["token"], "id": i} for d in doors for i in d["in"]],
+                "answers": {k: v for d in doors for k, v in d["answers"].items() if v},
+            }
+
+    def send(self, token: str, item: str, data: str) -> dict:
+        door = self.door(token)
+        if door is None:
+            raise ValueError("Esa persona ya no está conectada")
+        with self.lock:
+            door["out"][item] = data
+            door["answers"][item] = ""
+        return {"ok": True}
+
+    def read(self, item: str) -> dict:
+        with self.lock:
+            for d in self.doors.values():
+                if item in d["in"]:
+                    return {"data": d["in"][item]}
+        raise ValueError("Ese paquete ya no está")
+
+    def answer(self, item: str, answer: str) -> dict:
+        with self.lock:
+            for d in self.doors.values():
+                if d["in"].pop(item, None) is not None:
+                    d["said"][item] = "yes" if answer == "yes" else "no"
+        return {"ok": True}
+
+    # ── Quien se conecta ──
+
+    def _open(self, ip: str, path: str, wait: float, **extra) -> tuple[int, bytes]:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+        request = urllib.request.Request(f"http://{ip}:{COLLAB_PORT}{path}", **extra)
+        try:
+            with opener.open(request, timeout=wait) as reply:
+                body = reply.read(MAX_COLLAB_BYTES * 2 + 1)
+                if len(body) > MAX_COLLAB_BYTES * 2:
+                    raise ValueError("Ha llegado demasiado")
+                return reply.status, body
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, error.read(65536)
+
+    def call(self, ip: str, token: str, body: str) -> dict:
+        import ipaddress
+
+        try:
+            address = ipaddress.IPv4Address(ip)
+        except ValueError as error:
+            raise ValueError("Escribe la dirección que aparece en el otro equipo") from error
+        if not address.is_private or address.is_unspecified:
+            raise ValueError("Solo se puede conectar con equipos de tu misma red")
+        try:
+            status, reply = self._open(
+                str(address), "/gs-colab/cambio", 30, data=body.encode("utf-8"), method="POST",
+                headers={"X-GS-Token": token, "Content-Type": "application/json"},
+            )
+        except OSError as error:
+            raise ValueError("El otro equipo no contesta") from error
+        return {"status": status, "body": reply.decode("utf-8", "replace")}
+
+    def scan(self) -> dict:
+        from concurrent.futures import ThreadPoolExecutor
+
+        def hello(ip: str) -> dict | None:
+            try:
+                status, body = self._open(ip, "/gs-sync/hola", 0.8)
+                data = json.loads(body)
+                if status == 200 and data.get("app") == "GuionStudio":
+                    return {"ip": ip, "id": str(data.get("id", ip)), "name": str(data.get("name", ip))[:60]}
+            except (OSError, ValueError, AttributeError):
+                pass
+            return None
+
+        with ThreadPoolExecutor(64) as pool:
+            return {"hosts": [h for h in pool.map(hello, _collab_candidates()) if h]}
+
+
+def collab_request(collab: LanCollab, action: str, request: dict) -> dict:
+    """Acciones «colab-…» de la interfaz. «colab-call» y «colab-scan» tardan: fuera del hilo principal."""
+    get = lambda key: str(request.get(key) or "")  # noqa: E731
+    if action == "colab-start":
+        return collab.start(get("doors"), get("id"))
+    if action == "colab-doors":
+        collab.set_doors(get("doors"))
+        return collab.status()
+    if action == "colab-status":
+        return collab.status()
+    if action == "colab-send":
+        return collab.send(get("token"), get("id"), get("data"))
+    if action == "colab-read":
+        return collab.read(get("id"))
+    if action == "colab-answer":
+        return collab.answer(get("id"), get("answer"))
+    if action == "colab-stop":
+        return collab.stop()
+    if action == "colab-call":
+        return collab.call(get("ip"), get("token"), get("body"))
+    if action == "colab-scan":
+        return collab.scan()
+    raise ValueError("Acción desconocida")
+
+
 # ── «Actualizar programa»: busca la última versión en GitHub, la descarga y la instala ──
 UPDATE_REPO = "charlifry97/GuionStudio"
 
@@ -2170,6 +2439,8 @@ def main() -> int:
         def _quit(self):
             if getattr(self, "_lan_sync", None) is not None:
                 self._lan_sync.stop()
+            if getattr(self, "_collab", None) is not None:
+                self._collab.stop()
             self.destroy()
             return False
 
@@ -2190,6 +2461,9 @@ def main() -> int:
                     if action.startswith("app-update"):
                         result = self._update_request(action, request)
                         reply.return_value(string_type.new_string(context, json.dumps(result)))
+                        return
+                    if action.startswith("colab-"):
+                        self._collab_request(action, request, reply, string_type, context)
                         return
                     if action.startswith("lan-"):
                         result = self._lan_request(action, request)
@@ -2272,6 +2546,28 @@ def main() -> int:
                 app = self.get_application()
                 self._updater = AppUpdater(cache_root, lambda: GLib.idle_add(app.quit))
             return self._updater.request(action, request)
+
+        def _collab_request(self, action, request, reply, string_type, context) -> None:
+            """La red puede tardar: se pregunta en otro hilo y se contesta en el de la ventana"""
+            if getattr(self, "_collab", None) is None:
+                self._collab = LanCollab()
+            collab = self._collab
+
+            def finish(result, error):
+                if error is None:
+                    reply.return_value(string_type.new_string(context, json.dumps(result)))
+                else:
+                    reply.return_error_message(str(error))
+                return False
+
+            def work():
+                try:
+                    result, error = collab_request(collab, action, request), None
+                except Exception as problem:  # el mensaje se muestra en la interfaz
+                    result, error = None, problem
+                GLib.idle_add(finish, result, error)
+
+            threading.Thread(target=work, daemon=True).start()
 
         def _lan_request(self, action: str, request: dict) -> dict:
             lan = self._lan()
