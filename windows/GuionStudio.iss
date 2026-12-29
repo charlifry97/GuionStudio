@@ -55,9 +55,9 @@ Name: "{group}\GuionStudio"; Filename: "{app}\GuionStudio.exe"
 Name: "{autodesktop}\GuionStudio"; Filename: "{app}\GuionStudio.exe"; Tasks: desktopicon
 
 [Run]
-; Sincronización LAN: el móvil se conecta a este PC por el puerto 47831 (solo desde la red local)
+; Sincronización LAN: el móvil se conecta a este PC por el puerto 47831, y quien colabora por wifi, por el 47832 (solo desde la red local)
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""GuionStudio LAN"""; Flags: runhidden; Check: IsAdminInstallMode
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""GuionStudio LAN"" dir=in action=allow program=""{app}\GuionStudio.exe"" protocol=TCP localport=47831 remoteip=localsubnet profile=private,public enable=yes"; Flags: runhidden; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""GuionStudio LAN"" dir=in action=allow program=""{app}\GuionStudio.exe"" protocol=TCP localport=47831,47832 remoteip=localsubnet profile=private,public enable=yes"; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{app}\GuionStudio.exe"; Description: "{cm:LaunchProgram,GuionStudio}"; Flags: nowait postinstall skipifsilent
 ; «Actualizar programa» instala en silencio: al terminar se vuelve a abrir GuionStudio
 Filename: "{app}\GuionStudio.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent

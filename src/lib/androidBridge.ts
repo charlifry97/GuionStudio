@@ -96,6 +96,18 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
+/** ¿Hay menú Compartir del sistema? */
+export const canMobileShare = (): boolean => isMobileApp() && Boolean(cap()?.Plugins?.Share && androidFs());
+
+/** Abre el menú Compartir del móvil con un archivo (WhatsApp, correo…) */
+export async function mobileShare(blob: Blob, fileName: string): Promise<void> {
+  const plugins = cap()?.Plugins ?? {};
+  if (!plugins.Filesystem || !plugins.Share) throw new Error('Falta el menú Compartir');
+  const path = fileName.replace(/[\\/:*?"<>|]/g, '_');
+  const { uri } = await plugins.Filesystem.writeFile({ path, data: await blobToBase64(blob), directory: 'CACHE', recursive: true });
+  await plugins.Share.share({ title: path, files: [uri] });
+}
+
 /**
  * Sustituye a la descarga del navegador (que no funciona en el WebView de Android):
  * guarda el archivo en Documentos/GuionStudio y, si no se puede, abre el menú Compartir.

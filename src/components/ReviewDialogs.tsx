@@ -2,7 +2,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link2, Mail, MessageCircle, Share2, Wifi, X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
-import { androidLan, isMobileApp } from '../lib/androidBridge';
+import { androidLan, canMobileShare, isMobileApp, mobileShare } from '../lib/androidBridge';
 import { contactLink, forgetCollaborator, loadCollaborators, loadMyName, rememberCollaborator, saveMyName } from '../lib/collaborators';
 import { readComments } from '../lib/comments';
 import { triggerDownload } from '../lib/exporters';
@@ -62,14 +62,14 @@ function SentStep({ sent, contact, subject, onClose }: { sent: Sent; contact: st
   const { r } = useReviewText();
   const link = contactLink(contact, subject, r.mailBody(sent.file));
   const file = useMemo(() => new File([sent.raw], sent.file, { type: 'application/octet-stream' }), [sent]);
-  const canShare = Boolean(navigator.canShare?.({ files: [file] }));
+  const canShare = canMobileShare() || Boolean(navigator.canShare?.({ files: [file] }));
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p role="status" className="font-medium break-words">{r.saved(sent.file)}</p>
       <p>{sent.shown ? r.dragIt : r.attachIt}</p>
       <div className="flex flex-wrap justify-end gap-2">
         {canShare && (
-          <button type="button" className={btnSecondary} onClick={() => void navigator.share({ files: [file] }).catch(() => undefined)}>
+          <button type="button" className={btnSecondary} onClick={() => void (canMobileShare() ? mobileShare(file, sent.file) : navigator.share({ files: [file] })).catch(() => undefined)}>
             <Share2 className="w-3.5 h-3.5" /> {r.share}
           </button>
         )}

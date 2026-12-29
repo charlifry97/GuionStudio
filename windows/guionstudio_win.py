@@ -110,6 +110,7 @@ class Api:
     def __init__(self) -> None:
         self._window: webview.Window | None = None
         self._lan_sync: core.LanSync | None = None
+        self._collab: core.LanCollab | None = None
         self._lock = threading.Lock()
 
     # Carpeta madre: mismas acciones que folders_request() del lanzador de GNOME
@@ -119,6 +120,8 @@ class Api:
             action = str(request.get("action", ""))
             if action.startswith("app-update"):
                 return json.dumps({"ok": True, "reply": self._update_request(action, request)})
+            if action.startswith("colab-"):
+                return json.dumps({"ok": True, "reply": core.collab_request(self._colab(), action, request)})
             if action.startswith("lan-"):
                 return json.dumps({"ok": True, "reply": self._lan_request(action, request)})
             destination = None
@@ -168,9 +171,16 @@ class Api:
                     return sorted(names, key=str.lower)
 
                 self._lan_sync = core.LanSync(
-                    DATA_DIR / "lan-emparejados.json", resolve_root, list_projects, self.refresh
+                    DATA_DIR / "lan-emparejados.json", resolve_root, list_projects, self.synced
                 )
             return self._lan_sync
+
+    # Colaborar por wifi: aparte de la sincronización, solo recibe y entrega paquetes
+    def _colab(self) -> core.LanCollab:
+        with self._lock:
+            if self._collab is None:
+                self._collab = core.LanCollab()
+            return self._collab
 
     # «Actualizar programa»: descarga e instala la última versión desde GitHub
     def _update_request(self, action: str, request: dict) -> dict:
@@ -197,9 +207,17 @@ class Api:
 
     def refresh(self) -> None:
         """Pide a la interfaz que relea las carpetas (cambios desde fuera o por la sincronización)."""
+        self._tell("gs-refresh")
+
+    def synced(self) -> None:
+        """El móvil ha cambiado algo: además se releen los proyectos abiertos."""
+        self._tell("gs-refresh")
+        self._tell("gs-synced")
+
+    def _tell(self, event: str) -> None:
         if self._window is not None:
             try:
-                self._window.evaluate_js("window.dispatchEvent(new Event('gs-refresh'))")
+                self._window.evaluate_js(f"window.dispatchEvent(new Event('{event}'))")
             except Exception:
                 pass
 
@@ -228,11 +246,12 @@ class Api:
         return False
 
     def stop(self) -> None:
-        if self._lan_sync is not None:
-            try:
-                self._lan_sync.stop()
-            except Exception:
-                pass
+        for service in (self._lan_sync, self._collab):
+            if service is not None:
+                try:
+                    service.stop()
+                except Exception:
+                    pass
 
 
 # Al volver a la ventana se releen las carpetas creadas desde el Explorador
@@ -271,6 +290,10 @@ def _smoke_checks(dist_dir: Path) -> str:
         api = Api()
         reply = json.loads(api.folders(json.dumps({"action": "lan-status", "project": ""})))
         assert reply["ok"], reply
+        # Colaborar por wifi: se abre la espera con un código y se cierra
+        for action in ("colab-start", "colab-status", "colab-stop"):
+            reply_colab = json.loads(api.folders(json.dumps({"action": action, "doors": "[]", "id": "prueba"})))
+            assert reply_colab["ok"], reply_colab
         assert reply["reply"]["name"], "sin nombre de equipo"
         # Carpeta madre de prueba en una carpeta temporal: crear, guardar, listar y papelera
         with tempfile.TemporaryDirectory() as scratch:

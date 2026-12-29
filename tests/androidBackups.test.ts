@@ -1,5 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { androidFolderRequest } from '../src/lib/androidFolders';
+import { mobileShare } from '../src/lib/androidBridge';
 
 // Sistema de archivos del móvil en memoria, con lo que usa la app del plugin Filesystem
 const files = new Map<string, string>();
@@ -64,4 +65,54 @@ it('crea un archivo con su nombre exacto, y no pisa el que haya', async () => {
 
 it('avisa si la copia ya no existe', async () => {
   await expect(ask('backup-read', { name: 'a.gscopia' })).rejects.toThrow('ya no existe');
+});
+
+// Android y iOS no dicen igual si «rename» pisa lo que haya: se prueban las dos maneras
+it.each([true, false])('actualizar el guion nunca lo deja a medias (rename pisa: %s)', async (replaces) => {
+  const at = 'GuionStudio/La casa/Carpeta madre/La casa.guion';
+  await ask('overwrite', { path: 'La casa.guion', data: btoa('uno'), create: '1' });
+  const { rename, writeFile } = Filesystem;
+  const all = () => [...files.values()].map(atob);
+  Filesystem.rename = async (o) => {
+    if (!replaces && files.has(o.to)) throw new Error('ya existe');
+    await rename(o);
+  };
+  try {
+    // Se queda sin espacio al escribir: el guion sigue entero
+    Filesystem.writeFile = async (o) => (files.set(o.path, btoa('do')), Promise.reject(new Error('Disco lleno')));
+    await expect(ask('overwrite', { path: 'La casa.guion', data: btoa('dos') })).rejects.toThrow('Disco lleno');
+    expect(atob(files.get(at)!)).toBe('uno');
+    Filesystem.writeFile = writeFile;
+    // Falla al ponerlo en su sitio: vuelve el de antes
+    const works = Filesystem.rename;
+    Filesystem.rename = async (o) => (o.from.endsWith('.tmp') ? Promise.reject(new Error('Sin permiso')) : works(o));
+    await expect(ask('overwrite', { path: 'La casa.guion', data: btoa('dos') })).rejects.toThrow('Sin permiso');
+    expect(atob(files.get(at)!)).toBe('uno');
+    Filesystem.rename = works;
+    const done = await ask('overwrite', { path: 'La casa.guion', data: btoa('dos') });
+    expect(done.saved).toBe('La casa.guion');
+    expect(atob(files.get(at)!)).toBe('dos');
+    expect(all()).not.toContain('uno');
+    expect([...files.keys()].filter((f) => /\.(tmp|previo)$/.test(f))).toEqual([]);
+  } finally {
+    Object.assign(Filesystem, { rename, writeFile });
+  }
+});
+
+it('si la app se cerró justo al guardar, el guion de antes reaparece', async () => {
+  const at = 'GuionStudio/La casa/Carpeta madre/';
+  await ask('overwrite', { path: 'La casa.guion', data: btoa('uno'), create: '1' });
+  files.set(`${at}.La casa.guion.previo`, files.get(`${at}La casa.guion`)!);
+  files.delete(`${at}La casa.guion`);
+  await ask('list');
+  expect(atob(files.get(`${at}La casa.guion`)!)).toBe('uno');
+});
+
+it('comparte el archivo con el menú del móvil', async () => {
+  const shared: { files?: string[] }[] = [];
+  Object.assign((window as unknown as { Capacitor: { Plugins: object } }).Capacitor.Plugins, { Share: { share: async (o: { files?: string[] }) => void shared.push(o) } });
+  await mobileShare(new Blob(['hola']), 'La casa: Marta.gsenvio');
+  expect(shared).toHaveLength(1);
+  expect(atob(files.get(shared[0].files![0])!)).toBe('hola');
+  expect(shared[0].files![0]).not.toContain(':');
 });

@@ -143,6 +143,36 @@ class AndroidFolder {
     await this.fs.writeFile({ path: this.abs(rel), data: base64, directory: storageDir(), recursive: true });
   }
 
+  /**
+   * Cambia un archivo sin que pueda quedar a medias: lo nuevo se escribe aparte y el anterior
+   * espera con otro nombre hasta que lo nuevo está en su sitio.
+   */
+  async replace(rel: string, base64: string) {
+    const beside = (end: string) => join(parentOf(rel), `.${baseName(rel)}.${end}`);
+    const [fresh, old] = [beside('tmp'), beside('previo')];
+    await this.write(fresh, base64);
+    const had = Boolean(await this.exists(rel));
+    if (had) {
+      if (await this.exists(old)) await this.remove(old);
+      await this.move(rel, old);
+    }
+    try {
+      await this.move(fresh, rel);
+    } catch (error) {
+      if (had) await this.move(old, rel);
+      throw error;
+    }
+    if (had) await this.remove(old).catch(() => undefined);
+  }
+
+  /** Si la app se cerró entre los dos pasos de replace(), vuelve lo que había */
+  async recover(folder: string) {
+    for (const { name } of await this.list(folder)) {
+      const target = /^\.(.+)\.previo$/.exec(name)?.[1];
+      if (target && !(await this.exists(join(folder, target)))) await this.move(join(folder, name), join(folder, target));
+    }
+  }
+
   async read(rel: string) {
     return (await this.fs.readFile({ path: this.abs(rel), directory: storageDir() })).data;
   }
@@ -319,9 +349,7 @@ async function androidBackups(fs: FilesystemPlugin, request: Record<string, stri
     const name = request.name ?? '';
     if (!BACKUP_RE.test(name)) throw new Error('Nombre de copia no válido');
     if (request.action === 'backup-save') {
-      await folder.write(`.${name}.tmp`, request.data ?? '');
-      if (await folder.exists(name)) await folder.remove(name);
-      await folder.move(`.${name}.tmp`, name);
+      await folder.replace(name, request.data ?? '');
     } else if (!(await folder.exists(name))) throw new Error('Esa copia ya no existe');
     else if (request.action === 'backup-read') extra.data = await folder.read(name);
     else if (request.action === 'backup-delete') await folder.remove(name);
@@ -346,6 +374,7 @@ export async function androidFolderRequest(request: Record<string, string>): Pro
   // Mirar si está un archivo no debe dejar carpetas de producción
   if (request.peek && !(await folder.exists(''))) throw new Error('El archivo ya no existe');
   await folder.ensureStructure();
+  await folder.recover(parentOf(folder.inside(request.path ?? '')));
   const action = request.action;
   let notice = '';
   const extra: Partial<FolderReply> = {};
@@ -411,7 +440,7 @@ export async function androidFolderRequest(request: Record<string, string>): Pro
     const expected = Number(request.mtime) || 0;
     if (info && expected && Math.abs((Number(info.mtime) || 0) - expected) > 2000)
       throw new Error('changed: el archivo ha cambiado desde que se abrió');
-    await folder.write(target, request.data ?? '');
+    await folder.replace(target, request.data ?? '');
     extra.saved = target;
     extra.mtime = Number((await folder.exists(target))?.mtime) || 0;
   }
