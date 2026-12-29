@@ -14,6 +14,8 @@ export type FolderReply = {
   renamed?: Record<string, string>;
   data?: string;
   text?: string;
+  /** Copias de seguridad del proyecto (acciones «backup-…») */
+  backups?: { name: string; size: number; mtime: number }[];
   /** Fecha de modificación (ms) del archivo leído o guardado */
   mtime?: number;
 };

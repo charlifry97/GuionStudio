@@ -143,6 +143,10 @@ class AndroidFolder {
     await this.fs.writeFile({ path: this.abs(rel), data: base64, directory: storageDir(), recursive: true });
   }
 
+  async read(rel: string) {
+    return (await this.fs.readFile({ path: this.abs(rel), directory: storageDir() })).data;
+  }
+
   async move(from: string, to: string) {
     await this.fs.rename({ from: this.abs(from), to: this.abs(to), directory: storageDir(), toDirectory: storageDir() });
   }
@@ -305,12 +309,39 @@ export async function androidRootPath(project: string): Promise<string> {
   return decodeURIComponent(uri.replace(/^file:\/\//, ''));
 }
 
+/** Copias de seguridad: junto a la Carpeta madre y fuera de ella (backups_request() en el PC) */
+const BACKUP_RE = /^(?!\.)[\p{L}\p{N}_ .-]+\.gscopia$/u;
+
+async function androidBackups(fs: FilesystemPlugin, request: Record<string, string>): Promise<Partial<FolderReply>> {
+  const folder = new AndroidFolder(fs, join(parentOf(androidProjectRoot(request.project ?? '')), 'Copias de seguridad'));
+  const extra: Partial<FolderReply> = {};
+  if (request.action !== 'backup-list') {
+    const name = request.name ?? '';
+    if (!BACKUP_RE.test(name)) throw new Error('Nombre de copia no válido');
+    if (request.action === 'backup-save') {
+      await folder.write(`.${name}.tmp`, request.data ?? '');
+      if (await folder.exists(name)) await folder.remove(name);
+      await folder.move(`.${name}.tmp`, name);
+    } else if (!(await folder.exists(name))) throw new Error('Esa copia ya no existe');
+    else if (request.action === 'backup-read') extra.data = await folder.read(name);
+    else if (request.action === 'backup-delete') await folder.remove(name);
+    else throw new Error('Acción desconocida');
+  }
+  extra.backups = (await folder.list(''))
+    .filter((f) => f.type === 'file' && BACKUP_RE.test(f.name))
+    .map((f) => ({ name: f.name, size: f.size, mtime: Number(f.mtime) || 0 }));
+  return extra;
+}
+
 /** Equivalente Android de folders_request() del lanzador de escritorio */
 export async function androidFolderRequest(request: Record<string, string>): Promise<FolderReply> {
   const fs = androidFs();
   if (!fs) throw new Error('Falta el módulo de archivos del móvil');
   const project = request.project ?? '';
   await androidStorage();
+  // Antes de crear nada: hacer una copia no debe dejar carpetas de producción
+  if (request.action?.startsWith('backup-'))
+    return { root: '', entries: [], notice: '', ...(await androidBackups(fs, request)) };
   const folder = new AndroidFolder(fs, androidProjectRoot(project));
   await folder.ensureStructure();
   const action = request.action;

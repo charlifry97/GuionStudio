@@ -1043,6 +1043,43 @@ def _windows_recycle(target: Path) -> None:
         raise OSError("sin permiso")
 
 
+# ── Copias de seguridad ──
+# Junto a la Carpeta madre y fuera de ella: ni se sincronizan ni salen en la lista de
+# archivos. La extensión propia evita que Inicio las muestre como proyectos.
+BACKUPS_FOLDER = "Copias de seguridad"
+_BACKUP_RE = re.compile(r"(?!\.)[\w .-]+\.gscopia")
+
+
+def backups_request(folder: Path, action: str, request: dict) -> dict:
+    """Guarda, lee, borra o lista las copias de seguridad de un proyecto."""
+    extra: dict = {}
+    if action != "backup-list":
+        name = str(request.get("name", ""))
+        if not _BACKUP_RE.fullmatch(name):
+            raise ValueError("Nombre de copia no válido")
+        target = folder / name
+        if action == "backup-save":
+            data = base64.b64decode(request.get("data", ""))
+            folder.mkdir(parents=True, exist_ok=True)
+            temporary = folder / f".{name}.tmp"
+            temporary.write_bytes(data)
+            temporary.replace(target)
+        elif not target.is_file():
+            raise ValueError("Esa copia ya no existe")
+        elif action == "backup-read":
+            extra["data"] = base64.b64encode(target.read_bytes()).decode("ascii")
+        elif action == "backup-delete":
+            target.unlink()
+        else:
+            raise ValueError("Acción desconocida")
+    extra["backups"] = [
+        {"name": child.name, "size": child.stat().st_size, "mtime": int(child.stat().st_mtime * 1000)}
+        for child in (sorted(folder.iterdir()) if folder.is_dir() else [])
+        if _BACKUP_RE.fullmatch(child.name) and child.is_file()
+    ]
+    return extra
+
+
 def folders_request(
     base: Path, request: dict, store: Path, destination: str | None = None
 ) -> tuple[dict, Path | None]:
@@ -1062,8 +1099,15 @@ def folders_request(
 
     saved = places.get(project)
     root = Path(saved or base / project / "Carpeta madre").resolve()
-    action = request.get("action")
+    action = str(request.get("action") or "")
     notice = ""
+
+    if action.startswith("backup-"):
+        # Antes de crear nada: hacer una copia no debe dejar carpetas de producción
+        if saved and not root.exists() and action != "backup-list":
+            raise ValueError(f"No encuentro {root}. Conecta el disco o elige otra ubicación")
+        reply = backups_request(root.parent / BACKUPS_FOLDER, action, request)
+        return {"root": str(root), "entries": [], "notice": "", **reply}, None
 
     if action == "move" and destination:
         target = (Path(destination) / project / "Carpeta madre").resolve()
@@ -1076,6 +1120,9 @@ def folders_request(
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(root), str(target))
                 notice = "Carpeta trasladada"
+                copies = root.parent / BACKUPS_FOLDER
+                if copies.is_dir() and not (target.parent / BACKUPS_FOLDER).exists():
+                    shutil.move(str(copies), str(target.parent / BACKUPS_FOLDER))
             root = target
             if root.exists():
                 remember(root)

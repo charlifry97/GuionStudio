@@ -429,7 +429,14 @@ export async function phoneProjects(): Promise<string[]> {
   await androidStorage();
   try {
     const { files } = await fs.readdir({ path: 'GuionStudio', directory: storageDir() });
-    return files.filter((f) => f.type === 'directory').map((f) => f.name);
+    // Un proyecto que solo tiene copias de seguridad no tiene nada que sincronizar
+    const names: string[] = [];
+    for (const f of files) {
+      if (f.type !== 'directory') continue;
+      const has = await fs.stat({ path: `GuionStudio/${f.name}/Carpeta madre`, directory: storageDir() }).catch(() => null);
+      if (has) names.push(f.name);
+    }
+    return names;
   } catch {
     return [];
   }
