@@ -1,7 +1,8 @@
 // Las decisiones que quedan al juntar dos versiones: leerlas, resolverlas y deshacerlas.
+import { addLoose } from './board';
 import { createDocFromProject } from './documents';
 import { mergeRanges } from './parser';
-import { partsOf } from './merge';
+import { mergeLines, partsOf, sameText } from './merge';
 import { hashOf } from './hash';
 import { applyScriptEdit, MAX_UNDO } from './scriptEdits';
 import type { Decision, DecisionVersion, GuionProjectFile, HighlightRange, Piece, ProjectDocument, StorySectionKey } from '../types/guion';
@@ -26,11 +27,7 @@ function keepAside(doc: ProjectDocument, d: Decision, v: DecisionVersion): Proje
   const id = `v-${hashOf(d.id + v.text)}`.slice(0, 40);
   if (doc.cards.unplaced.some((u) => u.id === id)) return doc;
   const heading = v.text.split('\n', 1)[0].trim();
-  return {
-    ...doc,
-    cards: { ...doc.cards, unplaced: [...doc.cards.unplaced, { id, heading, text: v.text, ranges: v.ranges ?? [], origin: 'removed', from: v.from }] },
-    modified: true,
-  };
+  return addLoose(doc, { id, heading, text: v.text, ranges: v.ranges ?? [], origin: 'removed', from: v.from });
 }
 
 function useScene(doc: ProjectDocument, d: Decision, v: DecisionVersion): ProjectDocument {
@@ -107,13 +104,40 @@ export const canKeepBoth = (d: Decision): boolean =>
   (d.kind === 'scene' && !d.b.gone && !/^(ACT|SEQ|START)/.test(d.key)) ||
   (d.kind === 'field' && /"(notes|summary)"\]$/.test(d.key) && Boolean(d.a.text && d.b.text));
 
+/** La decisión con la versión `a` tal como está ahora: se ha podido seguir escribiendo */
+export function current(doc: ProjectDocument, d: Decision): Decision {
+  if (d.kind === 'story') return { ...d, a: { ...d.a, text: doc.storySections[d.key as StorySectionKey] ?? '' } };
+  if (d.kind !== 'scene') return d;
+  const part = partsOf(doc.content, doc.cards.placed).find((p) => p.key === d.key);
+  if (!part) return d;
+  const text = part.raw.trimEnd();
+  if (sameText(text, d.a.text)) return d;
+  const ranges = doc.highlights.ranges
+    .filter((r) => r.end > part.start && r.start < part.start + text.length)
+    .map((r) => ({ ...r, start: Math.max(0, r.start - part.start), end: Math.min(r.end - part.start, text.length) }));
+  return { ...d, a: { ...d.a, gone: undefined, text, ranges } };
+}
+
+/** El texto elegido, con lo que se haya escrito después de la pregunta */
+function withLater(d: Decision, now: string): string {
+  if (sameText(now, d.a.text)) return d.b.text;
+  const m = mergeLines(d.a.text, now, d.b.text);
+  return m.conflict ? both(d.b, { ...d.a, text: now }) : m.a;
+}
+
 /** Resuelve una decisión. En el proyecto está puesta la versión `a` */
 export function decide(doc: ProjectDocument, id: string, choice: Choice): ProjectDocument {
   const d = doc.pending.find((p) => p.id === id);
   if (!d) return doc;
   let next = doc;
+  let from = doc;
   if (choice === 'b') {
-    if (d.kind === 'scene') next = useScene(doc, d, d.b);
+    if (d.kind === 'scene') {
+      // Lo escrito después de la pregunta no está en ninguna versión: se guarda aparte
+      const live = current(doc, d);
+      if (live !== d) from = keepAside(doc, d, live.a);
+      next = useScene(from, d, d.b);
+    }
     else if (d.kind === 'order') next = useOrder(doc, d.b);
     else if (d.kind === 'field') next = useField(doc, d, d.b.value);
   }
@@ -128,12 +152,12 @@ export function decide(doc: ProjectDocument, id: string, choice: Choice): Projec
     const now = doc.storySections[key] ?? '';
     next = {
       ...doc,
-      storySections: { ...doc.storySections, [key]: choice === 'b' ? d.b.text : both({ ...d.a, text: now }, d.b) },
+      storySections: { ...doc.storySections, [key]: choice === 'b' ? (d.kind === 'story' ? withLater(d, now) : d.b.text) : both({ ...d.a, text: now }, d.b) },
       storyUndo: { ...doc.storyUndo, [key]: [...(doc.storyUndo[key] ?? []).slice(-(MAX_UNDO - 1)), now] },
       storyRedo: { ...doc.storyRedo, [key]: [] },
     };
   }
-  return remember(doc, { ...next, pending: doc.pending.filter((p) => p !== d), modified: true });
+  return remember(from, { ...next, pending: doc.pending.filter((p) => p !== d), modified: true });
 }
 
 /** Lo que viene de `from`, para todo lo que falta */

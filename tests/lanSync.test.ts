@@ -280,3 +280,78 @@ it('lo que se cambia en el PC mientras llega la base no se pierde', () => {
   expect(recent[0].project.content).toMatch(/corre[\s\S]*puente/);
   expect(mergeIncoming(base(d), base(d), base(theirs)).recent[0].project).toEqual(serializeProject(theirs));
 });
+
+describe('lo que encontró la revisión', () => {
+  it('lo escrito en el móvil después de comparar no se pierde en la siguiente', async () => {
+    await start();
+    const p = await plan();
+    edit(pair.phone, 'Luis trabaja', 'Luis TARDE');
+    await runAll(pair.link, p, () => {});
+    await sync();
+    expect([pair.phone.read(P), pair.pc.read(P)].every((t) => t.includes('TARDE'))).toBe(true);
+  });
+  it('lo escrito en el móvil mientras contesta el PC no se pisa', async () => {
+    await start();
+    edit(pair.pc, 'Ana lee', 'Ana PC');
+    edit(pair.phone, 'un túnel', 'un FON');
+    pair.before = (m, u) => {
+      if (m !== 'POST' || !u.includes('/mezcla')) return;
+      pair.before = () => {};
+      edit(pair.phone, 'Luis trabaja', 'Luis TARDE');
+    };
+    await expect(sync()).rejects.toThrow(/ha cambiado en el móvil/);
+    expect(pair.phone.read(P)).toContain('TARDE');
+    await sync();
+    for (const d of [pair.phone, pair.pc]) expect(d.read(P)).toMatch(/Ana PC[\s\S]*TARDE[\s\S]*FON/);
+  });
+  it('un archivo del móvil cambiado después de comparar no se sustituye', async () => {
+    pair.pc.write('Guion/a.txt', 'uno');
+    await sync();
+    pair.pc.write('Guion/a.txt', 'dos');
+    const p = await plan();
+    pair.phone.write('Guion/a.txt', 'mío');
+    await expect(runAll(pair.link, p, () => {})).rejects.toThrow(/ha cambiado en el móvil/);
+    expect(pair.phone.read('Guion/a.txt')).toBe('mío');
+  });
+  it('si el PC no llega a quedarse la lista de recientes, lo del móvil no vuelve atrás', async () => {
+    const d = doc();
+    const entry = (x: ProjectDocument, updatedAt: number) => ({ id: 'x', name: P, title: T, updatedAt, project: serializeProject(x) });
+    const pcBase = JSON.stringify({ v: 2, recent: [entry(d, 1)], recovery: [], dictionaries: {} });
+    writeBase({ ...readBase(), recent: [entry(d, 1)] });
+    const total = async () => runAll(pair.link, await plan('total', true), () => {});
+    await pair.ask({ base: pcBase });
+    await total();
+    writeBase({ ...readBase(), recent: [entry(applyScriptEdit(d, d.content.replace('un túnel', 'un FON')), 5)] });
+    await total(); // el PC cierra la ventana sin guardarla
+    await pair.ask({ base: pcBase });
+    await total();
+    expect(JSON.stringify(readBase().recent)).toContain('un FON');
+    // Y cuando sí la guarda, lo que cambie luego en el PC llega
+    const taken = JSON.parse((await pair.ask()).incoming!);
+    const [r] = taken.recent;
+    taken.recent = [{ ...r, updatedAt: 9, project: { ...r.project, content: r.project.content.replace('Ana lee', 'Ana PC') } }];
+    await pair.ask({ base: JSON.stringify(taken) });
+    await total();
+    expect(readBase().recent[0].project).toMatchObject({ content: expect.stringMatching(/Ana PC[\s\S]*un FON/) });
+    expect(readBase().recent[0].project.pending ?? []).toEqual([]);
+  });
+  it('el mismo proyecto de la 3.3 abierto por separado en cada equipo se junta', async () => {
+    pair.pc.write(P, raw(doc()));
+    pair.phone.write(P, raw(doc()));
+    edit(pair.phone, 'un túnel', 'un FON');
+    const { plan: p } = await sync();
+    expect(conflicts(p)).toEqual([]);
+    expect(pair.phone.read(P)).toBe(pair.pc.read(P));
+    // Los dos identificadores son desde ahora el mismo proyecto
+    expect(project(pair.pc)).toMatchObject({ project_id: expect.any(String), same_as: [expect.any(String)] });
+  });
+  it('dos proyectos distintos sin identificador no se mezclan', async () => {
+    const bare = (d: ProjectDocument) => {
+      const { cards: _c, project_id: _p, ...rest } = serializeProject(d);
+      return JSON.stringify(rest);
+    };
+    pair.pc.write(P, bare(doc()));
+    pair.phone.write(P, bare(doc('INT. NAVE - DÍA\n\nDespega.\n\nEXT. LUNA - DÍA\n\nPolvo.')));
+    expect(conflicts(await plan())).toMatchObject([{ path: P, reason: 'otro-proyecto' }]);
+  });
+});

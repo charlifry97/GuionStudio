@@ -2,7 +2,7 @@
 // y se rehacen a la vez.
 import { adjustHighlightRangesForEdit, classify, extractOutline, mergeRanges, moveOutlineSpans } from './parser';
 import { followEdit, type EditKind } from './sceneCards';
-import type { HighlightRange, Piece, PlacedCard, ProjectDocument, UndoEntry } from '../types/guion';
+import type { HighlightRange, Piece, PlacedCard, ProjectDocument, SceneCards, UndoEntry } from '../types/guion';
 
 export const MAX_UNDO = 80;
 
@@ -11,6 +11,8 @@ export interface EditOptions {
   ranges?: HighlightRange[];
   /** El cambio es un movimiento: cada cosa va con su trozo, sin comparar textos */
   pieces?: Piece[];
+  /** Fichas ya colocadas (con `ranges`); sin ellas siguen a sus escenas */
+  cards?: SceneCards;
   pushUndo?: boolean;
   kind?: EditKind;
 }
@@ -71,12 +73,14 @@ export function applyScriptEdit(doc: ProjectDocument, content: string, options: 
   if (content === doc.content && !options.pieces) return doc;
   const { pieces, pushUndo = true, kind = 'edit' } = options;
   const old = doc.highlights.ranges;
-  const cards = pieces
+  const cards = options.cards
+    ? options.cards
+    : pieces
     ? { ...doc.cards, placed: mapCards(doc.cards.placed, pieces) }
     : followEdit(doc.cards, doc.content, content, old, kind);
   let ranges = options.ranges ?? (pieces ? mapByPieces(old, pieces) : adjustHighlightRangesForEdit(old, doc.content, content));
   // Una escena retirada que se vuelve a pegar trae los resaltados que tenía
-  if (cards.unplaced !== doc.cards.unplaced) {
+  if (!options.cards && cards.unplaced !== doc.cards.unplaced) {
     const back = doc.cards.unplaced.flatMap((u) => {
       const at = cards.unplaced.includes(u) ? undefined : cards.placed.find((c) => c.id === u.id)?.offset;
       return at === undefined ? [] : u.ranges.map((r) => ({ ...r, start: r.start + at, end: r.end + at }));

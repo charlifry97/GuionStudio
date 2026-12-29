@@ -4,7 +4,7 @@ import type { GuionProjectFile, PlacedCard, ProjectDocument, SceneCards, Unplace
 import { listBackups, readBackup, saveBackup, type BackupResult } from './backups';
 import { folderRequest, fromBase64, toBase64 } from './folderBridge';
 import { loadIdentity } from './lanBase';
-import { mergeProjects, projectHash, sameProject, type MergeResult } from './merge';
+import { mergeProjects, projectHash, sameId, sameProject, sameWork, type MergeResult } from './merge';
 import { safeFileStem } from './parser';
 import { followEdit, hasData, hasUserWork, readCards } from './sceneCards';
 import { parseImportedFile } from './storage';
@@ -61,7 +61,7 @@ export async function linkExisting(project: GuionProjectFile, { newer = false } 
   const path = projectFileName(project.title);
   const disk = await readDisk(project.title, path, true).catch(() => null);
   const theirs = disk && readProject(disk.raw, path);
-  if (!disk || !theirs || theirs.project_id !== id) return false;
+  if (!disk || !theirs || !sameId(theirs, project)) return false;
   const untouched = newer && projectHash(theirs) === readHashes()[keyOf(id, project.title)];
   if (untouched || sameProject(theirs, project)) rememberProjectFile(id, project.title, disk.raw, untouched);
   linked.add(id);
@@ -69,10 +69,17 @@ export async function linkExisting(project: GuionProjectFile, { newer = false } 
 }
 /** ¿Se guarda ya este proyecto en su Carpeta madre? */
 export const isLinked = (id: string) => linked.has(id);
+// Al juntar, lo abierto tarda un instante en recibirlo. Hasta entonces, lo que se guarde sale
+// de lo de antes: se compara con aquello y no con lo juntado, que lo pisaría.
+const turns = new Map<string, { n: number; before: GuionProjectFile }>();
+/** Cuántas mezclas lleva el archivo de este proyecto en esta sesión */
+export const currentTurn = (id: string): number => turns.get(id)?.n ?? 0;
+
 export const knownRaw = (id: string, title: string) => known.get(keyOf(id, title))?.raw;
 /** Como si el programa se acabara de abrir */
 export function forgetProjectFiles(): void {
   known.clear();
+  turns.clear();
   linked.clear();
 }
 
@@ -80,7 +87,7 @@ export type WriteResult =
   /** `replaced`: había otra versión, llegada de fuera, y se ha guardado una copia de ella */
   | { state: 'same' | 'saved'; created: boolean; replaced: boolean }
   /** El archivo había cambiado fuera: `project` es lo de los dos, y ya está en disco */
-  | ({ state: 'merged' } & MergeResult)
+  | ({ state: 'merged'; /** Número de esta mezcla: el documento lo apunta al recibirla */ turn: number } & MergeResult)
   /** En disco hay fichas con trabajo y aquí no: no se ha escrito nada */
   | { state: 'lost-cards'; previous: GuionProjectFile };
 
@@ -110,6 +117,8 @@ async function readDisk(title: string, path: string, peek = false): Promise<{ ra
 export interface WriteOptions {
   /** La persona ha elegido seguir sin las fichas que hay en disco */
   withoutCards?: boolean;
+  /** `mergeTurn` del documento: hasta qué mezcla tiene incorporada */
+  turn?: number;
   /** El proyecto llegó sin identificador: el de disco puede ser el suyo */
   unidentified?: boolean;
   /** Solo crear el archivo: si ya existe, se deja como está */
@@ -139,8 +148,13 @@ async function join(
     raw = JSON.stringify(result.project, null, 2);
     await folderRequest(title, 'overwrite', { path, data: toBase64(raw), mtime: String(disk.mtime) });
   }
-  rememberProjectFile(id, title, raw);
-  return { state: 'merged', ...result };
+  const ids = [...new Set([id, result.project.project_id ?? id])];
+  const turn = Math.max(...ids.map(currentTurn)) + 1;
+  for (const x of ids) {
+    rememberProjectFile(x, title, raw);
+    turns.set(x, { n: turn, before: project });
+  }
+  return { state: 'merged', ...result, turn };
 }
 
 async function write(project: GuionProjectFile, options: WriteOptions): Promise<WriteResult> {
@@ -157,13 +171,19 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
   }
   const theirs = disk && readProject(disk.raw, path);
   const last = mine ? undefined : readHashes()[keyOf(id, title)];
+  // Aún no ha recibido la última mezcla: parte de lo de antes
+  const late = turns.get(id);
+  if (disk && theirs && late && options.turn !== undefined && options.turn < late.n) {
+    if (sameProject(project, late.before)) return { state: 'same', created: false, replaced: false };
+    return join(project, late.before, theirs, disk);
+  }
   const foreign = disk !== null && disk.raw !== mine?.raw;
   // Tras reabrir el programa: si lo de aquí es lo último que se guardó, solo ha cambiado el disco
   const shared = mine ? readProject(mine.raw, path) : last && projectHash(project) === last ? project : null;
   if (disk && !foreign && shared && sameProject(shared, project)) return { state: 'same', created: false, replaced: false };
-  if (disk && foreign && !options.withoutCards) {
+  if (disk && foreign) {
     // Lo guardó la 3.3 si no lleva identificador: es el mismo si ya lo conocíamos
-    if (theirs && (theirs.project_id === id || (!theirs.project_id && shared))) return join(project, shared, theirs, disk);
+    if (theirs && (sameId(theirs, project) || (!theirs.project_id && (shared || last || sameWork(theirs, project))))) return join(project, shared, theirs, disk);
   }
   let replaced = false;
   // Se copia lo que no ha escrito este programa y, una vez por sesión, lo que se abrió

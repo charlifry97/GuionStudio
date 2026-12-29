@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { listBackups, readBackup, saveBackup } from '../src/lib/backups';
 import { createDocFromProject } from '../src/lib/documents';
 import { fromBase64, toBase64 } from '../src/lib/folderBridge';
-import { backupOriginal, findLostCards, forgetProjectFiles, isLinked, isProjectPath, linkExisting, projectFileName, recoverCards, rememberProjectFile, writeProjectFile } from '../src/lib/projectFile';
+import { backupOriginal, currentTurn, findLostCards, forgetProjectFiles, isLinked, isProjectPath, linkExisting, projectFileName, recoverCards, rememberProjectFile, writeProjectFile } from '../src/lib/projectFile';
 import { applyScriptEdit, undoScript } from '../src/lib/scriptEdits';
 import { parseImportedFile, serializeProject } from '../src/lib/storage';
 import type { ProjectDocument } from '../src/types/guion';
@@ -363,5 +363,53 @@ describe('un proyecto abierto desde Recientes', () => {
     expect(await writeProjectFile(project(recovered))).toMatchObject({ state: 'saved' });
     expect(onDisk()).toContain('Ana corre');
     expect(await kinds()).toContain('version');
+  });
+});
+
+describe('dos avisos seguidos y el cierre', () => {
+  const p = (d: ProjectDocument) => serializeProject(d);
+  it('un segundo guardado con lo de antes de juntar no pisa lo que llegó', async () => {
+    const d = newDoc();
+    await write(d);
+    const theirs = applyScriptEdit(d, d.content.replace('Ana lee', 'Ana MOVIL'));
+    put(raw(theirs));
+    const turn = currentTurn(d.projectId);
+    const [one, two] = await Promise.all([writeProjectFile(p(d), { turn }), writeProjectFile(p(d), { turn })]);
+    expect([one.state, two.state]).toEqual(['merged', 'same']);
+    expect(onDisk()).toContain('MOVIL');
+    // Lo escrito antes de recibirlo se junta con lo que llegó
+    const typed = applyScriptEdit(d, d.content.replace('Luis trabaja', 'Luis canta'));
+    expect(await writeProjectFile(p(typed), { turn })).toMatchObject({ state: 'merged', decisions: [] });
+    expect(onDisk()).toMatch(/MOVIL[\s\S]*canta/);
+    // Una vez recibido, quitarlo a propósito sí se guarda
+    expect(await writeProjectFile(p(typed), { turn: currentTurn(d.projectId) })).toMatchObject({ state: 'saved' });
+    expect(onDisk()).not.toContain('MOVIL');
+  });
+  it('al cerrar también se junta lo que hubiera llegado', async () => {
+    const d = newDoc();
+    await write(d);
+    put(raw(applyScriptEdit(d, d.content.replace('Ana lee', 'Ana MOVIL'))));
+    await writeProjectFile(p(d), { withoutCards: true });
+    expect(onDisk()).toContain('MOVIL');
+  });
+  it('si la sincronización unió dos identificadores, lo abierto sigue siendo ese proyecto', async () => {
+    const d = newDoc();
+    await write(d);
+    const other = applyScriptEdit(d, d.content.replace('Ana lee', 'Ana MOVIL'));
+    put(JSON.stringify({ ...p(other), project_id: 'otro-id', same_as: [d.projectId] }));
+    const r = await writeProjectFile(p(d));
+    expect(r).toMatchObject({ state: 'merged', decisions: [], project: { project_id: 'otro-id' } });
+    expect(onDisk()).toContain('MOVIL');
+  });
+  it('lo que cambió la 3.3 en el disco no se pisa con una copia vieja', async () => {
+    const d = newDoc();
+    await write(d);
+    const newer = applyScriptEdit(d, d.content.replace('Ana lee', 'Ana dos'));
+    await write(newer, true);
+    const { cards: _c, project_id: _p, ...old } = p(applyScriptEdit(newer, newer.content.replace('Luis trabaja', 'Luis 33')));
+    put(JSON.stringify(old));
+    const r = await write(d);
+    expect(JSON.stringify(r)).toContain('Luis 33');
+    expect(r.state).toBe('merged');
   });
 });

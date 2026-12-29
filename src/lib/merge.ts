@@ -135,7 +135,7 @@ function rename(ref: Model, side: Model): Model {
 // ── Orden ──
 
 /** Los que no se han movido: la serie más larga que sigue en el mismo orden */
-function settled(before: string[], after: string[]): Set<string> {
+export function settled(before: string[], after: string[]): Set<string> {
   const at = new Map(before.map((k, i) => [k, i]));
   const seq = after.map((k) => at.get(k)!);
   const best = seq.map(() => 1);
@@ -244,7 +244,7 @@ export function mergeLines(base: string, a: string, b: string): { a: string; b: 
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const blank = (v: unknown) => v === undefined || v === null || v === '';
-const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge'];
+const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge', 'same_as'];
 const without = (p: GuionProjectFile): Record<string, unknown> => {
   const { last_merge: _l, recovery: _r, ...rest } = p;
   return { ...rest, pending: rest.pending?.length ? rest.pending : undefined };
@@ -254,6 +254,29 @@ export const sameProject = (a: GuionProjectFile, b: GuionProjectFile) => json(wi
 
 /** Huella de lo que dice un proyecto, esté guardado como esté */
 export const projectHash = (p: GuionProjectFile): string => hashOf(json(without(p)));
+
+/** ¿Llevan el mismo identificador, o uno sabe que el otro es suyo? */
+export const sameId = (a: GuionProjectFile, b: GuionProjectFile): boolean =>
+  Boolean(a.project_id && b.project_id) &&
+  (a.project_id === b.project_id || (a.same_as ?? []).includes(b.project_id!) || (b.same_as ?? []).includes(a.project_id!));
+
+/** Sin identificador que lo diga: ¿son dos copias del mismo trabajo? Al menos la mitad de las escenas son iguales */
+export function sameWork(a: GuionProjectFile, b: GuionProjectFile): boolean {
+  const scenes = (p: GuionProjectFile) =>
+    partsOf(p.content, []).filter((x) => x.type === 'SCENE' && x.raw.trim().includes('\n')).map((x) => flat(x.raw));
+  const [x, y] = [scenes(a), scenes(b)];
+  if (x.length && y.length) {
+    const has = new Set(y);
+    return x.filter((t) => has.has(t)).length >= Math.min(x.length, y.length) / 2;
+  }
+  if (a.content.trim() && b.content.trim()) return sameText(a.content, b.content);
+  const texts = (p: GuionProjectFile) => Object.entries(p.story_sections).filter(([, t]) => t.trim());
+  const mine = new Map(texts(a));
+  const shared = texts(b).filter(([k]) => mine.has(k));
+  // Si uno de los dos está en blanco no hay nada que confundir
+  const empty = (p: GuionProjectFile) => !p.content.trim() && !texts(p).length;
+  return empty(a) || empty(b) || shared.some(([k, t]) => sameText(t, mine.get(k)!));
+}
 
 export function mergeProjects(
   base: GuionProjectFile | null,
@@ -275,6 +298,14 @@ export function mergeProjects(
   let B = modelOf(b, O ?? A);
   if (O) B = rename(O, B);
   B = rename(A, B);
+
+  // Preguntas que ya estaban. Quien guarda con la 3.3 no las ve: no las ha respondido
+  const pendingOf = (p: GuionProjectFile | null) => new Map(readPending(p?.pending).map((d) => [d.id, d]));
+  const qo = pendingOf(base);
+  const answers = (p: GuionProjectFile) => (p.project_id || p.cards ? pendingOf(p) : qo);
+  const [qa, qb] = [answers(a), answers(b)];
+  // Respondidas en los dos: si no han elegido lo mismo, se vuelve a preguntar
+  const twice = new Set([...qo.values()].filter((d) => !qa.has(d.id) && !qb.has(d.id)).map((d) => `${d.kind}:${d.key}`));
 
   const decisions: Decision[] = [];
   const taken = { a: 0, b: 0 };
@@ -298,7 +329,8 @@ export function mergeProjects(
   const chosen = new Map<string, { part: Part; model: Model }>();
   const markers = new Map<string, HighlightRange[]>();
   for (const key of new Set([...pa.keys(), ...pb.keys()])) {
-    const [o, x, y] = [po.get(key), pa.get(key), pb.get(key)];
+    const again = twice.has(`scene:${key}`);
+    const [o, x, y] = [again && pa.has(key) && pb.has(key) ? undefined : po.get(key), pa.get(key), pb.get(key)];
     if (x && y) {
       let useB = false;
       let asked = false;
@@ -324,7 +356,7 @@ export function mergeProjects(
     // Está solo en un lado: es nueva, o el otro la ha borrado
     const [part, model] = x ? [x, A] : [y!, B];
     if (o) {
-      if (sameText(part.raw, o.raw)) {
+      if (!again && sameText(part.raw, o.raw)) {
         taken[x ? 'b' : 'a']++;
         continue;
       }
@@ -336,7 +368,7 @@ export function mergeProjects(
   }
 
   const keysOf = (m: Model | null) => (m ? m.parts.map((p) => p.key).filter((k) => k !== 'START' && chosen.has(k)) : []);
-  const { order, other } = mergeOrder(O && keysOf(O), keysOf(A), keysOf(B));
+  const { order, other } = mergeOrder(O && !twice.has('order:order') ? keysOf(O) : null, keysOf(A), keysOf(B));
   const keys = chosen.has('START') ? ['START', ...order] : order;
   if (O && !other && keysOf(O).join('\n') !== order.join('\n')) {
     const moved = (list: string[]) => list.filter((k) => po.has(k)).join('\n') !== keysOf(O).join('\n');
@@ -384,8 +416,9 @@ export function mergeProjects(
   // Valores sueltos: el que cambia gana; si cambian los dos, se pregunta
   const value = (path: string[], label: string, o: unknown, x: unknown, y: unknown): unknown => {
     if (same(x, y)) return x;
-    if (O ? same(x, o) : blank(x)) return taken.b++, y;
-    if (O ? same(y, o) : blank(y)) return taken.a++, x;
+    const again = twice.has(`field:${JSON.stringify(path)}`);
+    if (!again && (O ? same(x, o) : blank(x))) return taken.b++, y;
+    if (!again && (O ? same(y, o) : blank(y))) return taken.a++, x;
     const show = (v: unknown) => (blank(v) ? '' : typeof v === 'string' ? v : JSON.stringify(v));
     ask('field', JSON.stringify(path), label, { text: show(x), value: x }, { text: show(y), value: y });
     return x;
@@ -431,14 +464,15 @@ export function mergeProjects(
   const sections = (p: GuionProjectFile | null) => (p?.story_sections ?? {}) as unknown as Record<string, string>;
   for (const key of new Set([...Object.keys(sections(a)), ...Object.keys(sections(b))])) {
     const [o, x, y] = [sections(base)[key] ?? '', sections(a)[key] ?? '', sections(b)[key] ?? ''];
-    if (sameText(x, y) || (O ? sameText(y, o) : !y.trim())) {
+    const known = O && !twice.has(`story:${key}`);
+    if (sameText(x, y) || (known ? sameText(y, o) : !y.trim())) {
       story[key] = x;
       if (!sameText(x, y)) taken.a++;
-    } else if (O ? sameText(x, o) : !x.trim()) {
+    } else if (known ? sameText(x, o) : !x.trim()) {
       story[key] = y;
       taken.b++;
     } else {
-      const m = O ? mergeLines(o, x, y) : { a: x, b: y, conflict: true };
+      const m = known ? mergeLines(o, x, y) : { a: x, b: y, conflict: true };
       story[key] = m.a;
       if (m.conflict && !sameText(m.a, m.b)) ask('story', key, key, { text: m.a }, { text: m.b });
       else taken.a++, taken.b++;
@@ -460,11 +494,14 @@ export function mergeProjects(
   const extra = record(['extra'], '', rest(base), rest(a), rest(b));
   const more = record(['cards-extra'], '', cardsRest(O), cardsRest(A), cardsRest(B));
 
-  // Decisiones que ya estaban: siguen si nadie las ha resuelto
-  const pendingOf = (p: GuionProjectFile | null) => new Map(readPending(p?.pending).map((d) => [d.id, d]));
-  const [qo, qa, qb] = [pendingOf(base), pendingOf(a), pendingOf(b)];
+  // Las que nadie ha resuelto siguen
   const kept = [...new Map([...qa, ...qb]).values()].filter((d) => !qo.has(d.id) || (qa.has(d.id) && qb.has(d.id)));
   const pending = [...kept, ...decisions.filter((d) => !kept.some((k) => k.id === d.id))];
+
+  // Dos identificadores para el mismo proyecto: queda uno y recuerda el otro
+  const knows = (p: GuionProjectFile, other: GuionProjectFile) => Boolean(p.project_id && other.project_id && p.same_as?.includes(other.project_id));
+  const id = (knows(b, a) ? b.project_id : knows(a, b) ? a.project_id : (base?.project_id ?? a.project_id ?? b.project_id)) ?? newId();
+  const aliases = [...new Set([a, b].flatMap((p) => [p.project_id, ...(p.same_as ?? [])]))].filter((x): x is string => Boolean(x) && x !== id).sort();
 
   const project: GuionProjectFile = {
     ...extra,
@@ -475,7 +512,8 @@ export function mergeProjects(
     content,
     story_sections: story as unknown as StorySections,
     highlights: { categories: categories as Record<string, string>, ranges: mergeRanges(ranges) },
-    project_id: base?.project_id ?? a.project_id ?? b.project_id ?? newId(),
+    project_id: id,
+    ...(aliases.length ? { same_as: aliases } : {}),
     cards: cardsForSaving({ ...more, placed: placed.sort((p, q) => p.offset - q.offset), unplaced, data }),
     ...(pending.length ? { pending } : {}),
   };

@@ -159,6 +159,8 @@ export interface GuionProjectFile {
   recovery?: RecoveryMeta;
   /** Desde la 4.0. La 3.3 los ignora, y los pierde si guarda el proyecto */
   project_id?: string;
+  /** Otros identificadores que tuvo este mismo proyecto, antes de unir dos copias */
+  same_as?: string[];
   cards?: SceneCards;
   pending?: Decision[];
   last_merge?: LastMerge;
@@ -191,6 +193,8 @@ export interface ProjectDocument {
   storyRedo: Record<StorySectionKey, string[]>;
   activeStorySection: StorySectionKey;
   projectId: string;
+  /** Hasta qué mezcla con el archivo de su Carpeta madre tiene incorporada */
+  mergeTurn?: number;
   /** Llegó sin identificador (lo guardó una versión anterior): pudo perder sus fichas */
   unidentified: boolean;
   cards: SceneCards;

@@ -1,3 +1,4 @@
+import { decide } from '../src/lib/decisions';
 import { describe, expect, it } from 'vitest';
 import { createDocFromProject } from '../src/lib/documents';
 import { mergeProjects, type MergeResult } from '../src/lib/merge';
@@ -279,6 +280,35 @@ describe('repetir y decidir después', () => {
       expect(merge(o, a, r.project).project, String(seed)).toEqual(r.project);
       expect(merge(r.project, r.project, r.project).project).toEqual(r.project);
       expect(r.project.cards!.placed).toHaveLength(sceneHeadings(r.project.content).length);
+    }
+  });
+});
+
+describe('preguntas que ya estaban', () => {
+  const asked = () => {
+    const o = base();
+    return merge(o, swap(o, 'espera', 'uno'), swap(o, 'espera', 'dos')).project;
+  };
+  const answer = (p: GuionProjectFile, c: 'a' | 'b' | 'both') => serializeProject(decide(open(p), p.pending![0].id, c));
+  it('respuestas contrarias en cada equipo: se vuelve a preguntar', () => {
+    const m = asked();
+    for (const [x, y] of [['a', 'b'], ['b', 'a'], ['both', 'b']] as const) {
+      const r = merge(m, answer(m, x), answer(m, y)).project;
+      expect(r.pending).toHaveLength(1);
+      expect(JSON.stringify(r)).toMatch(/Ana uno/);
+      expect(JSON.stringify(r)).toMatch(/Ana dos/);
+    }
+    expect(merge(m, answer(m, 'b'), answer(m, 'b')).project.pending ?? []).toEqual([]);
+    expect(merge(m, answer(m, 'b'), m).project.pending ?? []).toEqual([]);
+  });
+  it('guardar con la 3.3 no responde a la pregunta', () => {
+    const m = asked();
+    const { pending: _q, cards: _c, project_id: _p, last_merge: _l, ...bare } = m;
+    const old = { ...bare, content: bare.content.replace('túnel', 'puente') } as GuionProjectFile;
+    for (const [x, y] of [[m, old], [old, m]]) {
+      const r = merge(m, x, y).project;
+      expect(r.pending).toHaveLength(1);
+      expect(r.content).toContain('puente');
     }
   });
 });

@@ -1,8 +1,10 @@
 """Sincronización: lo que hace el PC cuando el móvil junta o sustituye archivos."""
+import base64
 import hashlib
 import json
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.error
 import urllib.parse
@@ -42,6 +44,37 @@ class Lan(unittest.TestCase):
         self.sync.start(json.dumps({"device": "PC", "author": "Ana"}))
         self.addCleanup(self.sync.stop)
         self.token = self.sync.pair(self.sync.code, "Móvil de Ana", "Ana")
+
+    def test_el_autoguardado_del_pc_espera_a_que_termine_la_mezcla(self):
+        target = self.root / "La casa.guion"
+        target.write_text(guion("uno"))
+        base = self.root.parents[1]
+        real, tries = core.keep_backup, []
+
+        def autosave():
+            request = {"action": "overwrite", "project": "La casa", "path": target.name, "data": base64.b64encode(b"autoguardado").decode(),
+                       "mtime": str(int(before * 1000))}
+            try:
+                core.folders_request(base, request, base / "places.json")
+                tries.append("guardado")
+            except ValueError as error:
+                tries.append(str(error)[:8])
+
+        def slow(*args, **kwargs):
+            thread = threading.Thread(target=autosave)
+            thread.start()
+            thread.join(0.3)
+            self.addCleanup(thread.join)
+            self.thread = thread
+            return real(*args, **kwargs)
+
+        before = target.stat().st_mtime
+        body = json.dumps({"path": target.name, "expected": sha(guion("uno")), "data": guion("juntado"), "backup": True})
+        with mock.patch.object(core, "keep_backup", slow):
+            status, _ = self.ask("POST", "/mezcla?proyecto=La%20casa", body)
+        self.thread.join()
+        self.assertEqual((status, tries), (200, ["changed:"]))
+        self.assertEqual(target.read_text(), guion("juntado"))
 
     def ask(self, method, path, body=None, lan="3", **headers):
         port = self.sync.httpd.server_address[1]

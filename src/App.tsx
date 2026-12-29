@@ -4,13 +4,14 @@ import { buildWorkspaceFile, sectionForPath, type Workspace } from './lib/export
 import { isSmallChange } from './lib/similarity';
 import { createDocFromProject, createDocFromTemplate, makeId } from './lib/documents';
 import { rememberTitle, saveBackup, titlesOf } from './lib/backups';
-import { adopt, decide, decideAll, type Choice } from './lib/decisions';
+import { current, adopt, decide, decideAll, type Choice } from './lib/decisions';
 import { hashOf } from './lib/hash';
 import { loadIdentity } from './lib/lanBase';
 import { mergeProjects, sameProject, sameText, type MergeResult } from './lib/merge';
 import {
   backupOriginal,
   findLostCards,
+  currentTurn,
   isLinked,
   linkExisting,
   isProjectPath,
@@ -1156,7 +1157,7 @@ export default function App() {
 
   /** Ha llegado otra versión del proyecto: entra en el documento abierto, con lo escrito mientras tanto */
   const adoptMerge = useCallback(
-    async (docId: string, sent: GuionProjectFile, result: MergeResult) => {
+    async (docId: string, sent: GuionProjectFile, result: MergeResult & { turn: number }) => {
       while (composing.current) await new Promise((resolve) => window.setTimeout(resolve, 200));
       const doc = docsRef.current.find((d) => d.id === docId);
       if (!doc) return;
@@ -1170,7 +1171,7 @@ export default function App() {
             }).project;
         // Si se abrió desde ese mismo archivo, ya está guardado
         const saved = !d.modified && Boolean(d.filePath && isProjectPath(d.filePath, d.projectTitle));
-        return { ...adopt(d, project), modified: !saved };
+        return { ...adopt(d, project), modified: !saved, mergeTurn: Math.max(d.mergeTurn ?? 0, result.turn) };
       };
       updateDoc(docId, join);
       // Ya está en su archivo: que Recientes no se quede con lo de antes
@@ -1221,6 +1222,13 @@ export default function App() {
 
   // El proyecto completo, con sus fichas, en la raíz de la Carpeta madre. A diferencia de
   // los archivos de arriba es siempre el mismo: ni pregunta ni crea versiones.
+  /** Mezcla del archivo que ya tiene este documento: al abrirlo, la que haya */
+  const firstTurn = useRef(new Map<string, number>());
+  const turnOf = (doc: ProjectDocument): number => {
+    if (doc.mergeTurn !== undefined) return doc.mergeTurn;
+    if (!firstTurn.current.has(doc.id)) firstTurn.current.set(doc.id, currentTurn(doc.projectId));
+    return firstTurn.current.get(doc.id)!;
+  };
   const saveProjectFile = useCallback(
     async (doc: ProjectDocument, closing = false): Promise<void> => {
       if (!foldersBridge()) return;
@@ -1228,6 +1236,7 @@ export default function App() {
       try {
         const result = await writeProjectFile(serializeProject(doc), {
           unidentified: doc.unidentified,
+          turn: turnOf(doc),
           // Al cerrar ya no se puede preguntar: se guarda, y las fichas de antes quedan en su copia
           withoutCards: closing || withoutCards.current.has(doc.id),
         });
@@ -2338,7 +2347,7 @@ export default function App() {
         if (!doc) return null;
         return (
           <MergeDialog
-            pending={doc.pending}
+            pending={doc.pending.map((p) => current(doc, p))}
             canUndo={lastDecision(doc.id) !== null}
             onDecide={(id, choice) => applyDecision(doc, decide(doc, id, choice), doc.pending.filter((p) => p.id === id), () => choice)}
             onDecideAll={(from) =>

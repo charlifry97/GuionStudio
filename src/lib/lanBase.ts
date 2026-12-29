@@ -5,7 +5,7 @@
 // Solo quedan fuera los ajustes propios de cada pantalla (zoom y ancho de los paneles)
 // y los datos del emparejamiento.
 import { MAX_RECENT_PROJECTS } from './constants';
-import { mergeProjects, sameProject, type Side } from './merge';
+import { mergeProjects, sameId, sameProject, sameWork, type Side } from './merge';
 import type { GuionProjectFile, RecentProjectEntry, RecoveryEntry } from '../types/guion';
 
 const RECENT_KEY = 'guionstudio.recent.v1';
@@ -97,6 +97,14 @@ export type Base = {
   /** Ajustes del usuario (valor tal cual está guardado) y cuándo cambiaron por última vez */
   settings?: Record<string, string>;
   settingsAt?: number;
+  /** Sincronizaciones que este equipo ya se ha quedado: así el móvil sabe que llegaron */
+  stamps?: string[];
+};
+
+const STAMPS_KEY = 'guionstudio.lan.stamps.v1';
+const readStamps = (): string[] => {
+  const list = readJson<unknown>(STAMPS_KEY, []);
+  return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
 };
 
 export function readBase(): Base {
@@ -122,11 +130,13 @@ export function readBase(): Base {
     dictionaries,
     settings,
     settingsAt: Number(localStorage.getItem(SETTINGS_AT_KEY)) || 0,
+    stamps: readStamps(),
   };
 }
 
 export function writeBase(base: Base) {
   localStorage.setItem(RECENT_KEY, JSON.stringify(base.recent));
+  if (base.stamps?.length) localStorage.setItem(STAMPS_KEY, JSON.stringify([...readStamps(), ...base.stamps].slice(-8)));
   // La recuperación es de este aparato (lo que quedó sin guardar al cerrarlo): no se sustituye
   for (const [suffix, words] of Object.entries(base.dictionaries)) {
     if (/^[\w.-]+$/.test(suffix)) localStorage.setItem(`${DICT_PREFIX}${suffix}`, JSON.stringify(words));
@@ -301,8 +311,8 @@ export function mergeBase(phone: Base, pc: Base, how: BaseMerge): { plan: BasePl
 
   const joinRecent = (x: RecentProjectEntry, y: RecentProjectEntry): RecentProjectEntry | null => {
     const [a, b] = [x.project, y.project];
-    if (a.project_id && b.project_id && a.project_id !== b.project_id) return null;
     const base = how.base?.[projectKey(x)] ?? null;
+    if (!sameId(a, b) && !(base && (!a.project_id || !b.project_id)) && !sameWork(a, b)) return null;
     const known = (p: GuionProjectFile, side: GuionProjectFile) => sameProject(p, side) || (base !== null && sameProject(p, base));
     const done = how.merged?.find((m) => known(a, m.a) && known(b, m.b));
     const at = { a: { ...how.sides.a, at: x.updatedAt }, b: { ...how.sides.b, at: y.updatedAt } };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adopt, decide, decideAll, readPending } from '../src/lib/decisions';
+import { adopt, current, decide, decideAll, readPending } from '../src/lib/decisions';
 import { createDocFromProject } from '../src/lib/documents';
 import { mergeProjects } from '../src/lib/merge';
 import { applyScriptEdit, redoScript, reorderScene, undoScript } from '../src/lib/scriptEdits';
@@ -128,4 +128,32 @@ it('las decisiones dañadas de un archivo se descartan', () => {
   expect(readPending('x')).toEqual([]);
   const d = createDocFromProject({ ...serializeProject(same()), pending: 'roto' } as unknown as GuionProjectFile);
   expect(d.pending).toEqual([]);
+});
+
+describe('decidir después de seguir escribiendo', () => {
+  const story = (t: string) => (d: ProjectDocument) => ({ ...d, storySections: { ...d.storySections, Argumento: t } });
+  it('la historia conserva lo añadido después', () => {
+    const o = serializeProject(story('Uno.\n\nDos.')(base()));
+    const from = (t: string) => ({ ...o, story_sections: { ...o.story_sections, Argumento: t } });
+    let d = createDocFromProject(mergeProjects(o, from('Uno A.\n\nDos.'), from('Uno B.\n\nDos.'), { a: { from: 'PC', at: 1 }, b: { from: 'Móvil', at: 2 } }).project);
+    d = story(`${d.storySections.Argumento}\n\nNuevo.`)(d);
+    expect(current(d, d.pending[0]).a.text).toContain('Nuevo.');
+    expect(decide(d, d.pending[0].id, 'b').storySections.Argumento).toBe('Uno B.\n\nDos.\n\nNuevo.');
+  });
+  it('la escena cambiada después se guarda en «Sin colocar», y Ctrl+Z del guion no se la lleva', () => {
+    let d = same();
+    d = applyScriptEdit(d, d.content.replace('Ana entra.', 'Ana entra.\n\nFrase nueva.'));
+    expect(current(d, d.pending[0]).a.text).toContain('Frase nueva');
+    const r = decide(d, d.pending[0].id, 'b');
+    expect(r.content).not.toContain('Frase nueva');
+    expect(r.cards.unplaced).toMatchObject([{ text: expect.stringContaining('Frase nueva'), from: 'PC' }]);
+    const back = undoScript(r);
+    expect([back.content, back.pending.length]).toEqual([d.content, 1]);
+  });
+  it('lo guardado con «las dos» no se va al deshacer un cambio anterior del guion', () => {
+    let d = same();
+    d = applyScriptEdit(d, d.content.replace('un túnel', 'un puente'));
+    d = decide(d, d.pending[0].id, 'both');
+    expect(undoScript(d).cards.unplaced).toHaveLength(1);
+  });
 });

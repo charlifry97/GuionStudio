@@ -1274,18 +1274,22 @@ def folders_request(
         # Actualiza el archivo abierto en lugar de crear otra versión. Si alguien lo ha
         # cambiado desde que se abrió (otra app, la sincronización), no se pisa.
         target = inside(request.get("path", ""))
-        if request.get("create"):
-            # Archivo nuevo con ese nombre exacto; si mientras tanto ha aparecido otro, no se pisa
-            if target.exists():
+        # El proyecto se lee justo antes de guardarlo: su fecha tiene que ser esa misma. En los
+        # demás se dejan 2 s, porque hay discos que redondean la fecha al rato de escribir.
+        margin = 10 if target.suffix.lower() == ".guion" else 2000
+        with FILES_LOCK:
+            if request.get("create"):
+                # Archivo nuevo con ese nombre exacto; si mientras tanto ha aparecido otro, no se pisa
+                if target.exists():
+                    raise ValueError("changed: el archivo ha cambiado desde que se abrió")
+            elif target == root or not target.is_file():
+                raise ValueError("El archivo ya no existe")
+            expected = int(request.get("mtime") or 0)
+            if expected and abs(int(target.stat().st_mtime * 1000) - expected) > margin:
                 raise ValueError("changed: el archivo ha cambiado desde que se abrió")
-        elif target == root or not target.is_file():
-            raise ValueError("El archivo ya no existe")
-        expected = int(request.get("mtime") or 0)
-        if expected and abs(int(target.stat().st_mtime * 1000) - expected) > 2000:
-            raise ValueError("changed: el archivo ha cambiado desde que se abrió")
-        temp = target.with_name(f".{target.name}.gs-tmp")
-        temp.write_bytes(base64.b64decode(request.get("data", "")))
-        os.replace(temp, target)
+            temp = target.with_name(f".{target.name}.gs-tmp")
+            temp.write_bytes(base64.b64decode(request.get("data", "")))
+            os.replace(temp, target)
         extra["saved"] = target.relative_to(root).as_posix()
         extra["mtime"] = int(target.stat().st_mtime * 1000)
 
@@ -1320,6 +1324,9 @@ def folders_request(
 # abierto, escucha en un puerto fijo y exige el código de emparejamiento.
 LAN_PORT = 47831
 # 3: junta las dos versiones de un proyecto en vez de sustituir una por otra
+# La sincronización y el programa escriben en las mismas carpetas desde hilos distintos:
+# comprobar que un archivo no ha cambiado y sustituirlo se hace de una vez
+FILES_LOCK = threading.RLock()
 LAN_VERSION = 3
 # Bloques pequeños: cada uno avisa a la animación de los bytes que han pasado
 LAN_BLOCK = 64 * 1024
@@ -1925,8 +1932,9 @@ class LanSyncHandler(http.server.BaseHTTPRequestHandler):
                 if mtime.isdigit():
                     os.utime(temporary, (int(mtime) / 1000, int(mtime) / 1000))
                 try:
-                    self._before_replacing(query, root, target, temporary, old)
-                    temporary.replace(target)
+                    with FILES_LOCK:
+                        self._before_replacing(query, root, target, temporary, old)
+                        temporary.replace(target)
                 except BaseException:
                     temporary.unlink(missing_ok=True)
                     raise
@@ -1940,13 +1948,14 @@ class LanSyncHandler(http.server.BaseHTTPRequestHandler):
                 data = body.get("data")
                 if target.parent != root or target.suffix.lower() != ".guion" or not isinstance(data, str):
                     raise ValueError("Solo se junta el archivo del proyecto")
-                if _sha1(target) != str(body.get("expected", "")):
-                    raise FileChanged("El proyecto ha cambiado en el PC mientras se juntaba: vuelve a sincronizar")
-                if body.get("backup") and target.is_file():
-                    keep_backup(root, query.get("proyecto", ""), "mezcla", self.sync.identity["device"], target)
-                temporary = target.with_name(f".{target.name}.gs-lan")
-                temporary.write_bytes(data.encode("utf-8"))
-                temporary.replace(target)
+                with FILES_LOCK:
+                    if _sha1(target) != str(body.get("expected", "")):
+                        raise FileChanged("El proyecto ha cambiado en el PC mientras se juntaba: vuelve a sincronizar")
+                    if body.get("backup") and target.is_file():
+                        keep_backup(root, query.get("proyecto", ""), "mezcla", self.sync.identity["device"], target)
+                    temporary = target.with_name(f".{target.name}.gs-lan")
+                    temporary.write_bytes(data.encode("utf-8"))
+                    temporary.replace(target)
                 self.sync.log(f"Juntado: {relative}", "file", path=relative, to="pc", size=len(data))
                 self.sync.on_change()
                 self._json(200, {"ok": True, "sha1": _sha1(target)})

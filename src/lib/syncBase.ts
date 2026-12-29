@@ -18,6 +18,8 @@ export interface SyncState {
 export interface RecentsState {
   v: 1;
   recent: Record<string, GuionProjectFile>;
+  /** Lo último que se le mandó: vale cuando el PC demuestra que se lo ha quedado */
+  sent?: { stamp: string; recent: Record<string, GuionProjectFile> };
 }
 
 const safe = (id: string) => id.replace(/[^\w-]/g, '') || 'pc';
@@ -54,10 +56,18 @@ export async function readSyncState(project: string, pc: string, remote: string)
 }
 export const writeSyncState = (project: string, pc: string, state: SyncState) => write(statePath(project, pc), state);
 
-export async function readRecentsState(pc: string): Promise<Record<string, GuionProjectFile>> {
-  const saved = await read(recentsPath(pc));
-  const recent = (saved?.recent ?? {}) as Record<string, GuionProjectFile>;
-  return Object.fromEntries(Object.entries(recent).filter(([, p]) => typeof p?.content === 'string'));
+/** Los recientes tal como quedaron en los dos. `pc`: lo que tiene ahora el PC */
+export async function readRecentsState(
+  id: string,
+  pc: { stamps: string[]; has: (name: string, project: GuionProjectFile) => boolean }
+): Promise<Record<string, GuionProjectFile>> {
+  const saved = (await read(recentsPath(id))) as unknown as RecentsState | null;
+  const valid = (x: unknown) =>
+    Object.fromEntries(Object.entries((x ?? {}) as Record<string, GuionProjectFile>).filter(([, p]) => typeof p?.content === 'string'));
+  const { stamp, recent } = saved?.sent ?? {};
+  const took = typeof stamp === 'string' && pc.stamps.includes(stamp);
+  // Un PC anterior no lo confirma: se mira proyecto por proyecto si tiene lo que se le mandó
+  const arrived = Object.entries(valid(recent)).filter(([name, p]) => took || pc.has(name, p));
+  return { ...valid(saved?.recent), ...Object.fromEntries(arrived) };
 }
-export const writeRecentsState = (pc: string, recent: Record<string, GuionProjectFile>) =>
-  write(recentsPath(pc), { v: 1, recent } satisfies RecentsState);
+export const writeRecentsState = (id: string, state: Omit<RecentsState, 'v'>) => write(recentsPath(id), { v: 1, ...state } satisfies RecentsState);

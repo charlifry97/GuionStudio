@@ -9,7 +9,8 @@ import { saveBackup } from './backups';
 import { buildWorkspaceFile, sectionForPath } from './exporters';
 import { folderRequest, fromBase64, toBase64 } from './folderBridge';
 import { readDocument } from './importers';
-import { mergeProjects, sameProject, sameText, type MergeResult } from './merge';
+import { mergeProjects, sameId, sameProject, sameText, sameWork, type MergeResult } from './merge';
+import { newId } from './sceneCards';
 import { projectFileName, readProject } from './projectFile';
 import { readRecentsState, readSyncState, writeRecentsState, writeSyncState, type SyncState } from './syncBase';
 import type { ExportFormat, GuionProjectFile } from '../types/guion';
@@ -30,7 +31,7 @@ export type SyncPlan = {
   localProject: string;
   localRoot: string;
   /** `replaces`: huella de lo que hay en el PC; si ya no es esa, no se pisa */
-  copy: { path: string; size: number; isNew: boolean; sha1: string; replaces?: string }[];
+  copy: { path: string; size: number; isNew: boolean; sha1: string; replaces?: string; /** Hacia el móvil: lo que había al comparar ('' si nada) */ was?: string }[];
   mkdirs: string[];
   remove: { path: string; dir: boolean }[];
   same: number;
@@ -408,7 +409,7 @@ export async function planTotal(
   const known: Record<string, string> = {};
   const pcToPhone = (path: string) => {
     const f = onPc.get(path)!;
-    toPhone.push({ path, size: f.size, isNew: !onPhone.has(path), sha1: f.sha1 });
+    toPhone.push({ path, size: f.size, isNew: !onPhone.has(path), sha1: f.sha1, was: onPhone.get(path)?.sha1 ?? '' });
   };
   const phoneToPc = (path: string) => {
     const f = onPhone.get(path)!;
@@ -432,9 +433,14 @@ export async function planTotal(
     const pcRaw = new TextDecoder().decode(await pcFile(link, remoteProject, localProject, f.path));
     const [a, b] = [readProject(phoneRaw, f.path), readProject(pcRaw, f.path)];
     if (!a || !b) ask(f.path, 'danado');
-    else if (a.project_id && b.project_id && a.project_id !== b.project_id) ask(f.path, 'otro-proyecto');
     else {
       const base = state.projects[f.path] ? readProject(state.projects[f.path], f.path) : null;
+      // Mismo nombre no es mismo proyecto. Sin identificadores que lo digan, se miran las escenas
+      const missing = !a.project_id || !b.project_id;
+      if (!sameId(a, b) && !(missing && base) && !sameWork(a, b)) {
+        ask(f.path, 'otro-proyecto');
+        continue;
+      }
       const result = mergeProjects(base, a, b, {
         a: { from: loadIdentity().device || 'Móvil', at: f.mtime },
         b: { from: link.name, at: there.mtime },
@@ -526,8 +532,11 @@ export async function planTotal(
 /** Junta el proyecto en los dos equipos: primero el PC, que comprueba que sigue siendo el que se comparó */
 async function runMerge(link: PcLink, plan: SyncPlan, m: ProjectMerge): Promise<void> {
   const me = loadIdentity().device || 'Móvil';
-  if ((await phoneText(plan.localProject, m.path)) !== m.phoneRaw)
-    throw new Error('El proyecto ha cambiado en el móvil mientras se juntaba: vuelve a sincronizar');
+  const check = async () => {
+    if ((await phoneText(plan.localProject, m.path)) !== m.phoneRaw)
+      throw new Error('El proyecto ha cambiado en el móvil mientras se juntaba: vuelve a sincronizar');
+  };
+  await check();
   if (m.raw !== m.pcRaw) {
     const url = qs({ proyecto: plan.remoteProject });
     if ((link.lan ?? 1) >= 3)
@@ -545,6 +554,8 @@ async function runMerge(link: PcLink, plan: SyncPlan, m: ProjectMerge): Promise<
   }
   if (m.raw !== m.phoneRaw) {
     if (m.both) await saveBackup(plan.localProject, { kind: 'mezcla', from: me, project: m.phone });
+    // La respuesta del PC tarda: se ha podido seguir escribiendo
+    await check();
     await androidFolderRequest({ action: 'overwrite', project: plan.localProject, path: m.path, data: toBase64(m.raw) });
   }
 }
@@ -585,7 +596,7 @@ async function applyChoices(plan: SyncPlan[], choices: Record<string, FileChoice
   for (const c of conflicts) {
     const choice = choices[c.key] ?? 'despues';
     if (choice === 'movil') toPc.copy.push({ path: c.path, size: c.phone.size, isNew: false, sha1: c.phone.sha1, replaces: c.pc.sha1 });
-    if (choice === 'pc') toPhone.copy.push({ path: c.path, size: c.pc.size, isNew: false, sha1: c.pc.sha1 });
+    if (choice === 'pc') toPhone.copy.push({ path: c.path, size: c.pc.size, isNew: false, sha1: c.pc.sha1, was: c.phone.sha1 });
     if (choice === 'los-dos') {
       const dot = c.path.lastIndexOf('.');
       const [stem, ext] = dot > c.path.lastIndexOf('/') ? [c.path.slice(0, dot), c.path.slice(dot)] : [c.path, ''];
@@ -596,9 +607,23 @@ async function applyChoices(plan: SyncPlan[], choices: Record<string, FileChoice
       await androidFs()!.rename({ from: `${root}/${c.path}`, to: `${root}/${name}`, directory: storageDir(), toDirectory: storageDir() });
       phonePaths.add(name);
       toPc.copy.push({ path: name, size: c.phone.size, isNew: true, sha1: c.phone.sha1, replaces: '' });
-      toPhone.copy.push({ path: c.path, size: c.pc.size, isNew: true, sha1: c.pc.sha1 });
+      toPhone.copy.push({ path: c.path, size: c.pc.size, isNew: true, sha1: c.pc.sha1, was: '' });
     }
   }
+}
+
+/** Huella que tiene ahora un archivo del móvil ('' si no está) */
+async function phoneSha(plan: SyncPlan, path: string): Promise<string> {
+  if (globalThis.crypto?.subtle) {
+    const bytes = await phoneFile(plan.localProject, path).catch(() => null);
+    if (!bytes) return '';
+    const hash = await crypto.subtle.digest('SHA-1', bytes as BufferSource);
+    return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Sin cifrado del navegador lo calcula el módulo del móvil, para toda la carpeta
+  const folder = path.split('/').slice(0, -1).join('/');
+  const { files } = await lan().manifest({ path: folder ? `${plan.localRoot}/${folder}` : plan.localRoot });
+  return files.find((f) => f.path === path.split('/').pop())?.sha1 ?? '';
 }
 
 /** Copia de lo que se va a sustituir en el móvil */
@@ -668,6 +693,8 @@ export async function runSync(
       const path = `${plan.localRoot}/${file.path}`;
       current = { path: file.path, size: file.size };
       options.onBytes?.(file.path, 0, file.size);
+      if (plan.direction === 'pc-movil' && file.was !== undefined && (await phoneSha(plan, file.path)) !== file.was)
+        throw new Error(`«${file.path}» ha cambiado en el móvil mientras se copiaba: vuelve a sincronizar`);
       if (plan.direction === 'pc-movil' && !file.isNew && isProjectFile(file.path)) await backupReplaced(plan.localProject, file.path);
       okReply(
         plan.direction === 'movil-pc'
@@ -742,6 +769,8 @@ export type FullPlan = {
   /** Solo en la total: qué cambia de la base en cada equipo */
   baseToPhone?: BaseChange[];
   baseToPc?: BaseChange[];
+  /** Recientes de los que se partió: los que tienen los dos seguro */
+  recentsBase?: Record<string, GuionProjectFile>;
   /** El PC tiene una versión anterior a la 4.0 */
   oldPc: boolean;
 };
@@ -775,12 +804,19 @@ export async function planAll(
     const phoneBase = readBase();
     if (direction === 'total') {
       const merges = projects.flatMap((p) => p.merges ?? []);
+      const recentsBase = await readRecentsState(link.id, {
+        stamps: pcBase.stamps ?? [],
+        has: (name, project) => pcBase.recent.some((r) => r.name.toLowerCase() === name && sameProject(r.project, project)),
+      });
+      // Lo que ahora mismo es igual en los dos también es un punto de partida seguro
+      for (const { name, project } of phoneBase.recent)
+        if (pcBase.recent.some((r) => r.name.toLowerCase() === name.toLowerCase() && sameProject(r.project, project))) recentsBase[name.toLowerCase()] = project;
       const merged = mergeBase(phoneBase, pcBase, {
-        base: await readRecentsState(link.id),
+        base: recentsBase,
         merged: merges.map((m) => ({ a: m.phone, b: m.pc, project: m.result.project })),
         sides: { a: { from: loadIdentity().device || 'Móvil', at: 0 }, b: { from: link.name, at: 0 } },
       });
-      return { direction, projects, skipped, oldPc, base: merged.plan, baseToPhone: merged.toPhone, baseToPc: merged.toPc };
+      return { direction, projects, skipped, oldPc, recentsBase, base: merged.plan, baseToPhone: merged.toPhone, baseToPc: merged.toPc };
     }
     base = direction === 'movil-pc' ? planBase(phoneBase, pcBase, options.removeExtra) : planBase(pcBase, phoneBase, options.removeExtra);
   }
@@ -861,7 +897,10 @@ export async function runAll(
     } finally {
       // Aunque se corte, se recuerda lo que ya ha quedado igual
       await (async () => {
-        for (const path of inSync) state.projects[path] = await phoneText(p.localProject, path);
+        for (const path of inSync) {
+          // Si se ha seguido escribiendo, eso ya no es lo que tienen los dos
+          if ((await phoneSha(p, path)) === state.files[path]) state.projects[path] = await phoneText(p.localProject, path);
+        }
         await writeSyncState(p.localProject, link.id, state);
       })().catch((e) => console.warn('No se pudo recordar la sincronización:', e));
     }
@@ -892,9 +931,12 @@ export async function runAll(
     onProgress(offset, total, 'Base de proyectos');
     if (plan.direction === 'total') {
       // Los dos equipos se quedan con la misma base
-      await call(link, 'PUT', '/base', plan.base.result);
+      const stamp = newId();
+      const recent = Object.fromEntries(plan.base.result.recent.map((x) => [x.name.toLowerCase(), x.project]));
+      // El PC se la queda al terminar, y podría no hacerlo: se apunta lo enviado hasta que lo demuestre
+      await writeRecentsState(link.id, { recent: plan.recentsBase ?? {}, sent: { stamp, recent } });
+      await call(link, 'PUT', '/base', { ...plan.base.result, stamps: [stamp] });
       writeBase(plan.base.result);
-      await writeRecentsState(link.id, Object.fromEntries(plan.base.result.recent.map((x) => [x.name.toLowerCase(), x.project])));
     } else if (plan.direction === 'movil-pc') await call(link, 'PUT', '/base', plan.base.result);
     else writeBase(plan.base.result);
     baseApplied = true;
