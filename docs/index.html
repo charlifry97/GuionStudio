@@ -64,7 +64,6 @@
     .bscreen { position: relative; aspect-ratio: 1080 / 608; container-type: inline-size; overflow: hidden; }
     .bview { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 450ms var(--ease); pointer-events: none; }
     .bview.on { opacity: 1; }
-    img.bview { object-fit: contain; display: block; background: #f2f1ee; }
     .bboot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; background: #f2f1ee; }
     .bboot img { width: 9cqw; height: auto; filter: drop-shadow(0 1cqw 1.6cqw rgba(0,0,0,.25)); }
     .bboot b { font-family: 'Fraunces', serif; font-size: 3cqw; color: #1c1b18; }
@@ -91,28 +90,35 @@
     .sheet .tag, .p-sheet .tag { display: inline-block; position: static; transform: none; margin-left: .7em; font-size: .62rem; vertical-align: .1em; animation: btag 1.8s var(--ease) both; }
     .ln.fresh { animation: bfresh 700ms var(--ease); }
     .mscreen { position: relative; flex: 1; overflow: hidden; border-radius: 0 0 30px 30px; background: #f2f1ee; }
-    .mshot, .mtype { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 380ms var(--ease); }
-    .mshot.on { opacity: 1; }
-    .mtype { opacity: 1; transition: none; clip-path: inset(0 100% 100% 0); z-index: 3; }
     .mscreen .ptouch { z-index: 6; }
     .mctrl { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: 1rem; font-size: .88rem; color: var(--muted); height: 2.4rem; width: 280px; white-space: nowrap; }
     .mctrl button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .4rem .9rem; font: 600 .85rem 'Plus Jakarta Sans', sans-serif; color: var(--blue); cursor: pointer; }
     .ptouch { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(1,92,171,.28); border: 2px solid rgba(1,92,171,.55); z-index: 8; opacity: 0; pointer-events: none; }
-    /* Escritura simulada sobre la hoja del guion (posición medida en la captura) */
-    .btyper { position: absolute; left: 29.34%; top: 19.6%; width: 59.55%; bottom: 5.6%; background: #f1eee5; opacity: 0; transition: opacity 450ms var(--ease); z-index: 1; overflow: hidden; pointer-events: none;
-      font-family: 'Courier Prime', 'Courier New', monospace; font-size: 1.12cqw; line-height: 1.55; color: #24221e; padding: 3.4cqw 7cqw 0 8.5cqw; }
-    .btyper.on { opacity: 1; }
-    .btyper .ln { animation: none; }
-    .btyper .ln.typing { color: #24221e; font-weight: 400; font-style: normal; text-transform: none; margin-left: 0; margin-right: 0; text-align: left; }
-    .btyper .ln.typing::before { content: none; }
-    .btyper .caret { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; margin-left: 1px; background: #015cab; animation: bcaret 1s steps(1) infinite; }
     @keyframes bcaret { 50% { opacity: 0; } }
-    .btyper .tag { display: inline-block; position: static; transform: none; margin-left: .8em; font-size: .62em; vertical-align: .15em; animation: btag 1.8s var(--ease) both; }
     @keyframes btag { 0% { opacity: 0; transform: translateY(4px); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-    .btyper .ln.fresh { animation: bfresh 700ms var(--ease); }
     @keyframes bfresh { from { background: rgba(1,92,171,.14); } to { background: transparent; } }
-    .bvideo { position: absolute; left: 20.56%; top: 25.68%; width: 58.89%; height: 65.43%; object-fit: cover; border-radius: .7cqw; opacity: 0; transition: opacity 400ms var(--ease); pointer-events: none; z-index: 2; box-shadow: 0 1cqw 2cqw -1cqw rgba(0,0,0,.4); }
-    .bvideo.on { opacity: 1; }
+    /* El programa real dentro de la página, y el cartel del final de la prueba */
+    .tframe, .tshield, .tend { position: absolute; inset: 0; }
+    .tframe iframe { border: 0; display: block; transform-origin: 0 0; background: #f2f1ee; }
+    .tposter { width: 100%; height: 100%; object-fit: contain; }
+    .tshield { width: 100%; padding: 0; border: 0; background: none; cursor: pointer; z-index: 4; touch-action: pan-y; }
+    .tshield span { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); padding: .7rem 1.3rem; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px -8px rgba(10,30,70,.6); opacity: 0; transition: opacity 250ms; }
+    .tshield:hover span, .tshield:focus-visible span, [data-state="idle"] .tshield span { opacity: 1; }
+    .bboot.on ~ .tshield { display: none; }
+    .tend { z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: 1.2rem; text-align: center; background: rgba(244,242,237,.93); animation: bfade 400ms var(--ease); }
+    .tend[hidden], .tshield[hidden] { display: none; }
+    .tend b { font: 700 1.7rem/1.2 'Fraunces', serif; color: #1c1b18; }
+    .tend p { margin: 0 0 .7rem; color: #57544d; }
+    .tend a { background: var(--blue); color: #fff; text-decoration: none; font-weight: 600; padding: .8rem 1.5rem; border-radius: 12px; }
+    .tend a:hover { filter: brightness(1.1); }
+    .bctrl .btry { background: var(--blue); color: #fff; border-color: var(--blue); margin-left: auto; }
+    .bctrl .btry[hidden] { display: none; } .btry[hidden] + .breplay { margin-left: auto; }
+    .bctrl .btry:hover { background: #014a8a; }
+    .mscreen .bboot { position: absolute; inset: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity 450ms; gap: 10px; }
+    .mscreen .bboot.on { opacity: 1; }
+    .mscreen .bboot img { width: 72px; } .mscreen .bboot b { font-size: 22px; } .mscreen .bbar { width: 110px; height: 3px; }
+    .mscreen .tend b { font-size: 1.3rem; }
+    .bscreen .bboot { z-index: 5; }
     .bprogress { height: 3px; background: rgba(0,0,0,.06); }
     .bprogress i { display: block; height: 100%; width: 0; background: var(--blue); transition: width 400ms var(--ease); }
     .bctrl { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; }
@@ -120,12 +126,13 @@
     .bctrl button:hover { background: #f4f2ed; }
     .bcount { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; margin-left: .3rem; }
     .btitle { font-size: 1rem; }
-    .bctrl .breplay { margin-left: auto; color: var(--blue); }
+    .bctrl .breplay { color: var(--blue); }
     .bcaption { color: var(--muted); margin: .6rem 0 0; min-height: 3em; max-width: 70ch; transition: opacity 250ms; }
     .bcaption.fade { opacity: 0; }
     .bcursor .bfold { fill: none; stroke-width: 1.2; opacity: .55; }
     .bcursor.down svg { transform: translateY(7%) scale(.9); }
-    @media (max-width: 560px) { .bctrl .breplay { margin-left: 0; } .bwin { border-radius: 10px; } .btitle { width: 100%; order: 5; } }
+    @media (max-width: 700px) { .bscreen .tend { display: none; } }
+    @media (max-width: 560px) { .bctrl .btry { margin-left: 0; } .bwin { border-radius: 10px; } .btitle { width: 100%; order: 5; } }
     /* Botones de descarga de la portada: todos del mismo tamaño, en cuadrícula */
     .os-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 560px; }
     .os-btn { display: flex; align-items: center; gap: 0.6rem; height: 3.4rem; padding: 0 0.9rem; border-radius: 12px; font-weight: 600; font-size: 0.95rem; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); transition: transform 200ms var(--ease), background 200ms; min-width: 0; }
@@ -280,11 +287,12 @@
     /* Móvil */
     .phone-wrap { display: flex; flex-direction: column; align-items: center; }
     .mphone { width: 280px; height: 560px; border-radius: 40px; border: 10px solid #17181c; background: var(--chrome); position: relative; overflow: hidden; box-shadow: 0 30px 50px -20px rgba(0,0,0,.5); }
-    #phone.mphone { flex: none; width: 280px; height: 583px; display: flex; flex-direction: column; }
+    #phone.mphone { --pw: 280px; flex: none; width: var(--pw); height: calc((var(--pw) - 20px) * 2.0747 + 44px); display: flex; flex-direction: column; }
     .mstatus { flex: none; height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 2px 18px 0 22px; font: 700 11px 'Plus Jakarta Sans', sans-serif; background: #f2f1ee; color: #1c1b18; transition: background 380ms, color 380ms; }
     .mstatus.dark { background: #1c1d20; color: #f1efe9; }
     .micons { display: flex; align-items: center; gap: 5px; }
     .micons svg { height: 10px; width: auto; fill: currentColor; }
+    @media (max-width: 560px) { #phone.mphone { --pw: min(340px, 100vw - 2.5rem); } }
     .mphone .p-top { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.9rem 0.4rem; font-size: 0.8rem; font-weight: 600; border-bottom: 1px solid var(--line); }
     .mphone .p-sheet { background: var(--paper); margin: 0.6rem; border-radius: 4px; padding: 0.8rem 0.8rem 0.8rem 1.6rem; font: 0.68rem/1.5 'Courier Prime', monospace; color: var(--paper-ink); height: 440px; overflow: hidden; }
     .mphone .p-sheet .ln.scene::before { left: -1.6em; }
@@ -304,6 +312,25 @@
     .download { margin-top: 5.5rem; padding: 3.5rem; border-radius: 28px; text-align: center; color: #fff; background: linear-gradient(120deg, #013e7a, var(--blue) 55%, #7a1018); }
     .download h2 { color: #fff; } .download p { opacity: 0.9; margin: 0 auto 2rem; max-width: 50ch; } .download .cta { justify-content: center; } .download .mac-note { font-size: 0.88rem; opacity: 0.8; margin: 1.6rem auto 0; }
     footer { color: var(--muted); font-size: 0.9rem; padding: 3rem 0; text-align: center; }
+
+    /* Actualizar desde la app */
+    .upd { max-width: 440px; margin-inline: auto; width: 100%; }
+    .upd-menu { display: grid; gap: 2px; font-size: 0.9rem; }
+    .upd-menu span, .upd-menu button { display: block; width: 100%; text-align: left; padding: 0.5rem 0.7rem; border-radius: 9px; border: 0; background: none; }
+    .upd-menu span { color: var(--muted); }
+    .upd-menu button { cursor: pointer; font-weight: 700; color: var(--blue); background: rgba(1,92,171,.09); }
+    .upd-menu button:hover { background: rgba(1,92,171,.16); }
+    .upd-menu hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0.25rem 0; }
+    .upd-dlg { min-height: 12.5rem; display: flex; flex-direction: column; gap: 0.7rem; border-top: 1px solid var(--line); margin-top: 0.8rem; padding: 1rem 0.4rem 0.2rem; }
+    .upd-dlg b { font-size: 1.05rem; line-height: 1.2; } .upd-dlg small { display: block; color: var(--muted); font-weight: 400; font-size: 0.82rem; margin-top: 0.2rem; }
+    .upd-dlg p { margin: 0; font-size: 0.93rem; }
+    .upd-dlg .bar i { transition: transform 260ms linear; }
+    .upd-dlg .bar[hidden], .upd-dlg .btn[hidden] { display: none; }
+    .upd-dlg .btn { align-self: flex-end; margin-top: auto; padding: 0.6rem 1.1rem; border-radius: 10px; background: var(--ink); color: #fff; font-size: 0.9rem; }
+    .upd-steps { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.55rem; }
+    .upd-os { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; margin-top: 2.2rem; }
+    .upd-os > * { grid-column: span 2; } .upd-os > :nth-child(n+4) { grid-column: span 3; }
+    @media (max-width: 860px) { .upd-os { grid-template-columns: 1fr; } .upd-os > *, .upd-os > :nth-child(n+4) { grid-column: auto; } }
 
     @media (max-width: 860px) {
       nav a:not(:last-child) { display: none; }
@@ -331,7 +358,7 @@
         <a href="#carpeta">Carpeta madre</a>
         <a href="#sincronizar">Sincronizar</a>
         <a href="#movil">Móvil</a>
-        <a href="#instalar">Instalar</a> <a href="#descargar">Descargar</a>
+        <a href="#instalar">Instalar</a> <a href="#actualizar">Actualizar</a> <a href="#descargar">Descargar</a>
       </nav>
     </div>
   </header>
@@ -360,7 +387,7 @@
     <section id="arranque" class="boot-demo" aria-labelledby="ar">
       <span class="eyebrow">Así se ve</span>
       <h2 id="ar">Un recorrido por todo GuionStudio</h2>
-      <p class="intro">Desde que se abre hasta que exportas: estructura, escaleta, personajes, búsqueda, tema oscuro, historia, medias, Carpeta madre y sincronización. Son pantallas reales del programa, en vectores: se ven nítidas a cualquier tamaño.</p>
+      <p class="intro">Desde que se abre hasta que exportas: estructura, escaleta, personajes, búsqueda, tema oscuro, historia, medias, Carpeta madre y sincronización. No es un vídeo: es el programa de verdad. <b>Haz clic en él y pruébalo tú mismo</b>, sin instalar nada.</p>
       <div class="bwin" id="bwin">
         <div class="bscreen" id="bscreen">
           <div class="bview bboot on" data-view="boot">
@@ -368,13 +395,14 @@
             <b>GuionStudio</b>
             <span class="bbar"><i></i></span>
           </div>
-          <img class="bview bshot" id="bshotA" alt="">
-          <img class="bview bshot" id="bshotB" alt="">
-          <div class="btyper" id="btyper" aria-hidden="true"><div id="btyperIn"></div></div>
-          <video class="bvideo" id="bvideo" muted loop playsinline preload="none" aria-label="Vídeo de muestra: el pantano al amanecer">
-            <source src="capturas/medias/pantano-amanecer.webm" type="video/webm">
-            <source src="capturas/medias/pantano-amanecer.mp4" type="video/mp4">
-          </video>
+          <div class="tframe"></div>
+          <button type="button" class="tshield" aria-label="Probar GuionStudio aquí mismo"><span>Haz clic y pruébalo tú</span></button>
+          <div class="tend" role="dialog" aria-label="Fin de la prueba" hidden>
+            <img src="icono.svg" alt="" width="72" height="72">
+            <b>¡Gracias por probar GuionStudio!</b>
+            <p>Ahora descárgalo para disfrutarlo.</p>
+            <a href="#descargar">Descargar GuionStudio</a>
+          </div>
           <span class="bcursor" id="bcursor" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M13 3.5c1.4 0 2.5 1.1 2.5 2.5v8.2c0-1.3 1-2.2 2.2-2.2s2.3 1 2.3 2.2v.8c0-1.2 1-2.1 2.2-2.1s2.2 1 2.2 2.1v1c0-1.1.9-2 2-2s2 .9 2 2V22c0 4.4-3.6 8-8 8h-2.2c-2.6 0-5-1.3-6.5-3.4L5.2 20.7c-.8-1.1-.6-2.6.4-3.4 1-.8 2.5-.7 3.3.3l1.6 1.9V6c0-1.4 1.1-2.5 2.5-2.5z"/><path class="bfold" d="M15.5 14.2v4.3M20 15v3.5M24.4 16.1v2.4"/></svg></span>
           <span class="bripple" id="bripple"></span>
         </div>
@@ -386,6 +414,7 @@
         <button type="button" id="bnext" aria-label="Paso siguiente">›</button>
         <span class="bcount" id="bcount"></span>
         <b class="btitle" id="btitle"></b>
+        <button type="button" class="btry" id="btry">Pruébalo tú</button>
         <button type="button" class="breplay" id="breplay">↻ Ver de nuevo</button>
       </div>
       <p class="bcaption" id="bcaption" aria-live="polite"></p>
@@ -510,7 +539,7 @@
       <h2 id="m">Tu guion también cabe en el bolsillo</h2>
       <div class="demo-row flip">
         <div class="phone-wrap">
-          <div class="mphone" id="phone" role="img" aria-label="GuionStudio en un móvil: se abre un guion en blanco, se escribe una escena, se pasa a Historia y a Medias y se activa el modo oscuro">
+          <div class="mphone" id="phone">
             <div class="mstatus" id="mStatus" aria-hidden="true">
               <b>9:41</b>
               <span class="micons">
@@ -520,21 +549,68 @@
               </span>
             </div>
             <div class="mscreen" id="mscreen">
-              <img class="mshot on" id="mA" alt="" src="capturas/movil/inicio.svg">
-              <img class="mshot" id="mB" alt="">
-              <img class="mtype" id="mT" alt="">
+              <div class="bboot on"><img src="icono.svg" alt="" width="120" height="120"><b>GuionStudio</b><span class="bbar"><i></i></span></div>
+              <div class="tframe"></div>
+              <button type="button" class="tshield" aria-label="Probar GuionStudio en el móvil"><span>Toca y pruébalo tú</span></button>
+              <div class="tend" role="dialog" aria-label="Fin de la prueba" hidden>
+            <img src="icono.svg" alt="" width="72" height="72">
+            <b>¡Gracias por probar GuionStudio!</b>
+            <p>Ahora descárgalo para disfrutarlo.</p>
+            <a href="#descargar">Descargar GuionStudio</a>
+          </div>
               <span class="ptouch" id="mTouch"></span>
             </div>
           </div>
           <div class="mctrl"><span id="mStep">Inicio</span><button type="button" id="mReplay" hidden>↻ Ver de nuevo</button></div>
         </div>
         <div>
-          <span class="try">📱 El programa real</span>
+          <span class="try">📱 El programa real: tócalo</span>
           <h3>La misma app, pensada para el dedo</h3>
-          <p>Así se ve GuionStudio en un móvil: se abre un guion en blanco, se escribe una escena (con chiste incluido) y el programa le pone el formato solo. Luego pasa a Historia, a Medias y cambia a modo oscuro.</p>
+          <p>Este teléfono lleva GuionStudio de verdad: abre un guion en blanco, escribe una escena (con chiste incluido) y le pone el formato solo. Cuando quieras, toca la pantalla y sigue tú.</p>
           <p>En tu móvil, desliza desde los bordes para abrir la estructura o la Carpeta madre; al elegir una escena, el panel se aparta y te lleva al texto.</p>
           <p>Menú «Formato», gesto Atrás en Android y tus proyectos en <b>Documentos/GuionStudio</b> (en iPhone y iPad, en la app Archivos), igual que en el PC.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- ═════ Actualizar desde la propia app ═════ -->
+    <section id="actualizar" aria-labelledby="up">
+      <span class="eyebrow">Siempre al día</span>
+      <h2 id="up">GuionStudio se actualiza desde la propia app</h2>
+      <p class="intro">No hace falta volver a esta página cada vez que sale una versión: en Windows, Mac, Linux y Android, el programa la busca, la descarga y la instala.</p>
+      <div class="demo-row">
+        <div class="panel upd">
+          <div class="upd-menu">
+            <span>Sincronización LAN…</span>
+            <hr>
+            <button type="button" id="updOpen">Actualizar programa…</button>
+            <span>Acerca de GuionStudio</span>
+          </div>
+          <div class="upd-dlg">
+            <b>Actualizar programa<small id="updVer">Versión instalada: 3.3.18</small></b>
+            <p id="updMsg" aria-live="polite">Pulsa «Actualizar programa…» en el menú.</p>
+            <div class="bar" id="updBar" hidden><i></i></div>
+            <button type="button" class="btn" id="updGo" hidden>Actualizar ahora</button>
+          </div>
+        </div>
+        <div>
+          <span class="try">👆 Pruébalo</span>
+          <h3>Así se hace</h3>
+          <ol class="upd-steps">
+            <li><b>Guarda tus cambios</b> y conéctate a internet.</li>
+            <li><b>Abre el menú ☰</b> (arriba a la derecha) y elige <b>Actualizar programa…</b></li>
+            <li>GuionStudio mira si hay una versión nueva. En <b>Novedades</b> puedes leer qué trae.</li>
+            <li>Pulsa <b>Actualizar ahora</b> y espera a que se descargue.</li>
+          </ol>
+          <p>La opción está desde la versión 3.3.12. Si la tuya es anterior y no la ves en el menú, <a href="#instalar">instala la última</a> una vez y las siguientes ya llegarán por aquí.</p>
+        </div>
+      </div>
+      <div class="upd-os">
+        <div class="feature" style="--accent:var(--blue)"><h3>Windows</h3><p>GuionStudio se cierra, se instala y se vuelve a abrir solo.</p></div>
+        <div class="feature" style="--accent:var(--red)"><h3>Mac</h3><p>Al terminar, pulsa «Reiniciar ahora» para usar la versión nueva.</p></div>
+        <div class="feature" style="--accent:var(--yellow)"><h3>Linux</h3><p>El sistema te pide tu contraseña para instalarla. Después, pulsa «Reiniciar ahora».</p></div>
+        <div class="feature" style="--accent:var(--blue)"><h3>Android</h3><p>Se abre el instalador: pulsa «Instalar». La primera vez puede pedirte permiso para «instalar apps de esta fuente».</p></div>
+        <div class="feature" style="--accent:var(--red)"><h3>iPhone y iPad</h3><p>La app te avisa de que hay versión nueva, pero Apple no deja instalarla desde ahí: <a href="#instalar">descarga el proyecto</a> y ábrelo en Xcode, en tu Mac.</p></div>
       </div>
     </section>
 
@@ -923,171 +999,290 @@
   });
 
 
+  /* ── GuionStudio de verdad dentro de la página (docs/prueba, ver crear-demo-web.sh) ──
+     Un recorrido pulsa sus botones; al tocar la pantalla, el visitante toma el control y tiene
+     3 minutos. Al acabar sale el cartel de descarga y el programa se vuelve a preparar desde cero. */
+  const TRIAL_MS = 3 * 60 * 1000;
+  const trialApp = ({ box, url, title, width, height, poster, tour, onState = () => {}, onLoad = () => {}, canTry = () => true, elsewhere = () => {} }) => {
+    const boot = $('.bboot', box), holder = $('.tframe', box), shield = $('.tshield', box), end = $('.tend', box);
+    let frame = null, state = 'idle', timer = 0, run = 0, loading = null, loadId = 0;
+    const set = (s) => { state = s; box.dataset.state = s; shield.hidden = s === 'try' || s === 'over'; end.hidden = s !== 'over'; holder.inert = s === 'over'; if (frame?.contentWindow) frame.contentWindow.gsRecorrido = s !== 'try'; onState(s); };
+    const fit = () => { if (frame) frame.style.transform = `scale(${box.clientWidth / width})`; };
+    new ResizeObserver(fit).observe(box);
+    // Programa recién abierto: un marco nuevo, así no queda nada de lo anterior
+    const load = () => {
+      const id = ++loadId;
+      boot.classList.add('on'); boot.classList.remove('play'); void boot.offsetWidth; if (!reduce) boot.classList.add('play');
+      frame?.remove();
+      frame = document.createElement('iframe');
+      frame.title = title; frame.src = url; frame.width = width; frame.height = height; frame.tabIndex = -1;
+      holder.append(frame); fit();
+      const mine = frame, t0 = performance.now();
+      loading = new Promise((ok) => {
+        const look = () => {
+          if (id !== loadId) return ok(false);
+          let ready = false;
+          try { ready = !!mine.contentDocument.querySelector('#root button'); } catch { /* aún no */ }
+          if (ready) {
+            mine.contentWindow.gsRecorrido = state !== 'try';
+            setTimeout(() => { if (id === loadId) { boot.classList.remove('on'); onLoad(mine.contentWindow); } ok(id === loadId); }, reduce ? 0 : Math.max(0, 1900 - (performance.now() - t0)));
+          } else if (performance.now() - t0 > 25000) {
+            // Sin conexión o bloqueado: al menos se ve cómo es
+            const im = new Image(); im.src = poster; im.alt = title; im.className = 'tposter'; mine.replaceWith(im); frame = null; loadId++;
+            boot.classList.remove('on'); shield.hidden = true; ok(false);
+          } else setTimeout(look, 80);
+        };
+        look();
+      });
+      return loading;
+    };
+    const reset = () => { run++; clearTimeout(timer); set('idle'); return load(); };
+    const over = () => { set('over'); if (document.activeElement === frame) $('a', end).focus({ preventScroll: true }); };
+    const begin = (e) => {
+      if (!canTry()) return elsewhere();
+      if (!frame || boot.classList.contains('on') || state === 'try' || state === 'over') return;
+      run++; set('try'); clearTimeout(timer); timer = setTimeout(over, TRIAL_MS);
+      // El primer clic también cuenta: se pasa al programa
+      const doc = frame.contentDocument;
+      if (e?.clientX) {
+        const r = box.getBoundingClientRect(), k = width / r.width;
+        const el = doc.elementFromPoint((e.clientX - r.left) * k, (e.clientY - r.top) * k);
+        if (el) { const field = el.closest('input, textarea'); field ? field.focus() : el.click(); }
+      }
+      frame.tabIndex = 0; if (document.activeElement !== frame) frame.focus({ preventScroll: true });
+    };
+    shield.addEventListener('click', begin);
+    // Al ir a la descarga, el programa queda listo desde cero para cuando se vuelva
+    $('a', end).addEventListener('click', () => setTimeout(reset, 700));
+    new IntersectionObserver((es) => { if (state === 'over' && es.every((e) => !e.isIntersecting)) reset(); }).observe(box);
+    set('idle');
+
+    // Herramientas para el recorrido, dentro del programa
+    const sleep = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no(STOP)), ms));
+    const all = (sel) => [...frame.contentDocument.querySelectorAll(sel)].filter((e) => e.getClientRects().length);
+    const ui = {
+      all,
+      btn: (t) => all('button').find((b) => b.textContent.trim() === t),
+      has: (t) => all('button,[role=menuitem]').find((b) => b.textContent.includes(t)),
+      aria: (l) => all(`[aria-label="${l}"]`)[0],
+      page: () => all('main textarea').sort((a, b) => b.clientHeight - a.clientHeight)[0],
+      // Vuelve al principio de la hoja
+      top: () => { for (let e = ui.page()?.parentElement; e; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; },
+      dark: () => frame.contentDocument.documentElement.classList.contains('dark'),
+      fill: (el, v, caret = v.length) => { if (!el) return; Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v); el.setSelectionRange?.(caret, caret); el.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true })); },
+      esc: () => {
+        const w = frame.contentWindow, d = w.document, key = () => new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+        all('[role=dialog],[role=alertdialog]').forEach((x) => x.dispatchEvent(key()));
+        d.body.dispatchEvent(key());
+        for (const t of ['pointerdown', 'mousedown']) d.body.dispatchEvent(new w.MouseEvent(t, { bubbles: true }));
+      },
+      // Centro del elemento, en píxeles del recuadro de la página
+      at: (el) => { const r = el.getBoundingClientRect(), k = box.clientWidth / width; return [(r.left + r.width / 2) * k, (r.top + r.height / 2) * k]; },
+      // Espera a que aparezca lo que se busca
+      find: async (get, id) => { for (let i = 0; i < 50; i++) { const el = get(); if (el) return el; await sleep(80, id); } throw new Error('El recorrido no encuentra: ' + get); },
+      sleep,
+    };
+    return {
+      ui, load, reset, begin, get state() { return state; }, ready: () => loading ?? load(),
+      // Empieza un recorrido y anula el anterior; con la prueba en marcha o acabada, parte de cero
+      take: async () => { const fresh = state === 'try' || state === 'over'; clearTimeout(timer); const id = ++run; set('tour'); await (fresh ? load() : loading ?? load()); if (id !== run) throw STOP; return id; },
+      halt: () => { run++; if (state === 'tour') set('idle'); },
+    };
+  };
+  const STOP = Symbol('recorrido parado');
+  const quiet = (e) => { if (e !== STOP) console.error(e); };
+
   /* ── Así se ve: recorrido por todo el programa ── */
   (() => {
     const screen = $('#bscreen'); if (!screen) return;
-    const shots = [$('#bshotA'), $('#bshotB')];
-    const boot = $('.bboot', screen), video = $('#bvideo'), cursor = $('#bcursor'), ripple = $('#bripple');
-    // Cada paso: pantalla (capturas/recorrido/<svg>.svg), título, texto y dónde se pulsa para llegar a ella (%)
-    const STEPS = [
-      ['boot', 'Arranque', 'Al abrir GuionStudio aparece su icono mientras se prepara.'],
-      ['inicio', 'Inicio', 'Desde Inicio creas un guion nuevo o abres tus proyectos recientes.'],
-      ['plantillas', 'Plantillas', 'Eliges una plantilla narrativa —el viaje del héroe, tres actos, ¡Salva al gato!, Freytag…— cada una con un ejemplo completo, o empiezas en blanco.', [27.67, 36.68]],
-      ['guion', 'Guion', 'Escribes y GuionStudio pone el formato: reconoce cada línea —escena, acción, personaje, acotación o diálogo— y la coloca en su sitio.', [75.36, 91.33], 'type'],
-      ['escaleta', 'Escaleta', 'La escaleta resume cada escena en una tarjeta que puedes desplegar.', [7.3, 14.57]],
-      ['personajes', 'Personajes', 'Los personajes del guion se recogen solos, con cuántas veces aparece cada uno.', [11.52, 14.57]],
-      ['locaciones', 'Locaciones', 'Y lo mismo con las locaciones de tus escenas.', [15.74, 14.57]],
-      ['estructura-ver', 'Resaltadores', 'Resalta el texto por categorías (investigación, revisar, personaje, tema…) y muestra solo la que quieras.', [45.46, 97.28]],
-      ['ortografia', 'Ortografía', 'El corrector ortográfico, en varios idiomas, te propone sugerencias y aprende tus palabras.', [67.71, 97.28]],
-      ['buscar-proyecto', 'Buscar', 'Busca en todo el proyecto: guion, historia y fichas a la vez.', [84.65, 2.9]],
-      ['reemplazar', 'Buscar y reemplazar', 'Buscar y reemplazar respetando los resaltados, con o sin tildes.', [98.06, 2.9]],
-      ['vista-impresa', 'Vista impresa', 'La vista impresa enseña el guion tal como saldrá en papel.', [95.1, 13.58]],
-      ['oscuro', 'Tema y papel', 'Tema claro u oscuro y seis colores de papel para escribir cómodo de día o de noche.', [87.15, 2.9]],
-      ['historia', 'Historia', 'La historia completa: argumento, sinopsis, storyline y logline, con la Carpeta madre al lado.', [10.85, 2.9]],
-      ['medias', 'Medias', 'Medias reúne las fotos y vídeos de referencia de la carpeta Referencias, con visor y anterior/siguiente.', [15.59, 2.9]],
-      ['medias', 'Vídeo', 'Los vídeos también se reproducen aquí mismo, sin salir del programa.', [13.98, 26.37], 'video'],
-      ['carpeta-madre', 'Carpeta madre', 'La Carpeta madre guarda todos los archivos del proyecto ordenados por carpetas y versiones.', [6.12, 2.9]],
-      ['papel-nuevo', 'Papel nuevo', 'Crea un archivo nuevo en la carpeta que elijas, en el formato que prefieras.', [83.26, 91.11]],
-      ['duplicados', 'Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', [[55.11, 67.84, 'carpeta-madre'], [94.93, 91.11]]],
-      ['sincronizacion', 'Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', [[50.87, 59.51, 'carpeta-madre'], [94.17, 14.81]]],
-      ['menu', 'Menú', 'El menú tiene todo a mano: abrir, guardar, exportar, diccionarios, idioma…', [98.06, 2.9]],
-      ['exportar', 'Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', [89.72, 36.17]],
-    ];
-    let idx = 0, front = 0, playing = true, run = 0;
-    // Escritura simulada: cada línea se escribe y, al terminarla, toma su formato
-    const typer = $('#btyper'), typerIn = $('#btyperIn');
-    const TYPED = ['INT. CAFETERÍA - DÍA', 'Fiona espera junto a la ventana con dos cafés.', 'FIONA', '(nerviosa)', '¿Y si no viene?'];
-    const typeScene = async (id) => {
-      typerIn.innerHTML = ''; typer.classList.add('on');
-      let prev = null, n = 0;
-      await wait(500, id);
-      for (const text of TYPED) {
-        const line = document.createElement('p'); line.className = 'ln typing';
-        const span = document.createElement('span'), caret = document.createElement('i');
-        caret.className = 'caret'; line.append(span, caret); typerIn.appendChild(line);
-        for (let i = 1; i <= text.length; i++) { span.textContent = text.slice(0, i); await wait(text.length > 30 ? 28 : 55, id); }
-        await wait(280, id);
-        const type = classify(text, prev); prev = type;
-        caret.remove();
-        line.className = 'ln fresh ' + type;
-        if (type === 'scene') line.dataset.n = ++n;
-        const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = LABEL[type]; line.appendChild(tag);
-        await wait(650, id);
-      }
-      await wait(1400, id);
-    };
-    const hideTyper = () => { typer.classList.remove('on'); };
-    // Paso visto a mano (flechas): la escena ya escrita y con su formato
-    const typedStatic = () => {
-      typerIn.innerHTML = ''; let prev = null, n = 0;
-      for (const text of TYPED) {
-        const type = classify(text, prev); prev = type;
-        const line = document.createElement('p'); line.className = 'ln ' + type; line.textContent = text;
-        if (type === 'scene') line.dataset.n = ++n;
-        typerIn.appendChild(line);
-      }
-      typer.classList.add('on');
-    };
-    const src = (n) => `capturas/recorrido/${n}.svg`;
-    const preload = (k) => { const st = STEPS[k]; if (st && st[0] !== 'boot') { const im = new Image(); im.src = src(st[0]); } };
-    const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no()), reduce ? 0 : ms));
-    const point = ([x, y]) => { const r = screen.getBoundingClientRect(); return [(x / 100) * r.width, (y / 100) * r.height]; };
-    // Muestra una pantalla con un fundido entre las dos imágenes
-    const showShot = (name, title) => {
-      boot.classList.remove('on');
-      if (shots[front].dataset.n === name) { shots[front].classList.add('on'); shots[1 - front].classList.remove('on'); return; }
-      front = 1 - front;
-      const im = shots[front];
-      im.dataset.n = name; im.src = src(name); im.alt = `GuionStudio: ${title}`;
-      const show = () => { im.classList.add('on'); shots[1 - front].classList.remove('on'); };
-      im.complete && im.naturalWidth ? show() : (im.onload = show);
-    };
-    const render = (k) => {
-      idx = k;
-      const [name, title, text, , extra] = STEPS[k];
-      $('#btitle').textContent = title;
+    const cursor = $('#bcursor'), ripple = $('#bripple');
+    const narrow = matchMedia('(max-width: 700px)');
+    let idx = 0, playing = false, cur = null, original = null, last = '';
+    const mark = (on) => { playing = on; $('#bplay').textContent = on ? '❚❚' : '▶'; $('#bplay').setAttribute('aria-label', on ? 'Pausar' : 'Reproducir'); if (!on) { cursor.style.opacity = '0'; cur = null; } };
+    const app = trialApp({
+      box: screen, url: 'prueba/index.html', title: 'GuionStudio en el ordenador', width: 1360, height: 766, poster: 'capturas/recorrido/guion.svg',
+      onLoad: () => { original = null; },
+      canTry: () => !narrow.matches, elsewhere: () => $('#movil').scrollIntoView(),
+      onState: (s) => {
+        if (s !== 'tour') mark(false);
+        if (s === 'try') say('Pruébalo tú', 'Es GuionStudio de verdad: escribe, mueve escenas, cambia el papel… Nada se guarda en tu equipo.', '');
+        if (s === 'over') say('Gracias por probar GuionStudio', 'Descárgalo gratis para seguir escribiendo.', '');
+        if (s === 'try') original = null;
+        // Tras la prueba, todo vuelve al principio
+        if (s === 'over') { idx = 0; $('#bprog').style.width = '0'; }
+        if (s === 'idle' && last === 'over') say('Listo para empezar', 'El programa está recién abierto: haz clic para volver a probarlo.', '');
+        last = s; $('#btry').hidden = s === 'try' || s === 'over';
+      },
+    });
+    const { ui } = app, { sleep, find } = ui;
+    const say = (title, text, count) => {
       const cap = $('#bcaption');
-      cap.classList.add('fade');
-      setTimeout(() => { cap.textContent = text; cap.classList.remove('fade'); }, reduce ? 0 : 200);
-      $('#bcount').textContent = `${k + 1} / ${STEPS.length}`;
-      $('#bprog').style.width = `${((k + 1) / STEPS.length) * 100}%`;
-      boot.classList.toggle('on', name === 'boot');
-      if (name === 'boot') { boot.classList.remove('play'); void boot.offsetWidth; if (!reduce) boot.classList.add('play'); shots.forEach((s) => s.classList.remove('on')); }
-      else showShot(name, title);
-      if (extra !== 'type') hideTyper();
-      else if (!playing) typedStatic();
-      if (extra === 'video') { video.classList.add('on'); video.play().catch(() => {}); }
-      else { video.classList.remove('on'); video.pause(); }
-      preload(k + 1);
+      $('#btitle').textContent = title; $('#bcount').textContent = count;
+      cap.classList.add('fade'); setTimeout(() => { cap.textContent = text; cap.classList.remove('fade'); }, reduce ? 0 : 200);
     };
-    // Posición actual del puntero (px dentro de la pantalla)
-    let cur = null;
+
+    /* La mano */
     const TIP = [13 / 32, 3.5 / 32]; // la punta del índice dentro del dibujo de la mano
     const place = (x, y) => { const w = cursor.getBoundingClientRect().width || 20; return `translate(${x - w * TIP[0]}px, ${y - w * TIP[1]}px)`; };
-    // Lleva la punta del puntero a (x, y) por una curva suave, como una mano.
-    // Se calcula cada fotograma, así que termina exactamente sobre el botón, sin saltos.
+    // Lleva la punta del puntero a (x, y) por una curva suave
     const moveTo = (x, y, id) => new Promise((ok, no) => {
       cursor.style.opacity = '1';
-      if (!cur) { const r = screen.getBoundingClientRect(); cur = [r.width * 0.62, r.height * 0.58]; }
-      const [x0, y0] = cur;
-      const dx = x - x0, dy = y - y0, dist = Math.hypot(dx, dy);
+      if (!cur) cur = [screen.clientWidth * 0.62, screen.clientHeight * 0.58];
+      const [x0, y0] = cur, dx = x - x0, dy = y - y0, dist = Math.hypot(dx, dy);
       const bend = Math.min(60, dist * 0.18);
       const cx = x0 + dx / 2 - (dy / (dist || 1)) * bend, cy = y0 + dy / 2 + (dx / (dist || 1)) * bend;
       const ms = Math.min(1150, 450 + dist * 0.9);
       const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
       const t0 = performance.now();
       const frame = (now) => {
-        if (id !== run) return no();
-        const t = Math.min(1, (now - t0) / ms), e = ease(t), u = 1 - e;
-        const px = u * u * x0 + 2 * u * e * cx + e * e * x, py = u * u * y0 + 2 * u * e * cy + e * e * y;
-        cursor.style.transform = place(px, py);
-        if (t < 1) requestAnimationFrame(frame);
-        else { cur = [x, y]; cursor.style.transform = place(x, y); setTimeout(ok, 90); }
+        if (!playing) return no(STOP);
+        const t = Math.min(1, Math.max(0, (now - t0) / ms)), e = ease(t), u = 1 - e;
+        cursor.style.transform = place(u * u * x0 + 2 * u * e * cx + e * e * x, u * u * y0 + 2 * u * e * cy + e * e * y);
+        if (t < 1) requestAnimationFrame(frame); else { cur = [x, y]; sleep(90, id).then(ok, no); }
       };
       requestAnimationFrame(frame);
     });
-    const click = async (x, y, id) => {
-      cursor.classList.add('down');
-      await wait(90, id);
-      ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
-      ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
-      await wait(120, id);
-      cursor.classList.remove('down');
-      await wait(260, id);
-    };
-    const go = async (k, id, animate) => {
-      const target = STEPS[k][3];
-      if (animate && target && !reduce) {
-        // Un clic [x, y] o varios: [[x, y, 'pantalla que queda tras el clic'], [x, y]]
-        const clicks = Array.isArray(target[0]) ? target : [target];
-        for (const [px, py, after] of clicks) {
-          const [x, y] = point([px, py]);
-          await moveTo(x, y, id);
-          await click(x, y, id);
-          if (after) { showShot(after, STEPS[k][1]); await wait(650, id); }
-        }
+    // Pulsa un botón del programa: con la mano en el recorrido, directamente con las flechas
+    const press = async (get, id, slow) => {
+      let el = await find(get, id);
+      if (slow) {
+        const [x, y] = ui.at(el);
+        await moveTo(x, y, id);
+        cursor.classList.add('down');
+        ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
+        ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go');
+        await sleep(160, id).finally(() => cursor.classList.remove('down'));
+        el = get() ?? el;
       }
-      render(k);
+      el.click();
+      await sleep(slow ? 420 : 160, id);
+    };
+    const type = async (get, text, id, slow) => {
+      const el = await find(get, id);
+      if (slow) for (let i = 1; i < text.length; i++) { ui.fill(el, text.slice(0, i)); await sleep(70, id); }
+      ui.fill(el, text);
+    };
+    const TYPED = ['INT. CAFETERÍA - DÍA', '\n\nFiona espera junto a la ventana con dos cafés.', '\n\nFIONA', '\n(nerviosa)', '\n¿Y si no viene?'];
+    const typeScene = async (id, slow) => {
+      const page = await find(ui.page, id);
+      original = page.value;
+      let done = '';
+      await sleep(slow ? 900 : 0, id); cursor.style.opacity = '0';
+      for (const part of TYPED) {
+        if (slow) for (let i = 1; i <= part.length; i++) { ui.fill(ui.page(), done + part.slice(0, i) + '\n\n' + original, done.length + i); await sleep(part.length > 30 ? 28 : 55, id); }
+        done += part;
+        if (slow) await sleep(550, id);
+      }
+      ui.fill(ui.page(), done + '\n\n' + original, done.length);
+    };
+    const field = (n) => () => ui.all('[role=dialog] input').filter((e) => e.type !== 'checkbox')[n];
+    const cancel = () => ui.all('[role=dialog] button, [role=alertdialog] button').find((b) => b.textContent.trim() === 'Cancelar');
+    const folder = async (id, slow) => { if (!ui.aria('Papel nuevo')) await press(() => ui.aria('Mostrar Carpeta madre'), id, slow); };
+
+    // Cada paso: título, texto, sección donde ocurre y lo que se pulsa
+    const STEPS = [
+      ['Arranque', 'Al abrir GuionStudio aparece su icono mientras se prepara.'],
+      ['Inicio', 'Desde Inicio creas un guion nuevo o abres tus proyectos recientes.'],
+      ['Plantillas', 'Eliges una plantilla narrativa —el viaje del héroe, tres actos, ¡Salva al gato!, Freytag…— cada una con un ejemplo completo, o empiezas en blanco.', '', (i, s) => press(() => ui.has('Crear nuevo guion'), i, s)],
+      ['Guion', 'Escribes y GuionStudio pone el formato: reconoce cada línea —escena, acción, personaje, acotación o diálogo— y la coloca en su sitio.', '', async (i, s) => { if (!ui.page()) { await press(() => ui.btn('Usar plantilla'), i, s); await find(ui.page, i); } await typeScene(i, s); }],
+      ['Escaleta', 'La escaleta resume cada escena en una tarjeta que puedes desplegar.', 'Guion', (i, s) => press(() => ui.aria('Escaleta'), i, s)],
+      ['Personajes', 'Los personajes del guion se recogen solos, con cuántas veces aparece cada uno.', 'Guion', (i, s) => press(() => ui.aria('Personajes'), i, s)],
+      ['Locaciones', 'Y lo mismo con las locaciones de tus escenas.', 'Guion', (i, s) => press(() => ui.aria('Locaciones'), i, s)],
+      ['Resaltadores', 'Resalta el texto por categorías (investigación, revisar, personaje, tema…) y muestra solo la que quieras.', 'Guion', async (i, s) => { await press(() => ui.aria('Estructura'), i, s); await press(() => ui.all('button').find((b) => /^Ver( solo.*)?$/.test(b.getAttribute('aria-label') ?? '')), i, s); }],
+      ['Ortografía', 'El corrector ortográfico, en varios idiomas, te propone sugerencias y aprende tus palabras.', 'Guion', (i, s) => press(() => { ui.all('main')[0].ownerDocument.defaultView.gsLibre = 1e12; return ui.all('button').find((b) => /error(es)?\b/.test(b.textContent)); }, i, s)],
+      ['Buscar', 'Busca en todo el proyecto: guion, historia y fichas a la vez.', 'Guion', async (i, s) => { await press(() => ui.aria('Buscar en todo el proyecto'), i, s); await type(() => ui.all('input[placeholder*="Buscar"]')[0], 'pantano', i, s); }],
+      ['Buscar y reemplazar', 'Buscar y reemplazar respetando los resaltados, con o sin tildes.', 'Guion', async (i, s) => { await press(() => ui.aria('Menú principal'), i, s); await press(() => ui.has('Buscar y reemplazar'), i, s); await type(field(0), 'pantano', i, s); await type(field(1), 'ciénaga', i, s); }],
+      ['Vista impresa', 'La vista impresa enseña el guion tal como saldrá en papel.', 'Guion', (i, s) => press(() => ui.btn('Vista impresa'), i, s)],
+      ['Tema y papel', 'Tema claro u oscuro y seis colores de papel para escribir cómodo de día o de noche.', 'Guion', async (i, s) => { await press(() => ui.aria('Tema y color del papel'), i, s); await press(() => ui.btn('Oscuro'), i, s); if (s) { await sleep(2600, i); await press(() => ui.btn('Claro'), i, s); } }],
+      ['Historia', 'La historia completa: argumento, sinopsis, storyline y logline, con la Carpeta madre al lado.', '', async (i, s) => { await press(() => ui.btn('Historia'), i, s); await press(() => ui.all('button').find((b) => /^Sinopsis.*palabras/s.test(b.textContent.trim())), i, s); }],
+      ['Medias', 'Medias reúne las fotos y vídeos de referencia de la carpeta Referencias, con visor y anterior/siguiente.', '', (i, s) => press(() => ui.btn('Medias'), i, s)],
+      ['Vídeo', 'Los vídeos también se reproducen aquí mismo, sin salir del programa.', 'Medias', async (i, s) => { await press(() => ui.all('main button').find((b) => /\.mp4/.test((b.title ?? '') + (b.getAttribute('aria-label') ?? '') + b.textContent)), i, s); const v = await find(() => ui.all('main video')[0], i); v.muted = true; v.play().catch(() => {}); if (s) await sleep(1800, i); }],
+      ['Carpeta madre', 'La Carpeta madre guarda todos los archivos del proyecto ordenados por carpetas y versiones.', 'Guion', folder],
+      ['Papel nuevo', 'Crea un archivo nuevo en la carpeta que elijas, en el formato que prefieras.', 'Guion', async (i, s) => { await folder(i, s); await press(() => ui.aria('Papel nuevo'), i, s); await type(() => ui.all('[role=dialog][aria-label="Papel nuevo"] input')[0], 'Tratamiento', i, s); }],
+      ['Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', 'Guion', async (i, s) => { await folder(i, s); await press(() => ui.aria('Buscar duplicados'), i, s); }],
+      ['Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', 'Guion', async (i, s) => { await folder(i, s); await press(() => ui.aria('Sincronización LAN'), i, s); }],
+      ['Menú', 'El menú tiene todo a mano: abrir, guardar, exportar, diccionarios, idioma…', 'Guion', (i, s) => press(() => ui.aria('Menú principal'), i, s)],
+      ['Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', 'Guion', async (i, s) => { if (!ui.has('Exportar proyecto completo')) await press(() => ui.aria('Menú principal'), i, s); await press(() => ui.has('Exportar proyecto completo'), i, s); }],
+    ];
+    // Deja el programa como lo encuentra cada paso: sin diálogos, en claro y en su sección
+    const tidy = async (k, id, slow) => {
+      if (original !== null && ui.page()) { ui.fill(ui.page(), original, 0); original = null; ui.top(); }
+      if (cancel()) await press(cancel, id, slow);
+      if (!(k === 21 && ui.has('Exportar proyecto completo'))) ui.esc();
+      await sleep(180, id);
+      if (k < 16 || k > 19) ui.aria('Ocultar Carpeta madre')?.click();
+      if (k > 11 && ui.btn('Editar')) ui.btn('Editar').click();
+      if (ui.dark()) { await press(() => ui.aria('Tema y color del papel'), id); await press(() => ui.btn('Claro'), id); ui.esc(); }
+      const view = STEPS[k][2];
+      if (view && !(view === 'Medias' ? ui.all('main button').some((b) => /\.mp4/.test((b.title ?? '') + b.textContent)) : ui.aria('Escaleta'))) await press(() => ui.btn(view), id, slow);
+      await sleep(120, id);
+    };
+    const show = async (k, id, slow) => {
+      idx = k;
+      say(STEPS[k][0], STEPS[k][1], `${k + 1} / ${STEPS.length}`);
+      $('#bprog').style.width = `${((k + 1) / STEPS.length) * 100}%`;
+      if (k > 3) {
+        // Con las flechas se puede llegar sin haber abierto antes el guion
+        if (!ui.btn('Historia')) { if (!ui.btn('Usar plantilla')) await press(() => ui.has('Crear nuevo guion'), id); await press(() => ui.btn('Usar plantilla'), id); await find(ui.page, id); await sleep(300, id); }
+        await tidy(k, id, slow);
+      }
+      if (STEPS[k][3]) await STEPS[k][3](id, slow);
     };
     const play = async (from = 0) => {
-      const id = ++run; playing = true; cur = null; $('#bplay').textContent = '❚❚'; $('#bplay').setAttribute('aria-label', 'Pausar');
       try {
-        for (let k = from; k < STEPS.length; k++) {
-          await go(k, id, k > from);
-          if (STEPS[k][4] === 'type' && !reduce) { await wait(900, id); cursor.style.opacity = '0'; await typeScene(id); }
-          else await wait(k === 0 ? 2300 : STEPS[k][4] === 'video' ? 4200 : 3000, id);
-        }
-        cursor.style.opacity = '0'; playing = false; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir');
-      } catch { /* parado o cambiado a mano */ }
+        // Los primeros pasos (arranque, inicio, plantillas) necesitan el programa recién abierto
+        if (from < 4) { from = 0; if (started) app.reset(); }
+        started = true;
+        const go = app.take(); mark(true); say(STEPS[from][0], STEPS[from][1], `${from + 1} / ${STEPS.length}`);
+        const id = await go;
+        for (let k = Math.max(from, 1); k < STEPS.length; k++) { await show(k, id, true); await sleep(k === 1 ? 1500 : 2600, id); }
+        app.halt();
+      } catch (e) { quiet(e); if (e !== STOP) app.halt(); }
     };
-    const stop = () => { run++; playing = false; cursor.style.opacity = '0'; cur = null; $('#bplay').textContent = '▶'; $('#bplay').setAttribute('aria-label', 'Reproducir'); };
-    $('#bprev').addEventListener('click', () => { stop(); render(Math.max(0, idx - 1)); });
-    $('#bnext').addEventListener('click', () => { stop(); render(Math.min(STEPS.length - 1, idx + 1)); });
-    $('#bplay').addEventListener('click', () => (playing ? stop() : play(idx >= STEPS.length - 1 ? 0 : idx)));
+    let started = false;
+    // Flechas: un paso suelto, sin la mano
+    const jump = async (k) => {
+      k = Math.max(0, Math.min(STEPS.length - 1, k));
+      try {
+        app.halt(); mark(false);
+        if (k < 4 && started) app.reset();
+        started = true;
+        const id = await app.take(); mark(false);
+        if (k === 3) await press(() => ui.has('Crear nuevo guion'), id);
+        await show(k, id, false);
+        app.halt();
+      } catch (e) { quiet(e); if (e !== STOP) app.halt(); }
+    };
+    $('#bprev').addEventListener('click', () => jump(idx - 1));
+    $('#bnext').addEventListener('click', () => jump(idx + 1));
+    $('#bplay').addEventListener('click', () => (playing ? app.halt() : play(idx >= STEPS.length - 1 ? 0 : idx)));
     $('#breplay').addEventListener('click', () => play(0));
-    render(0);
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); play(0); } }, { threshold: 0.35 });
+    $('#btry').addEventListener('click', () => app.begin());
+    say(STEPS[0][0], STEPS[0][1], `1 / ${STEPS.length}`);
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); if (reduce) { started = true; app.load(); } else play(0); } }, { threshold: 0.35 });
     io.observe(screen);
+  })();
+
+  /* ── Actualizar desde la app: los mismos pasos y textos que el programa ── */
+  (() => {
+    const msg = $('#updMsg'), bar = $('#updBar'), fill = $('#updBar i'), go = $('#updGo'), ver = $('#updVer');
+    const pause = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+    let run = 0, ready = false;
+    $('#updOpen').addEventListener('click', async () => {
+      const id = ++run; ready = false;
+      go.hidden = bar.hidden = true; fill.style.transform = 'scaleX(0)';
+      ver.textContent = 'Versión instalada: 3.3.18'; msg.textContent = 'Buscando actualizaciones…';
+      await pause(1100); if (id !== run) return;
+      msg.textContent = 'Hay una versión nueva: 3.3.19.'; go.textContent = 'Actualizar ahora'; go.hidden = false;
+    });
+    go.addEventListener('click', async () => {
+      const id = ++run; go.hidden = true;
+      if (ready) { ready = false; ver.textContent = 'Versión instalada: 3.3.19'; msg.textContent = 'Tienes la última versión (3.3.19).'; return; }
+      bar.hidden = false;
+      for (let p = 0; p <= 100; p += 10) { msg.textContent = `Descargando… ${p} %`; fill.style.transform = `scaleX(${p / 100})`; await pause(230); if (id !== run) return; }
+      msg.textContent = 'Instalando…'; await pause(1200); if (id !== run) return;
+      bar.hidden = true; ready = true; msg.textContent = 'Actualizado. Reinicia GuionStudio para usar la versión nueva.'; go.textContent = 'Reiniciar ahora'; go.hidden = false;
+    });
   })();
 
   /* ── 6. Tema y papel ── */
@@ -1101,70 +1296,45 @@
   });
   document.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.modes button').forEach((x) => x.classList.toggle('on', x === b)); themed.classList.toggle('dark', b.dataset.mode === 'dark'); }));
 
-  /* ── 7. Móvil: el programa real en un teléfono (capturas vectoriales) ── */
+  /* ── 7. Móvil: el mismo programa, en un teléfono ── */
   (() => {
-    const mA = $('#mA'), mB = $('#mB'), mT = $('#mT'), touch = $('#mTouch'), screenM = $('#mscreen');
-    if (!screenM) return;
-    const BANDS = {"m-linea1": [{"l": 5.2, "t": 20.05, "w": 3.47, "h": 1.8}, {"l": 7.2, "t": 32.39, "w": 84.27, "h": 2.12}], "m-linea2": [{"l": 14.27, "t": 39.14, "w": 72.0, "h": 2.19}, {"l": 14.4, "t": 42.35, "w": 24.93, "h": 1.8}], "m-linea3": [{"l": 14.27, "t": 48.97, "w": 20.67, "h": 1.61}], "m-linea4": [{"l": 14.27, "t": 51.93, "w": 74.53, "h": 2.25}, {"l": 14.4, "t": 55.14, "w": 12.13, "h": 2.25}], "m-linea5": [{"l": 14.13, "t": 61.31, "w": 15.87, "h": 2.12}], "m-linea6": [{"l": 14.67, "t": 64.85, "w": 30.13, "h": 2.12}], "m-linea7": [{"l": 14.4, "t": 68.06, "w": 48.0, "h": 1.8}]};
-    const src = (n) => `capturas/movil/${n}.svg`;
-    let front = mA, run = 0;
-    const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no()), reduce ? 0 : ms));
-    const load = (img, n) => new Promise((ok) => { if (img.dataset.n === n && img.complete) return ok(); img.onload = () => ok(); img.dataset.n = n; img.src = src(n); });
-    const show = async (n, instant = false) => {
-      const back = front === mA ? mB : mA, old = front;
-      await load(back, n);
-      back.style.zIndex = '1'; old.style.zIndex = '0';
-      back.style.transition = instant ? 'none' : ''; back.classList.add('on');
-      front = back;
-      setTimeout(() => { if (front !== old) old.classList.remove('on'); }, instant ? 0 : 400);
-      $('#mStatus').classList.toggle('dark', n === 'oscuro');
-    };
-    const preload = (n) => { const im = new Image(); im.src = src(n); };
+    const box = $('#mscreen'), touch = $('#mTouch'); if (!box) return;
     const step = (t) => ($('#mStep').textContent = t);
-    // Un toque del dedo en (x %, y %) de la pantalla del móvil
-    const tap = async (x, y, id) => {
-      if (reduce) return;
-      const r = screenM.getBoundingClientRect(), px = (x / 100) * r.width, py = (y / 100) * r.height;
-      touch.animate([{ left: `${px}px`, top: `${py}px`, opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.45 }, { left: `${px}px`, top: `${py}px`, opacity: 0, transform: 'scale(1)' }], { duration: 560 });
-      await wait(520, id);
+    const app = trialApp({
+      box, url: 'prueba/index.html?d=movil', title: 'GuionStudio en un móvil', width: 375, height: 778, poster: 'capturas/movil/inicio.svg',
+      onState: (s) => { $('#mReplay').hidden = s === 'tour'; if (s === 'try') step('Pruébalo tú'); if (s === 'over') step('Gracias por probar'); if (s === 'idle') step('Toca la pantalla'); },
+      // La barra de estado del teléfono acompaña al tema del programa
+      onLoad: (w) => { const root = w.document.documentElement, dark = () => $('#mStatus').classList.toggle('dark', root.classList.contains('dark')); new w.MutationObserver(dark).observe(root, { attributes: true, attributeFilter: ['class'] }); dark(); },
+    });
+    const { ui } = app, { sleep, find } = ui;
+    const tap = async (get, id) => {
+      const el = await find(get, id), [x, y] = ui.at(el);
+      touch.animate([{ left: `${x}px`, top: `${y}px`, opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.45 }, { left: `${x}px`, top: `${y}px`, opacity: 0, transform: 'scale(1)' }], { duration: 560 });
+      await sleep(520, id); (get() ?? el).click(); await sleep(350, id);
     };
-    // Teclear una línea: la pantalla nueva se descubre renglón a renglón, de izquierda a derecha
-    const typeFrame = async (n, id) => {
-      await load(mT, n);
-      const bands = BANDS['m-' + n] || [];
-      const reveal = [];
-      for (const b of bands) {
-        if (b.w < 5) { reveal.push([b, 1]); continue; }
-        const steps = Math.max(6, Math.round(b.w / 2.6));
-        for (let k = 1; k <= steps; k++) {
-          const cur = [...reveal, [b, k / steps]];
-          mT.style.clipPath = clipUnion(cur);
-          await wait(45, id);
-        }
-        reveal.push([b, 1]);
-      }
-      await show(n, true); mT.style.clipPath = 'inset(0 100% 100% 0)';
-    };
-    // Varios recortes a la vez: un polígono con un rectángulo por renglón
-    const clipUnion = (list) => 'polygon(evenodd, ' + list.map(([c, f]) => { const l = c.l, r = c.l + c.w * f, t = c.t, b = c.t + c.h; return `0% 0%, ${l}% ${t}%, ${r}% ${t}%, ${r}% ${b}%, ${l}% ${b}%, ${l}% ${t}%, 0% 0%`; }).join(', ') + ')';
-    async function play() {
-      const id = ++run; $('#mReplay').hidden = true; $('#mStatus').classList.remove('dark');
+    const TEXT = 'INT. CONSULTA DEL MÉDICO - DÍA\n\nUn paciente entra cojeando y se sienta.\n\nPACIENTE\nDoctor, me duele aquí, aquí y aquí.\n\nMÉDICO\n(lo examina)\nTiene el dedo roto.';
+    let started = false;
+    const play = async () => {
       try {
-        ['blanco', 'linea1', 'historia', 'medias', 'tema', 'oscuro'].forEach(preload);
-        step('Inicio'); await show('inicio'); await wait(1400, id);
-        await tap(43.9, 45.43, id); step('Guion en blanco'); await show('blanco'); await wait(900, id);
+        app.halt(); if (started) app.reset(); started = true;
+        const going = app.take(); step('Inicio');
+        const id = await going; await sleep(1200, id);
+        await tap(() => ui.has('Crear nuevo guion'), id); step('Guion en blanco');
+        await tap(() => ui.has('Guion en blanco'), id); await tap(() => ui.btn('Usar plantilla'), id);
+        await find(ui.page, id); await sleep(700, id);
         step('Escribiendo una escena…');
-        for (let k = 1; k <= 7; k++) { if (k < 7) preload('linea' + (k + 1)); await typeFrame('linea' + k, id); await wait(380, id); }
-        step('El formato lo pone el programa'); await wait(1600, id);
-        await tap(44.61, 3.34, id); step('Historia'); await show('historia'); await wait(2200, id);
-        await tap(64.75, 3.34, id); step('Medias'); await show('medias'); await wait(1800, id);
-        await tap(46.93, 8.74, id); step('Tema y papel'); await show('tema'); await wait(1300, id);
-        await tap(55.64, 20.31, id); step('Modo oscuro'); await show('oscuro');
-        $('#mReplay').hidden = false;
-      } catch { /* reiniciado */ }
-    }
+        for (let i = 1; i <= TEXT.length; i++) { ui.fill(ui.page(), TEXT.slice(0, i)); await sleep(TEXT[i - 1] === '\n' ? 260 : 45, id); }
+        step('El formato lo pone el programa'); await sleep(1800, id);
+        await tap(() => ui.btn('Historia'), id); step('Historia'); await sleep(2000, id);
+        await tap(() => ui.btn('Medias'), id); step('Medias'); await sleep(2000, id);
+        await tap(() => ui.aria('Tema y color del papel'), id); step('Tema y papel'); await sleep(900, id);
+        await tap(() => ui.btn('Oscuro'), id); step('Modo oscuro'); await sleep(1800, id);
+        ui.esc(); await tap(() => ui.btn('Guion'), id);
+        app.halt();
+      } catch (e) { quiet(e); if (e !== STOP) app.halt(); }
+    };
     $('#mReplay').addEventListener('click', play);
-    new IntersectionObserver((es, obs) => { if (es[0].isIntersecting) { obs.disconnect(); play(); } }, { threshold: 0.4 }).observe(screenM);
+    new IntersectionObserver((es, obs) => { if (es[0].isIntersecting) { obs.disconnect(); if (reduce) { started = true; app.load(); } else play(); } }, { threshold: 0.4 }).observe(box);
   })();
 })();
 </script>
