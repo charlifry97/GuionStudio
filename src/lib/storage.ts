@@ -85,6 +85,7 @@ export function serializeProject(doc: ProjectDocument): GuionProjectFile {
     },
     project_id: doc.projectId,
     cards: cardsForSaving(doc.cards),
+    ...(doc.pending.some((d) => d.kind !== 'file') ? { pending: doc.pending.filter((d) => d.kind !== 'file') } : {}),
   };
 }
 

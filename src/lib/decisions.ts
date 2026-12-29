@@ -1,0 +1,163 @@
+// Las decisiones que quedan al juntar dos versiones: leerlas, resolverlas y deshacerlas.
+import { createDocFromProject } from './documents';
+import { mergeRanges } from './parser';
+import { partsOf } from './merge';
+import { hashOf } from './hash';
+import { applyScriptEdit, MAX_UNDO } from './scriptEdits';
+import type { Decision, DecisionVersion, GuionProjectFile, HighlightRange, Piece, ProjectDocument, StorySectionKey } from '../types/guion';
+
+export { readPending } from './pending';
+
+export type Choice = 'a' | 'b' | 'both';
+
+/** Ctrl+Z tras una decisión devuelve también la pregunta */
+const remember = (doc: ProjectDocument, next: ProjectDocument): ProjectDocument => {
+  if (next.undoStack === doc.undoStack) return next;
+  const last = next.undoStack[next.undoStack.length - 1];
+  return { ...next, undoStack: [...next.undoStack.slice(0, -1), { ...last, pending: doc.pending }] };
+};
+
+const signed = (v: DecisionVersion) => `— ${v.from} —`;
+const both = (a: DecisionVersion, b: DecisionVersion) => `${a.text.trimEnd()}\n\n${signed(b)}\n${b.text}`;
+
+/** Deja la versión `v` como tarjeta en «Sin colocar» */
+function keepAside(doc: ProjectDocument, d: Decision, v: DecisionVersion): ProjectDocument {
+  if (!v.text.trim()) return doc;
+  const id = `v-${hashOf(d.id + v.text)}`.slice(0, 40);
+  if (doc.cards.unplaced.some((u) => u.id === id)) return doc;
+  const heading = v.text.split('\n', 1)[0].trim();
+  return {
+    ...doc,
+    cards: { ...doc.cards, unplaced: [...doc.cards.unplaced, { id, heading, text: v.text, ranges: v.ranges ?? [], origin: 'removed', from: v.from }] },
+    modified: true,
+  };
+}
+
+function useScene(doc: ProjectDocument, d: Decision, v: DecisionVersion): ProjectDocument {
+  const part = partsOf(doc.content, doc.cards.placed).find((p) => p.key === d.key);
+  // Ya no está en el guion: la otra versión se guarda aparte
+  if (!part) return keepAside(doc, d, v);
+  const { content } = doc;
+  const end = part.start + part.raw.length;
+  if (v.gone) return applyScriptEdit(doc, content.slice(0, part.start) + content.slice(end));
+  const tail = part.raw.slice(part.raw.trimEnd().length);
+  const raw = v.text + (tail || (end < content.length ? '\n\n' : ''));
+  const delta = raw.length - part.raw.length;
+  const ranges: HighlightRange[] = [
+    ...doc.highlights.ranges.flatMap((r) => [
+      { ...r, end: Math.min(r.end, part.start) },
+      { ...r, start: Math.max(r.start, end) + delta, end: r.end + delta },
+    ]),
+    ...(v.ranges ?? []).map((r) => ({ ...r, start: r.start + part.start, end: r.end + part.start })),
+  ];
+  const next = applyScriptEdit(doc, content.slice(0, part.start) + raw + content.slice(end), { ranges: mergeRanges(ranges) });
+  // Es la misma escena aunque no se parezca en nada: conserva su ficha
+  const placed = doc.cards.placed
+    .filter((c) => c.offset <= part.start || c.offset >= end)
+    .map((c) => (c.offset >= end ? { ...c, offset: c.offset + delta } : c));
+  const has = new Set(placed.map((c) => c.offset));
+  return {
+    ...next,
+    cards: {
+      ...next.cards,
+      placed: [...placed, ...next.cards.placed.filter((c) => !has.has(c.offset) && !placed.some((p) => p.id === c.id))].sort((x, y) => x.offset - y.offset),
+      unplaced: doc.cards.unplaced,
+    },
+  };
+}
+
+function useOrder(doc: ProjectDocument, v: DecisionVersion): ProjectDocument {
+  const whole = doc.content.endsWith('\n') ? doc.content : `${doc.content}\n\n`;
+  const parts = partsOf(whole, doc.cards.placed);
+  const rank = new Map((v.order ?? []).map((o, i) => [o.key, i]));
+  // Lo que no estaba al preguntar (escenas nuevas) sigue detrás de la que lleva delante
+  const groups: { rank: number; parts: typeof parts }[] = [];
+  for (const p of parts) {
+    const r = p.type === 'START' ? -1 : rank.get(p.key);
+    if (r === undefined && groups.length) groups[groups.length - 1].parts.push(p);
+    else groups.push({ rank: r ?? -1, parts: [p] });
+  }
+  const pieces: Piece[] = groups
+    .sort((a, b) => a.rank - b.rank)
+    .flatMap((g) => g.parts)
+    .map((p) => ({ start: p.start, end: p.start + p.raw.length }));
+  if (pieces.every((p, i) => !i || p.start === pieces[i - 1].end)) return doc;
+  return applyScriptEdit(doc, pieces.map((p) => whole.slice(p.start, p.end)).join(''), { pieces });
+}
+
+function useField(doc: ProjectDocument, d: Decision, value: unknown): ProjectDocument {
+  const [group, key, field] = JSON.parse(d.key) as string[];
+  const put = <T extends object>(record: T, k: string): T => {
+    const { [k]: _old, ...rest } = record as Record<string, unknown>;
+    return (value === undefined ? rest : { ...rest, [k]: value }) as T;
+  };
+  if (group === 'title') return { ...doc, projectTitle: String(value ?? '') };
+  if (group === 'metadata') return { ...doc, metadata: { ...doc.metadata, [key]: value ?? '' } };
+  if (group === 'categories') return { ...doc, highlights: { ...doc.highlights, categories: put(doc.highlights.categories, key) } };
+  if (group === 'extra') return { ...doc, extra: put(doc.extra, key) };
+  if (group === 'cards-extra') return { ...doc, cards: put(doc.cards, key) };
+  if (group === 'cards') return { ...doc, cards: { ...doc.cards, data: { ...doc.cards.data, [key]: put(doc.cards.data[key] ?? {}, field) } } };
+  return doc;
+}
+
+/** ¿Tiene sentido quedarse con las dos? */
+export const canKeepBoth = (d: Decision): boolean =>
+  d.kind === 'file' ||
+  d.kind === 'story' ||
+  (d.kind === 'scene' && !d.b.gone && !/^(ACT|SEQ|START)/.test(d.key)) ||
+  (d.kind === 'field' && /"(notes|summary)"\]$/.test(d.key) && Boolean(d.a.text && d.b.text));
+
+/** Resuelve una decisión. En el proyecto está puesta la versión `a` */
+export function decide(doc: ProjectDocument, id: string, choice: Choice): ProjectDocument {
+  const d = doc.pending.find((p) => p.id === id);
+  if (!d) return doc;
+  let next = doc;
+  if (choice === 'b') {
+    if (d.kind === 'scene') next = useScene(doc, d, d.b);
+    else if (d.kind === 'order') next = useOrder(doc, d.b);
+    else if (d.kind === 'field') next = useField(doc, d, d.b.value);
+  }
+  if (choice === 'both') {
+    if (d.kind === 'scene') next = keepAside(doc, d, d.b);
+    else if (d.kind === 'field') next = useField(doc, d, both(d.a, d.b));
+  }
+  if (d.kind === 'story' && choice !== 'a') {
+    const key = d.key as StorySectionKey;
+    const now = doc.storySections[key] ?? '';
+    next = {
+      ...doc,
+      storySections: { ...doc.storySections, [key]: choice === 'b' ? d.b.text : both({ ...d.a, text: now }, d.b) },
+      storyUndo: { ...doc.storyUndo, [key]: [...(doc.storyUndo[key] ?? []).slice(-(MAX_UNDO - 1)), now] },
+      storyRedo: { ...doc.storyRedo, [key]: [] },
+    };
+  }
+  return remember(doc, { ...next, pending: doc.pending.filter((p) => p !== d), modified: true });
+}
+
+/** Lo que viene de `from`, para todo lo que falta */
+export const decideAll = (doc: ProjectDocument, from: string): ProjectDocument =>
+  doc.pending.reduce((d, p) => (p.b.from === from ? decide(d, p.id, 'b') : p.a.from === from ? decide(d, p.id, 'a') : d), doc);
+
+/** Pone en el documento abierto el contenido de `project`, en un solo paso de deshacer */
+export function adopt(doc: ProjectDocument, project: GuionProjectFile): ProjectDocument {
+  const fresh = createDocFromProject(project);
+  const storyUndo = { ...doc.storyUndo };
+  for (const key of Object.keys(fresh.storySections) as StorySectionKey[])
+    if (fresh.storySections[key] !== doc.storySections[key])
+      storyUndo[key] = [...(storyUndo[key] ?? []).slice(-(MAX_UNDO - 1)), doc.storySections[key]];
+  const next = applyScriptEdit(doc, fresh.content, { ranges: fresh.highlights.ranges, kind: 'replace' });
+  return {
+    ...remember(doc, next),
+    projectTitle: fresh.projectTitle,
+    metadata: fresh.metadata,
+    storySections: fresh.storySections,
+    storyUndo,
+    highlights: fresh.highlights,
+    cards: fresh.cards,
+    extra: fresh.extra,
+    pending: fresh.pending,
+    projectId: fresh.projectId,
+    unidentified: false,
+    modified: true,
+  };
+}

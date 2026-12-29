@@ -125,9 +125,16 @@ function restore(doc: ProjectDocument, entry: UndoEntry): ProjectDocument {
     content: entry.content,
     highlights: { ...doc.highlights, ranges },
     cards: { ...doc.cards, placed: entry.placed, unplaced: entry.unplaced },
+    pending: entry.pending ?? doc.pending,
     modified: true,
   };
 }
+
+/** El paso contrario a `entry` */
+const reverse = (doc: ProjectDocument, back: ProjectDocument, entry: UndoEntry): UndoEntry => ({
+  ...entryOf(doc, back.highlights.ranges, entry.pieces && invertPieces(entry.pieces)),
+  ...(entry.pending ? { pending: doc.pending } : {}),
+});
 
 export function undoScript(doc: ProjectDocument): ProjectDocument {
   const entry = doc.undoStack[doc.undoStack.length - 1];
@@ -136,7 +143,7 @@ export function undoScript(doc: ProjectDocument): ProjectDocument {
   return {
     ...back,
     undoStack: doc.undoStack.slice(0, -1),
-    redoStack: push(doc.redoStack, entryOf(doc, back.highlights.ranges, entry.pieces && invertPieces(entry.pieces))),
+    redoStack: push(doc.redoStack, reverse(doc, back, entry)),
   };
 }
 
@@ -147,7 +154,7 @@ export function redoScript(doc: ProjectDocument): ProjectDocument {
   return {
     ...back,
     redoStack: doc.redoStack.slice(0, -1),
-    undoStack: push(doc.undoStack, entryOf(doc, back.highlights.ranges, entry.pieces && invertPieces(entry.pieces))),
+    undoStack: push(doc.undoStack, reverse(doc, back, entry)),
   };
 }
 

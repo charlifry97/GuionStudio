@@ -1,0 +1,511 @@
+// Junta dos versiones del mismo proyecto comparándolas con la última que compartieron.
+// Trabaja escena por escena, reconociéndolas por su ficha. Lo que ha cambiado en un solo
+// lado se junta solo; lo que ha cambiado en los dos queda como una decisión pendiente,
+// con las dos versiones dentro del proyecto. Nada se elige por la fecha.
+import { readPending } from './pending';
+import { adjustHighlightRangesForEdit, classify, extractOutline, mergeRanges } from './parser';
+import { hashOf } from './hash';
+import { cardsForSaving, followEdit, hasData, newId, readCards } from './sceneCards';
+import type {
+  Decision,
+  DecisionVersion,
+  GuionProjectFile,
+  HighlightRange,
+  PlacedCard,
+  SceneCards,
+  StorySections,
+  UnplacedCard,
+} from '../types/guion';
+
+/** De quién es una versión y de cuándo */
+export interface Side {
+  from: string;
+  at: number;
+}
+
+export interface MergeResult {
+  project: GuionProjectFile;
+  /** Decisiones nuevas de esta mezcla (las anteriores siguen en `project.pending`) */
+  decisions: Decision[];
+  /** Cuántas escenas y datos aporta cada lado */
+  fromA: number;
+  fromB: number;
+}
+
+type Kind = 'START' | 'ACT' | 'SEQ' | 'SCENE';
+
+/** Un trozo del guion: lo que va antes del primer encabezado, un acto, una secuencia o una escena */
+export interface Part {
+  key: string;
+  type: Kind;
+  label: string;
+  start: number;
+  /** Tal cual está en el guion, con las líneas en blanco que lo separan del siguiente */
+  raw: string;
+}
+
+export const sameText = (a: string, b: string) => a === b || flat(a) === flat(b);
+const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
+const json = (v: unknown): string =>
+  JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1)))
+      : x
+  ) ?? '';
+const same = (a: unknown, b: unknown) =>
+  typeof a === 'string' && typeof b === 'string' ? sameText(a, b) : json(a) === json(b);
+
+/** Divide el guion. Las escenas se llaman como su ficha; los actos y secuencias, por su texto */
+export function partsOf(content: string, placed: PlacedCard[]): Part[] {
+  const outline = extractOutline(content, classify(content));
+  const ids = new Map(placed.map((c) => [c.offset, c.id]));
+  const seen = new Map<string, number>();
+  const parts: Part[] = [];
+  if ((outline[0]?.offset ?? content.length) > 0)
+    parts.push({ key: 'START', type: 'START', label: '', start: 0, raw: content.slice(0, outline[0]?.offset) });
+  outline.forEach((item, i) => {
+    const raw = content.slice(item.offset, outline[i + 1]?.offset ?? content.length);
+    let key = item.type === 'SCENE' ? ids.get(item.offset) : undefined;
+    if (!key) {
+      const name = `${item.type}:${flat(item.text).toLowerCase()}`;
+      const n = seen.get(name) ?? 0;
+      seen.set(name, n + 1);
+      key = `${name}#${n}`;
+    }
+    parts.push({ key, type: item.type, label: item.text, start: item.offset, raw });
+  });
+  return parts;
+}
+
+interface Model {
+  project: GuionProjectFile;
+  cards: SceneCards;
+  parts: Part[];
+}
+
+function modelOf(project: GuionProjectFile, lender?: Model): Model {
+  // Guardado por la 3.3, sin fichas: se le ponen las del otro, cada una con su escena
+  const cards =
+    !project.cards && lender
+      ? followEdit(lender.cards, lender.project.content, project.content, lender.project.highlights.ranges, 'replace')
+      : readCards(project.cards, project.content);
+  return { project, cards, parts: partsOf(project.content, cards.placed) };
+}
+
+/** Da a cada trozo de `side` el nombre que tiene en `ref`, si es el mismo */
+function rename(ref: Model, side: Model): Model {
+  const taken = new Set(side.parts.map((p) => p.key));
+  const free = (list: Part[], other: Set<string>, type: Kind) => list.filter((p) => p.type === type && !other.has(p.key));
+  const refKeys = new Set(ref.parts.map((p) => p.key));
+  const to = new Map<string, string>();
+  const scenes = side.parts.filter((p) => p.type === 'SCENE');
+  // Si no comparten ninguna ficha, cada equipo se las inventó: vale con el encabezado
+  const strangers = !scenes.some((p) => refKeys.has(p.key));
+  for (const type of ['SCENE', 'SEQ', 'ACT'] as const) {
+    let mine = free(side.parts, refKeys, type);
+    let theirs = free(ref.parts, taken, type);
+    const pair = (fits: (a: Part, b: Part) => boolean) => {
+      for (const p of mine) {
+        const match = theirs.find((q) => fits(p, q));
+        if (!match) continue;
+        to.set(p.key, match.key);
+        theirs = theirs.filter((q) => q !== match);
+      }
+      mine = mine.filter((p) => !to.has(p.key));
+    };
+    pair((p, q) => sameText(p.raw, q.raw));
+    if (type !== 'SCENE' || strangers) pair((p, q) => sameText(p.label, q.label));
+    if (type !== 'SCENE' && mine.length === theirs.length) mine.forEach((p, i) => to.set(p.key, theirs[i].key));
+  }
+  if (!to.size) return side;
+  const name = (id: string) => to.get(id) ?? id;
+  return {
+    ...side,
+    parts: side.parts.map((p) => ({ ...p, key: name(p.key) })),
+    cards: {
+      ...side.cards,
+      placed: side.cards.placed.map((c) => ({ ...c, id: name(c.id) })),
+      unplaced: side.cards.unplaced.filter((u) => ![...to.values()].includes(u.id)),
+      data: Object.fromEntries(Object.entries(side.cards.data).map(([id, d]) => [name(id), d])),
+    },
+  };
+}
+
+// ── Orden ──
+
+/** Los que no se han movido: la serie más larga que sigue en el mismo orden */
+function settled(before: string[], after: string[]): Set<string> {
+  const at = new Map(before.map((k, i) => [k, i]));
+  const seq = after.map((k) => at.get(k)!);
+  const best = seq.map(() => 1);
+  const prev = seq.map(() => -1);
+  let last = seq.length ? 0 : -1;
+  for (let i = 0; i < seq.length; i++) {
+    for (let j = 0; j < i; j++) if (seq[j] < seq[i] && best[j] + 1 > best[i]) [best[i], prev[i]] = [best[j] + 1, j];
+    if (best[i] > best[last]) last = i;
+  }
+  const out = new Set<string>();
+  for (let i = last; i >= 0; i = prev[i]) out.add(after[i]);
+  return out;
+}
+
+/** Pone en `list` lo que falta de `other`, detrás de lo que lleva delante allí; `moved` se recoloca */
+function weave(list: string[], other: string[], moved = new Set<string>()): string[] {
+  const out = [...list];
+  const theirs = new Set(other);
+  other.forEach((key, i) => {
+    const at = out.indexOf(key);
+    if (at >= 0 && !moved.has(key)) return;
+    if (at >= 0) out.splice(at, 1);
+    let to = 0;
+    for (let j = i - 1; j >= 0; j--) {
+      const before = out.indexOf(other[j]);
+      if (before < 0) continue;
+      to = before + 1;
+      break;
+    }
+    // Lo que solo está en la lista de partida va primero, para no partir lo de cada uno
+    while (to < out.length && !theirs.has(out[to])) to++;
+    out.splice(to, 0, key);
+  });
+  return out;
+}
+
+function mergeOrder(base: string[] | null, a: string[], b: string[]): { order: string[]; other: string[] | null } {
+  const inA = new Set(a);
+  const inB = new Set(b);
+  const inBase = base && new Set(base);
+  const common = (list: string[]) => list.filter((k) => inA.has(k) && inB.has(k) && (!inBase || inBase.has(k)));
+  const [ca, cb] = [common(a), common(b)];
+  const asA = weave(a, b);
+  const ask = { order: asA, other: weave(b, a) };
+  if (ca.join('\n') === cb.join('\n')) return { order: asA, other: null };
+  if (!base) return ask;
+  const cBase = common(base);
+  const stillB = settled(cBase, cb);
+  const stillA = settled(cBase, ca);
+  const order = weave(a, b, new Set(cb.filter((k) => !stillB.has(k))));
+  const pos = (list: string[]) => new Map(list.map((k, i) => [k, i]));
+  const [pa, pb, p1] = [ca, cb, order].map(pos);
+  for (let i = 0; i < cBase.length; i++) {
+    for (let j = i + 1; j < cBase.length; j++) {
+      const [x, y] = [cBase[i], cBase[j]];
+      const flip = (p: Map<string, number>) => p.get(x)! > p.get(y)!;
+      // Un cambio de orden que se perdería
+      if ((flip(pa) || flip(pb)) && !flip(p1)) return ask;
+      // La misma escena, llevada por cada uno a un sitio distinto
+      for (const [k, u] of [[x, y], [y, x]])
+        if (!stillA.has(k) && !stillB.has(k) && stillA.has(u) && stillB.has(u) && flip(pa) !== flip(pb)) return ask;
+    }
+  }
+  return { order, other: null };
+}
+
+// ── Textos largos: por líneas ──
+
+/** Parejas de líneas iguales, en orden */
+function matches(a: string[], b: string[]): Map<number, number> {
+  const out = new Map<number, number>();
+  let from = 0;
+  while (from < a.length && from < b.length && a[from] === b[from]) out.set(from, from++);
+  let tail = 0;
+  while (tail < Math.min(a.length, b.length) - from && a[a.length - 1 - tail] === b[b.length - 1 - tail]) {
+    tail++;
+    out.set(a.length - tail, b.length - tail);
+  }
+  const n = a.length - tail - from;
+  const m = b.length - tail - from;
+  if (n * m > 4_000_000) return out;
+  const w = m + 1;
+  const best = new Uint32Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      best[i * w + j] = a[from + i] === b[from + j] ? best[(i + 1) * w + j + 1] + 1 : Math.max(best[(i + 1) * w + j], best[i * w + j + 1]);
+  for (let i = 0, j = 0; i < n && j < m; ) {
+    if (a[from + i] === b[from + j]) out.set(from + i++, from + j++);
+    else if (best[(i + 1) * w + j] >= best[i * w + j + 1]) i++;
+    else j++;
+  }
+  return out;
+}
+
+/** Junta dos textos por líneas. Si los dos cambian lo mismo, devuelve las dos opciones */
+export function mergeLines(base: string, a: string, b: string): { a: string; b: string; conflict: boolean } {
+  const [o, x, y] = [base, a, b].map((s) => s.split('\n'));
+  const [mx, my] = [matches(o, x), matches(o, y)];
+  const outA: string[] = [];
+  const outB: string[] = [];
+  let conflict = false;
+  let [i, j, k] = [0, 0, 0];
+  const chunk = (i2: number, j2: number, k2: number) => {
+    const [co, cx, cy] = [o.slice(i, i2), x.slice(j, j2), y.slice(k, k2)];
+    const eq = (p: string[], q: string[]) => p.join('\n') === q.join('\n');
+    if (eq(cx, cy) || eq(cy, co)) {
+      outA.push(...cx);
+      outB.push(...cx);
+    } else if (eq(cx, co)) {
+      outA.push(...cy);
+      outB.push(...cy);
+    } else {
+      conflict = true;
+      outA.push(...cx);
+      outB.push(...cy);
+    }
+  };
+  for (let n = 0; n < o.length; n++) {
+    const [p, q] = [mx.get(n), my.get(n)];
+    // Las líneas en blanco no sirven de referencia: hay muchas iguales
+    if (p === undefined || q === undefined || !o[n].trim()) continue;
+    chunk(n, p, q);
+    outA.push(o[n]);
+    outB.push(o[n]);
+    [i, j, k] = [n + 1, p + 1, q + 1];
+  }
+  chunk(o.length, x.length, y.length);
+  return { a: outA.join('\n'), b: outB.join('\n'), conflict };
+}
+
+// ── La mezcla ──
+
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const blank = (v: unknown) => v === undefined || v === null || v === '';
+const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge'];
+const without = (p: GuionProjectFile): Record<string, unknown> => {
+  const { last_merge: _l, recovery: _r, ...rest } = p;
+  return { ...rest, pending: rest.pending?.length ? rest.pending : undefined };
+};
+/** ¿Dicen lo mismo los dos proyectos? */
+export const sameProject = (a: GuionProjectFile, b: GuionProjectFile) => json(without(a)) === json(without(b));
+
+export function mergeProjects(
+  base: GuionProjectFile | null,
+  a: GuionProjectFile,
+  b: GuionProjectFile,
+  sides: { a: Side; b: Side }
+): MergeResult {
+  const only = (project: GuionProjectFile, fromA = 0, fromB = 0): MergeResult => ({ project, decisions: [], fromA, fromB });
+  if (sameProject(a, b)) return only(a);
+  if (base) {
+    // Los identificadores de las fichas que falten salen siempre de la base
+    if (sameProject(base, a) && b.cards) return only(b, 0, 1);
+    if (sameProject(base, b) && a.cards) return only(a, 1, 0);
+  }
+
+  const O = base && modelOf(base);
+  let A = modelOf(a, O ?? (b.cards ? modelOf(b) : undefined));
+  if (O) A = rename(O, A);
+  let B = modelOf(b, O ?? A);
+  if (O) B = rename(O, B);
+  B = rename(A, B);
+
+  const decisions: Decision[] = [];
+  const taken = { a: 0, b: 0 };
+  const ask = (kind: Decision['kind'], key: string, label: string, va: Partial<DecisionVersion>, vb: Partial<DecisionVersion>) => {
+    const [x, y]: DecisionVersion[] = [{ ...sides.a, text: '', ...va }, { ...sides.b, text: '', ...vb }];
+    decisions.push({ id: hashOf(json([kind, key, x.text, y.text, x.value, y.value, x.order, y.order])), kind, key, label, a: x, b: y });
+  };
+
+  // Escenas
+  const byKey = (m: Model | null) => new Map(m?.parts.map((p) => [p.key, p]));
+  const [po, pa, pb] = [byKey(O), byKey(A), byKey(B)];
+  const rangesIn = (m: Model, p: Part): HighlightRange[] =>
+    m.project.highlights.ranges
+      .filter((r) => r.end > p.start && r.start < p.start + p.raw.length)
+      .map((r) => ({ category: r.category, start: Math.max(0, r.start - p.start), end: Math.min(r.end - p.start, p.raw.length) }));
+  const versionOf = (m: Model, p: Part): Partial<DecisionVersion> => {
+    const text = p.raw.trimEnd();
+    const ranges = rangesIn(m, p).map((r) => ({ ...r, end: Math.min(r.end, text.length) })).filter((r) => r.end > r.start);
+    return { text, ...(ranges.length ? { ranges } : {}) };
+  };
+  const chosen = new Map<string, { part: Part; model: Model }>();
+  const markers = new Map<string, HighlightRange[]>();
+  for (const key of new Set([...pa.keys(), ...pb.keys()])) {
+    const [o, x, y] = [po.get(key), pa.get(key), pb.get(key)];
+    if (x && y) {
+      let useB = false;
+      if (sameText(x.raw, y.raw)) useB = Boolean(o && x.raw === o.raw);
+      else if (o && sameText(x.raw, o.raw)) useB = true;
+      else if (!o || !sameText(y.raw, o.raw)) ask('scene', key, x.label || y.label, versionOf(A, x), versionOf(B, y));
+      const [part, model] = useB ? [y, B] : [x, A];
+      chosen.set(key, { part, model });
+      if (!sameText(part.raw, y.raw)) taken.a++;
+      if (!sameText(part.raw, x.raw)) taken.b++;
+      // Los resaltados se juntan aunque el texto venga de un solo lado
+      const [ha, hb] = [rangesIn(A, x), rangesIn(B, y)];
+      const [ta, tb] = [adjustHighlightRangesForEdit(ha, x.raw, part.raw), adjustHighlightRangesForEdit(hb, y.raw, part.raw)];
+      const before = O && o ? rangesIn(O, o) : null;
+      const untouched = (now: HighlightRange[], raw: string) =>
+        before && o && json(mergeRanges(now)) === json(mergeRanges(adjustHighlightRangesForEdit(before, o.raw, raw)));
+      markers.set(key, untouched(hb, y.raw) ? ta : untouched(ha, x.raw) ? tb : mergeRanges([...ta, ...tb]));
+      continue;
+    }
+    // Está solo en un lado: es nueva, o el otro la ha borrado
+    const [part, model] = x ? [x, A] : [y!, B];
+    if (o) {
+      if (sameText(part.raw, o.raw)) {
+        taken[x ? 'b' : 'a']++;
+        continue;
+      }
+      const v = { ...(x ? sides.a : sides.b), ...versionOf(model, part) };
+      ask('scene', key, part.label, v, { ...(x ? sides.b : sides.a), text: '', gone: true });
+    } else taken[x ? 'a' : 'b']++;
+    chosen.set(key, { part, model });
+    markers.set(key, rangesIn(model, part));
+  }
+
+  const keysOf = (m: Model | null) => (m ? m.parts.map((p) => p.key).filter((k) => k !== 'START' && chosen.has(k)) : []);
+  const { order, other } = mergeOrder(O && keysOf(O), keysOf(A), keysOf(B));
+  const keys = chosen.has('START') ? ['START', ...order] : order;
+  if (O && !other && keysOf(O).join('\n') !== order.join('\n')) {
+    const moved = (list: string[]) => list.filter((k) => po.has(k)).join('\n') !== keysOf(O).join('\n');
+    if (moved(keysOf(A))) taken.a++;
+    if (moved(keysOf(B))) taken.b++;
+  }
+
+  let content = '';
+  const ranges: HighlightRange[] = [];
+  const placed: PlacedCard[] = [];
+  keys.forEach((key, i) => {
+    const { part, model } = chosen.get(key)!;
+    let { raw } = part;
+    const wasLast = model.parts[model.parts.length - 1] === part;
+    if (i < keys.length - 1 && raw && wasLast && !/\n\s*\n$/.test(raw)) raw = `${raw.trimEnd()}\n\n`;
+    const at = content.length;
+    for (const r of markers.get(key) ?? []) ranges.push({ category: r.category, start: r.start + at, end: Math.min(r.end, raw.length) + at });
+    if (part.type === 'SCENE') placed.push({ id: key, offset: at });
+    // Fichas que esperan dentro de este trozo (escena unida a la anterior, encabezado a medias)
+    for (const m of [A, B]) {
+      const p = m === A ? pa.get(key) : pb.get(key);
+      if (!p) continue;
+      for (const c of m.cards.placed) {
+        const inside = c.offset > p.start && c.offset < p.start + p.raw.length;
+        if (!inside || chosen.has(c.id) || placed.some((q) => q.id === c.id)) continue;
+        if (!hasData(m.cards.data[c.id])) continue;
+        const rel = Math.min(c.offset - p.start, Math.max(0, raw.trimEnd().length - 1));
+        placed.push({ id: c.id, offset: at + Math.max(1, raw.lastIndexOf('\n', rel - 1) + 1) });
+      }
+    }
+    content += raw;
+  });
+
+  // Los actos y secuencias pueden llamarse ahora de otra forma: las decisiones usan el nombre nuevo
+  const final = partsOf(content, placed);
+  const fresh = new Map(final.length === keys.length ? keys.map((k, i) => [k, final[i].key]) : []);
+  const now = (k: string) => fresh.get(k) ?? k;
+  if (other) {
+    const list = (ks: string[]) => ks.map((k) => ({ key: now(k), label: chosen.get(k)!.part.label }));
+    const names = (ks: string[]) => ks.map((k) => chosen.get(k)!.part.label).join('\n');
+    ask('order', 'order', '', { text: names(order), order: list(order) }, { text: names(other), order: list(other) });
+  }
+  for (const d of decisions) if (d.kind === 'scene') d.key = now(d.key);
+
+  // Valores sueltos: el que cambia gana; si cambian los dos, se pregunta
+  const value = (path: string[], label: string, o: unknown, x: unknown, y: unknown): unknown => {
+    if (same(x, y)) return x;
+    if (O ? same(x, o) : blank(x)) return taken.b++, y;
+    if (O ? same(y, o) : blank(y)) return taken.a++, x;
+    const show = (v: unknown) => (blank(v) ? '' : typeof v === 'string' ? v : JSON.stringify(v));
+    ask('field', JSON.stringify(path), label, { text: show(x), value: x }, { text: show(y), value: y });
+    return x;
+  };
+  const record = (path: string[], label: string, o: unknown, x: unknown, y: unknown): Record<string, unknown> => {
+    const [ro, rx, ry] = [o, x, y].map((v) => (isRecord(v) ? v : {}));
+    const out: Record<string, unknown> = {};
+    for (const k of new Set([...Object.keys(rx), ...Object.keys(ry)])) {
+      const v = value([...path, k], label, ro[k], rx[k], ry[k]);
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  };
+
+  const data: SceneCards['data'] = {};
+  for (const id of new Set([...Object.keys(A.cards.data), ...Object.keys(B.cards.data)])) {
+    const label = chosen.get(id)?.part.label ?? [...A.cards.unplaced, ...B.cards.unplaced].find((u) => u.id === id)?.heading ?? '';
+    const d = record(['cards', id], label, O?.cards.data[id], A.cards.data[id], B.cards.data[id]);
+    if (Object.keys(d).length) data[id] = d;
+  }
+
+  // «Sin colocar»: lo de los dos, salvo lo que uno ha quitado y el otro no ha tocado
+  const unplaced: UnplacedCard[] = [];
+  const inScript = new Set(placed.map((c) => c.id));
+  const loose = (m: Model | null) => new Map(m?.cards.unplaced.map((u) => [u.id, u]));
+  const [uo, ua, ub] = [loose(O), loose(A), loose(B)];
+  for (const id of new Set([...ua.keys(), ...ub.keys()])) {
+    if (inScript.has(id)) continue;
+    const [o, x, y] = [uo.get(id), ua.get(id), ub.get(id)];
+    if (x && y) {
+      const useB = same(x, o) || same(x, y);
+      unplaced.push(useB ? y : x);
+      if (!same(x, y) && !same(x, o) && !same(y, o)) {
+        // Cambiada en los dos: se quedan las dos tarjetas
+        const twin = `${id.slice(0, 20)}-${hashOf(json(y)).slice(0, 8)}`;
+        if (!ua.has(twin) && !ub.has(twin)) unplaced.push({ ...y, id: twin, from: sides.b.from });
+      }
+    } else if (!o || !same(x ?? y, o)) unplaced.push((x ?? y)!);
+  }
+
+  // Historia: por líneas, para juntar párrafos distintos de un mismo texto
+  const story = {} as Record<string, string>;
+  const sections = (p: GuionProjectFile | null) => (p?.story_sections ?? {}) as unknown as Record<string, string>;
+  for (const key of new Set([...Object.keys(sections(a)), ...Object.keys(sections(b))])) {
+    const [o, x, y] = [sections(base)[key] ?? '', sections(a)[key] ?? '', sections(b)[key] ?? ''];
+    if (sameText(x, y) || (O ? sameText(y, o) : !y.trim())) {
+      story[key] = x;
+      if (!sameText(x, y)) taken.a++;
+    } else if (O ? sameText(x, o) : !x.trim()) {
+      story[key] = y;
+      taken.b++;
+    } else {
+      const m = O ? mergeLines(o, x, y) : { a: x, b: y, conflict: true };
+      story[key] = m.a;
+      if (m.conflict && !sameText(m.a, m.b)) ask('story', key, key, { text: m.a }, { text: m.b });
+      else taken.a++, taken.b++;
+    }
+  }
+
+  const rest = (p: GuionProjectFile | null) => (p ? Object.fromEntries(Object.entries(p).filter(([k]) => !KNOWN.includes(k))) : {});
+  const cardsRest = (m: Model | null) => {
+    if (!m) return {};
+    const { placed: _p, unplaced: _u, data: _d, ...more } = m.cards;
+    return more;
+  };
+  const title = value(['title'], '', base?.title, a.title, b.title) as string;
+  const metadata = record(['metadata'], '', base?.metadata, a.metadata, b.metadata) as unknown as GuionProjectFile['metadata'];
+  const categories = record(['categories'], '', base?.highlights.categories, a.highlights.categories, b.highlights.categories);
+  // Una categoría borrada en un lado vuelve si el otro la ha usado
+  for (const { category } of ranges)
+    if (!(category in categories)) categories[category] = a.highlights.categories[category] ?? b.highlights.categories[category] ?? '#FFF59D';
+  const extra = record(['extra'], '', rest(base), rest(a), rest(b));
+  const more = record(['cards-extra'], '', cardsRest(O), cardsRest(A), cardsRest(B));
+
+  // Decisiones que ya estaban: siguen si nadie las ha resuelto
+  const pendingOf = (p: GuionProjectFile | null) => new Map(readPending(p?.pending).map((d) => [d.id, d]));
+  const [qo, qa, qb] = [pendingOf(base), pendingOf(a), pendingOf(b)];
+  const kept = [...new Map([...qa, ...qb]).values()].filter((d) => !qo.has(d.id) || (qa.has(d.id) && qb.has(d.id)));
+  const pending = [...kept, ...decisions.filter((d) => !kept.some((k) => k.id === d.id))];
+
+  const project: GuionProjectFile = {
+    ...extra,
+    version: 2,
+    application: 'GuionStudio',
+    title,
+    metadata,
+    content,
+    story_sections: story as unknown as StorySections,
+    highlights: { categories: categories as Record<string, string>, ranges: mergeRanges(ranges) },
+    project_id: base?.project_id ?? a.project_id ?? b.project_id ?? newId(),
+    cards: cardsForSaving({ ...more, placed: placed.sort((p, q) => p.offset - q.offset), unplaced, data }),
+    ...(pending.length ? { pending } : {}),
+  };
+  // Si el resultado es lo que ya tenía uno de los dos, no hay nada que contar
+  for (const side of [a, b]) if (side.cards && sameProject(project, side)) return { ...only(side, taken.a, taken.b), decisions };
+  return {
+    project: {
+      ...project,
+      last_merge: { at: Math.max(sides.a.at, sides.b.at), a: { from: sides.a.from, count: taken.a }, b: { from: sides.b.from, count: taken.b } },
+    },
+    decisions,
+    fromA: taken.a,
+    fromB: taken.b,
+  };
+}

@@ -1,5 +1,6 @@
 // Documentos abiertos: del archivo de proyecto a lo que maneja el programa.
 import { DEFAULT_HIGHLIGHT_CATEGORIES } from './constants';
+import { readPending } from './pending';
 import { newId, readCards } from './sceneCards';
 import type { ScriptTemplate } from './scriptTemplates';
 import { createEmptyStoryHistory, createEmptyStorySections } from './storage';
@@ -28,7 +29,7 @@ export function createDocFromProject(
   const activeHighlight = Object.keys(categories)[0];
   const {
     version: _v, application: _a, title: _t, metadata: _m, content: _c, story_sections: _s, highlights: _h,
-    recovery: _r, project_id: projectId, cards, ...extra
+    recovery: _r, project_id: projectId, cards, pending, ...extra
   } = project;
   return {
     id: makeId('doc'),
@@ -56,6 +57,7 @@ export function createDocFromProject(
     projectId: projectId || newId(),
     unidentified: !projectId && opts.raw != null && Boolean(project.title),
     cards: readCards(cards, project.content ?? ''),
+    pending: readPending(pending),
     extra,
     original: projectId ? null : (opts.raw ?? null),
   };

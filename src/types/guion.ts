@@ -75,6 +75,8 @@ export interface UnplacedCard {
   text: string;
   ranges: HighlightRange[];
   origin: 'idea' | 'removed';
+  /** De qué equipo o persona viene, si llegó al juntar dos versiones */
+  from?: string;
 }
 
 export interface SceneCards {
@@ -101,6 +103,42 @@ export interface UndoEntry {
   leaves: HighlightRange[];
   /** Si fue un movimiento: cómo se llega a `content` desde el texto que hay al deshacer */
   pieces?: Piece[];
+  /** Tras juntar versiones o decidir: las decisiones que había */
+  pending?: Decision[];
+}
+
+// ── Decisiones pendientes al juntar dos versiones ──
+export interface DecisionVersion {
+  /** Equipo o persona de la que viene, y de cuándo es */
+  from: string;
+  at: number;
+  text: string;
+  /** La borró */
+  gone?: boolean;
+  ranges?: HighlightRange[];
+  order?: { key: string; label: string }[];
+  value?: unknown;
+}
+
+/**
+ * Algo que ha cambiado en los dos lados. En el proyecto está puesta la versión `a`
+ * hasta que se elige. scene: una escena, acto o secuencia · order: el orden ·
+ * story: un texto de la historia · field: un dato suelto · file: un archivo de la
+ * Carpeta madre que ha cambiado otro programa (no se guarda en el proyecto)
+ */
+export interface Decision {
+  id: string;
+  kind: 'scene' | 'order' | 'story' | 'field' | 'file';
+  key: string;
+  label: string;
+  a: DecisionVersion;
+  b: DecisionVersion;
+}
+
+export interface LastMerge {
+  at: number;
+  a: { from: string; count: number };
+  b: { from: string; count: number };
 }
 
 export interface RecoveryMeta {
@@ -122,6 +160,8 @@ export interface GuionProjectFile {
   /** Desde la 4.0. La 3.3 los ignora, y los pierde si guarda el proyecto */
   project_id?: string;
   cards?: SceneCards;
+  pending?: Decision[];
+  last_merge?: LastMerge;
   /** Campos de versiones futuras: se conservan al guardar */
   [other: string]: unknown;
 }
@@ -154,6 +194,8 @@ export interface ProjectDocument {
   /** Llegó sin identificador (lo guardó una versión anterior): pudo perder sus fichas */
   unidentified: boolean;
   cards: SceneCards;
+  /** Lo que falta por decidir tras juntar dos versiones */
+  pending: Decision[];
   /** Campos del archivo que este programa no conoce */
   extra: Record<string, unknown>;
   /** Archivo tal cual, si es anterior a la 4.0 y aún no se ha guardado una copia */

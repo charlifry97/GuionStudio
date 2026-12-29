@@ -76,6 +76,7 @@ export function readCards(raw: unknown, text: string): SceneCards {
       text: card.text,
       ranges,
       origin: card.origin === 'idea' ? 'idea' : 'removed',
+      ...(typeof card.from === 'string' ? { from: card.from } : {}),
     });
   }
   for (const offset of scenes) {
