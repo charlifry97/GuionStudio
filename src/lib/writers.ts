@@ -1,9 +1,12 @@
 import JSZip from 'jszip';
 import {
+  LINE_PT,
   PAGE,
-  SCRIPT_LINE,
   SCRIPT_LOOK,
   SCRIPT_PT,
+  TEXT_WIDTH,
+  dialogueBreakText,
+  paginate,
   STORY,
   TEXT_COLOR,
   hexOf,
@@ -16,7 +19,8 @@ import type { HighlightsPayload, ProjectMetadata } from '../types/guion';
 
 /**
  * Escritores de archivos que reproducen lo que se ve en el editor:
- * el guion como su vista de impresión y las fichas de la historia como su hoja.
+ * el guion con el formato estándar de la vista impresa (look.ts) y las fichas de la
+ * historia como su hoja.
  */
 
 const LABELS: Array<[keyof ProjectMetadata, string]> = [
@@ -61,13 +65,17 @@ const SCRIPT_FONT = 'Courier New';
 
 const fonts = (name: string) => `<w:rFonts w:ascii="${name}" w:hAnsi="${name}" w:eastAsia="${name}" w:cs="${name}"/>`;
 
-function scriptStyle(id: string, name: string, look: Look): string {
+/** Elementos que no pueden quedar solos al pie de la página. */
+const KEEP_WITH_NEXT = new Set(['ACT', 'SEQ', 'SCENE', 'CHARACTER', 'PARENTHETICAL']);
+
+function scriptStyle(id: string, cls: string, name: string, look: Look): string {
   const ppr =
+    (KEEP_WITH_NEXT.has(cls) ? '<w:keepNext/>' : '') +
     (look.rule ? `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="${hexOf(look.color)}"/></w:pBdr>` : '') +
-    `<w:spacing w:before="${look.before * 20}" w:after="${look.after * 20}" w:line="${Math.round(240 * SCRIPT_LINE)}" w:lineRule="auto"/>` +
+    `<w:spacing w:before="0" w:after="0" w:line="${LINE_PT * 20}" w:lineRule="exact"/>` +
     (look.indent || look.right ? `<w:ind w:left="${tw(look.indent)}" w:right="${tw(look.right)}"/>` : '') +
     (look.align !== 'left' ? `<w:jc w:val="${look.align}"/>` : '');
-  const size = Math.round(SCRIPT_PT * 2 * look.scale);
+  const size = SCRIPT_PT * 2;
   const rpr =
     fonts(SCRIPT_FONT) +
     (look.bold ? '<w:b/><w:bCs/>' : '') +
@@ -94,9 +102,10 @@ const SCRIPT_STYLE_IDS: Record<string, [string, string]> = {
 function stylesXml(script: boolean): string {
   const body = script ? SCRIPT_FONT : STORY.font;
   const size = (script ? SCRIPT_PT : STORY.pt) * 2;
-  const line = Math.round(240 * (script ? SCRIPT_LINE : STORY.line));
+  // Guion: interlineado exacto de 12 pt (6 líneas por pulgada)
+  const spacing = script ? `w:line="${LINE_PT * 20}" w:lineRule="exact"` : `w:line="${Math.round(240 * STORY.line)}" w:lineRule="auto"`;
   const heading = script ? SCRIPT_FONT : STORY.heading;
-  const titleSize = script ? SCRIPT_PT * 2 * 1.25 : 48;
+  const titleSize = script ? SCRIPT_PT * 2 : 48;
   const headSize = script ? SCRIPT_PT * 2 : STORY.headingPt * 2;
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -104,7 +113,7 @@ function stylesXml(script: boolean): string {
     '<w:docDefaults>' +
     `<w:rPrDefault><w:rPr>${fonts(body)}<w:color w:val="${TEXT_COLOR}"/>` +
     `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:lang w:val="es-ES" w:eastAsia="es-ES" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>` +
-    `<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="${line}" w:lineRule="auto"/></w:pPr></w:pPrDefault>` +
+    `<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" ${spacing}/></w:pPr></w:pPrDefault>` +
     '</w:docDefaults>' +
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>' +
@@ -124,7 +133,7 @@ function stylesXml(script: boolean): string {
     `<w:rPr>${fonts(heading)}<w:b/><w:bCs/><w:sz w:val="${headSize}"/><w:szCs w:val="${headSize}"/></w:rPr></w:style>` +
     (script
       ? Object.entries(SCRIPT_STYLE_IDS)
-          .map(([cls, [id, name]]) => scriptStyle(id, name, SCRIPT_LOOK[cls]))
+          .map(([cls, [id, name]]) => scriptStyle(id, cls, name, SCRIPT_LOOK[cls]))
           .join('')
       : '') +
     '</w:styles>'
@@ -143,6 +152,9 @@ function docxRuns(segs: Seg[], extra = ''): string {
     .join('');
 }
 
+/** Final de la portada: packDocx lo cambia por un salto de sección. */
+const COVER_BREAK = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+
 const para = (text: string, style?: string) =>
   `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}${docxRuns([{ text, bg: null }])}</w:p>`;
 
@@ -156,10 +168,18 @@ async function packDocx(
   const margins = script
     ? `<w:pgMar w:top="${tw(PAGE.top)}" w:right="${tw(PAGE.right)}" w:bottom="${tw(PAGE.bottom)}" w:left="${tw(PAGE.left)}" w:header="720" w:footer="720" w:gutter="0"/>`
     : '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>';
+  // Guion: número de página arriba a la derecha («2.»), sin número en la primera página
+  // del guion; la portada va en su propia sección y no cuenta
+  const header = script ? '<w:headerReference w:type="default" r:id="rId3"/>' : '';
+  const scriptSect = script ? '<w:pgNumType w:start="1"/><w:titlePg/>' : '';
+  const body = script
+    ? bodyXml.replace(COVER_BREAK, `<w:p><w:pPr><w:sectPr><w:pgSz w:w="12240" w:h="15840"/>${margins}</w:sectPr></w:pPr></w:p>`)
+    : bodyXml;
   const documentXml =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-    `<w:body>${bodyXml}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>${margins}</w:sectPr></w:body></w:document>`;
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    `<w:body>${body}<w:sectPr>${header}<w:pgSz w:w="12240" w:h="15840"/>${margins}${scriptSect}</w:sectPr></w:body></w:document>`;
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const zip = new JSZip();
   zip.file(
@@ -170,6 +190,7 @@ async function packDocx(
       '<Default Extension="xml" ContentType="application/xml"/>' +
       '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
       '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+      (script ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') +
       '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>' +
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
       '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' +
@@ -191,8 +212,25 @@ async function packDocx(
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
       '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>' +
+      (script ? '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' : '') +
       '</Relationships>'
   );
+  if (script) {
+    const r = (inner: string) => `<w:r><w:rPr>${fonts(SCRIPT_FONT)}<w:sz w:val="${SCRIPT_PT * 2}"/></w:rPr>${inner}</w:r>`;
+    zip.file(
+      'word/header1.xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:p><w:pPr><w:jc w:val="right"/></w:pPr>' +
+        r('<w:fldChar w:fldCharType="begin"/>') +
+        r('<w:instrText xml:space="preserve"> PAGE </w:instrText>') +
+        r('<w:fldChar w:fldCharType="separate"/>') +
+        r('<w:t>2</w:t>') +
+        r('<w:fldChar w:fldCharType="end"/>') +
+        r('<w:t>.</w:t>') +
+        '</w:p></w:hdr>'
+    );
+  }
   zip.file('word/styles.xml', stylesXml(script));
   // Si falta la letra del editor, Word y LibreOffice usan una parecida
   zip.file(
@@ -238,17 +276,21 @@ export async function scriptDocx(
   if (title || rows.length) {
     if (title) body.push(para(title.toUpperCase(), 'Title'));
     for (const row of rows) body.push(para(row, 'Subtitle'));
-    body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+    body.push(COVER_BREAK);
   }
   for (const line of scriptLines(text, highlights)) {
     if (line.cls === 'BLANK') {
-      body.push('<w:p><w:pPr><w:pStyle w:val="ScriptAction"/><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>');
+      body.push('<w:p><w:pPr><w:pStyle w:val="ScriptAction"/></w:pPr></w:p>');
       continue;
     }
     const [style] = SCRIPT_STYLE_IDS[line.cls] ?? SCRIPT_STYLE_IDS.ACTION;
     // El número de escena queda en el margen, a la izquierda del encabezado
     const numbered = line.number !== undefined;
-    const ppr = `<w:pPr><w:pStyle w:val="${style}"/>${numbered ? '<w:tabs><w:tab w:val="left" w:pos="0"/></w:tabs><w:ind w:left="0" w:hanging="720"/>' : ''}</w:pPr>`;
+    // Lo que falte hasta el espacio mínimo del formato va como espacio antes del párrafo
+    const space = line.space ? `<w:spacing w:before="${line.space * LINE_PT * 20}"/>` : '';
+    const ppr =
+      `<w:pPr><w:pStyle w:val="${style}"/>${numbered ? '<w:tabs><w:tab w:val="left" w:pos="0"/></w:tabs>' : ''}` +
+      `${space}${numbered ? '<w:ind w:left="0" w:hanging="720"/>' : ''}</w:pPr>`;
     const number = numbered ? docxRuns([{ text: `${line.number}.\t`, bg: null }]) : '';
     body.push(`<w:p>${ppr}${number}${docxRuns(line.segs)}</w:p>`);
   }
@@ -474,58 +516,51 @@ export function scriptPdf(
 ): Uint8Array {
   const pdf = new PdfPages(PAGE.top * PT, PAGE.bottom * PT);
   const left = PAGE.left * PT;
-  const textWidth = (PAGE.width - PAGE.left - PAGE.right) * PT;
+  const textWidth = TEXT_WIDTH * PT;
+  const charW = (600 * SCRIPT_PT) / 1000;
   const rows = metaRowsOnly(metadata);
 
+  // Portada: título centrado y datos; el guion empieza en la página siguiente
   if (title || rows.length) {
     let y = PAGE.height * PT * 0.6;
-    const center = (s: string, font: FontKey, size: number) => {
-      const w = (s.length * 600 * size) / 1000;
-      pdf.text(left + (textWidth - w) / 2, y, font, size, TEXT_COLOR, s);
-      y -= size * SCRIPT_LINE;
+    const center = (s: string, font: FontKey) => {
+      pdf.text(left + (textWidth - s.length * charW) / 2, y, font, SCRIPT_PT, TEXT_COLOR, s);
+      y -= LINE_PT;
     };
     if (title) {
-      center(title.toUpperCase(), 'F2', SCRIPT_PT * 1.25);
-      y -= SCRIPT_PT * 2;
+      center(title.toUpperCase(), 'F2');
+      y -= LINE_PT * 3;
     }
-    rows.forEach((row) => center(row, 'F1', SCRIPT_PT));
+    rows.forEach((row) => center(row, 'F1'));
     pdf.newPage();
   }
 
-  for (const line of scriptLines(text.replace(/\t/g, '    '), highlights)) {
-    if (line.cls === 'BLANK') {
-      pdf.ensure(SCRIPT_PT * SCRIPT_LINE);
-      pdf.y -= SCRIPT_PT * SCRIPT_LINE;
-      continue;
+  const top = PAGE.height * PT - PAGE.top * PT;
+  paginate(text, highlights).forEach((page, p) => {
+    if (p > 0) pdf.newPage();
+    // Número de página arriba a la derecha, desde la segunda: «2.»
+    if (page.number > 1) {
+      const label = `${page.number}.`;
+      pdf.text(left + textWidth - label.length * charW, PAGE.height * PT - PAGE.number * PT - SCRIPT_PT * 0.8, 'F1', SCRIPT_PT, TEXT_COLOR, label);
     }
-    const { look } = line;
-    const size = SCRIPT_PT * look.scale;
-    const lh = size * SCRIPT_LINE;
-    const font: FontKey = look.bold && look.italic ? 'F4' : look.bold ? 'F2' : look.italic ? 'F3' : 'F1';
-    const color = hexOf(look.color);
-    const x0 = left + look.indent * PT;
-    const max = textWidth - (look.indent + look.right) * PT;
-    const parts = wrap(line.text, (max * 1000) / size, courierWidth);
-    pdf.gap(look.before);
-    pdf.ensure(lh * Math.min(parts.length, 2));
-    parts.forEach(([s, e], i) => {
-      pdf.ensure(lh);
-      const baseline = pdf.y - size * 0.8;
-      const w = ((e - s) * 600 * size) / 1000;
+    page.rows.forEach((row, r) => {
+      if (row.cls === 'BLANK') return;
+      const { look } = row;
+      const font: FontKey = look.bold && look.italic ? 'F4' : look.bold ? 'F2' : look.italic ? 'F3' : 'F1';
+      const color = hexOf(look.color);
+      const baseline = top - r * LINE_PT - SCRIPT_PT * 0.8;
+      const x0 = left + look.indent * PT;
+      const max = textWidth - (look.indent + look.right) * PT;
+      const w = row.text.length * charW;
       const x = look.align === 'center' ? x0 + (max - w) / 2 : look.align === 'right' ? x0 + max - w : x0;
-      if (i === 0 && line.number !== undefined) {
-        const label = `${line.number}.`;
-        pdf.text(left - ((label.length + 1) * 600 * size) / 1000, baseline, font, size, color, label);
+      if (row.scene !== undefined) {
+        const label = `${row.scene}.`;
+        pdf.text(left - (label.length + 1) * charW, baseline, font, SCRIPT_PT, color, label);
       }
-      drawSegs(pdf, line.segs, s, e, x, baseline, size, lh, font, color, courierWidth);
-      pdf.y -= lh;
+      drawSegs(pdf, row.segs, 0, row.text.length, x, baseline, SCRIPT_PT, LINE_PT, font, color, courierWidth);
+      if (look.rule) pdf.rule(left, left + textWidth, baseline - 3, color);
     });
-    if (look.rule) {
-      pdf.rule(left, left + textWidth, pdf.y + 1, color);
-      pdf.y -= 3;
-    }
-    pdf.y -= look.after;
-  }
+  });
   return pdf.finish({ title, author: metadata.guionista ?? '', subject: subjectOf({ ...metadata, titulo: title }) });
 }
 
@@ -610,19 +645,19 @@ export function scriptHtml(
     'html { background: #ebe9e4; }',
     `body { box-sizing: border-box; max-width: ${PAGE.width}in; margin: 0.5in auto; padding: ${PAGE.top}in ${PAGE.right}in ${PAGE.bottom}in ${PAGE.left}in;`,
     `  background: #fff; color: #${TEXT_COLOR}; font-family: 'Courier Prime', 'Courier New', monospace; font-size: ${SCRIPT_PT}pt;`,
-    `  line-height: ${SCRIPT_LINE}; white-space: pre-wrap; box-shadow: 0 6px 24px rgba(0,0,0,.08); }`,
+    `  line-height: ${LINE_PT}pt; white-space: pre-wrap; box-shadow: 0 6px 24px rgba(0,0,0,.08); }`,
     'header { text-align: center; white-space: normal; padding: 2.5in 0 1in; margin-bottom: 1in; border-bottom: 1px dashed #d5d0c6; }',
     `header h1 { font-size: 1.25em; text-transform: uppercase; margin: 0 0 2em; }`,
     'header p { margin: 0; }',
-    '.blank { height: 1em; }',
+    `.blank { height: ${LINE_PT}pt; }`,
+    '.act, .seq, .scene, .character, .parenthetical { break-after: avoid; page-break-after: avoid; }',
     '[data-scene] { position: relative; }',
     "[data-scene]::before { content: attr(data-scene) '.'; position: absolute; right: 100%; margin-right: 0.5em; font-weight: 700; }",
     ...Object.entries(SCRIPT_CLASS).map(([cls, name]) => {
       const l = SCRIPT_LOOK[cls];
       return (
-        `.${name} { margin: ${l.before}pt ${l.right}in ${l.after}pt ${l.indent}in; text-align: ${l.align}; color: #${hexOf(l.color)};` +
+        `.${name} { margin: 0 ${l.right}in 0 ${l.indent}in; text-align: ${l.align}; color: #${hexOf(l.color)};` +
         ` font-weight: ${l.bold ? 700 : 400}; font-style: ${l.italic ? 'italic' : 'normal'};` +
-        (l.scale !== 1 ? ` font-size: ${l.scale}em;` : '') +
         (l.rule ? ` border-bottom: 1px solid #${hexOf(l.color)}; padding-bottom: 2pt;` : '') +
         ' }'
       );
@@ -634,7 +669,9 @@ export function scriptHtml(
   const body = scriptLines(text, highlights).map((line) =>
     line.cls === 'BLANK'
       ? '<div class="blank"></div>'
-      : `<div class="${SCRIPT_CLASS[line.cls] ?? 'action'}"${line.number !== undefined ? ` data-scene="${line.number}"` : ''}>${htmlSegs(line.segs)}</div>`
+      : `<div class="${SCRIPT_CLASS[line.cls] ?? 'action'}"${line.number !== undefined ? ` data-scene="${line.number}"` : ''}${
+          line.space ? ` style="margin-top: ${line.space * LINE_PT}pt"` : ''
+        }>${htmlSegs(line.segs)}</div>`
   );
   return [
     '<!DOCTYPE html>',
@@ -735,14 +772,17 @@ export function scriptRtf(
   highlights?: HighlightsPayload
 ): string {
   const colors = new RtfColors();
-  const sl = Math.round(240 * SCRIPT_LINE);
+  // Interlineado exacto de 12 pt: \sl negativo
+  const sl = -LINE_PT * 20;
+  const keep = new Set(['ACT', 'SEQ', 'SCENE', 'CHARACTER', 'PARENTHETICAL']);
   const body = scriptLines(text, highlights).map((line) => {
-    if (line.cls === 'BLANK') return `\\pard\\plain\\f0\\fs24\\sl${sl}\\slmult1\\par`;
+    if (line.cls === 'BLANK') return `\\pard\\plain\\f0\\fs${SCRIPT_PT * 2}\\sl${sl}\\slmult0\\par`;
     const { look } = line;
     const c = colors.index(hexOf(look.color));
     const numbered = line.number !== undefined;
     const pard =
-      `\\pard\\plain\\f0\\fs${Math.round(SCRIPT_PT * 2 * look.scale)}\\sl${sl}\\slmult1\\sb${look.before * 20}\\sa${look.after * 20}` +
+      `\\pard\\plain\\f0\\fs${SCRIPT_PT * 2}\\sl${sl}\\slmult0\\sb${line.space * LINE_PT * 20}\\sa0` +
+      (keep.has(line.cls) ? '\\keepn' : '') +
       `\\li${tw(look.indent)}\\ri${tw(look.right)}` +
       (numbered ? '\\fi-720\\tx0' : '') +
       `\\q${look.align[0]}` +
@@ -757,6 +797,8 @@ export function scriptRtf(
     '{\\fonttbl{\\f0\\fmodern Courier New;}}',
     colors.table(),
     `\\paperw12240\\paperh15840\\margl${tw(PAGE.left)}\\margr${tw(PAGE.right)}\\margt${tw(PAGE.top)}\\margb${tw(PAGE.bottom)}`,
+    // Número de página arriba a la derecha («2.»); la primera página va sin número
+    `\\sectd\\titlepg\\headery${tw(PAGE.number)}{\\header\\pard\\plain\\qr\\f0\\fs${SCRIPT_PT * 2} \\chpgn .\\par}`,
     ...body,
     '}',
   ].join('\n');
@@ -833,6 +875,33 @@ export function scriptFdx(
       })
     : storyLines(text, highlights).map((segs) => `<Paragraph Type="Action">${fdxTexts(segs, null)}</Paragraph>`);
   const head = [title, ...metaRowsOnly(metadata)].filter(Boolean);
+  // Formato estándar de cada elemento, para que Final Draft lo abra igual que la vista
+  // impresa: sangrías medidas desde el borde de la página, espacio previo en puntos
+  const settings = script
+    ? Object.entries(FDX_TYPES)
+        .filter(([cls]) => cls !== 'SEQ')
+        .map(([cls, type]) => {
+          const l = SCRIPT_LOOK[cls];
+          const style = [l.bold ? 'Bold' : '', l.italic ? 'Italic' : '', l.upper ? 'AllCaps' : ''].filter(Boolean).join('+');
+          return (
+            `<ElementSettings Type="${type}">` +
+            `<FontSpec Font="Courier Final Draft" Size="${SCRIPT_PT}"${style ? ` Style="${style}"` : ''}/>` +
+            `<ParagraphSpec Alignment="${l.align[0].toUpperCase()}${l.align.slice(1)}" FirstIndent="0.00" Leading="Regular" ` +
+            `LeftIndent="${(PAGE.left + l.indent).toFixed(2)}" RightIndent="${(PAGE.width - PAGE.right - l.right).toFixed(2)}" ` +
+            `SpaceBefore="${l.gap * LINE_PT}" Spacing="1" StartsNewPage="No"/>` +
+            '</ElementSettings>'
+          );
+        })
+    : [];
+  const more = script
+    ? [
+        `<PageLayout BottomMargin="${PAGE.bottom * PT}" FooterMargin="${PAGE.number * PT}" HeaderMargin="${PAGE.number * PT}" TopMargin="${PAGE.top * PT}">`,
+        '<AutoCastList AddParentheses="Yes" AutomaticallyGenerate="Yes" CastListElement="Cast List"/></PageLayout>',
+        '<MoreAndContinued><FontSpec Font="Courier Final Draft" Size="12"/>',
+        `<DialogueBreaks AutomaticCharacterContinueds="Yes" BottomOfPage="Yes" DialogueBottom="${escapeXml(dialogueBreakText().more)}" ` +
+          `DialogueTop="${escapeXml(dialogueBreakText().cont)}" TopOfNext="Yes"/></MoreAndContinued>`,
+      ]
+    : [];
   return [
     '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>',
     '<!--GuionStudio-->',
@@ -843,6 +912,8 @@ export function scriptFdx(
     '<TitlePage><Content>',
     ...head.map((l) => `<Paragraph Alignment="Center" Type="Action"><Text>${escapeXml(l)}</Text></Paragraph>`),
     '</Content></TitlePage>',
+    ...settings,
+    ...more,
     '</FinalDraft>',
   ].join('\n');
 }

@@ -244,6 +244,8 @@ async function readDocx(bytes: Uint8Array, kind: DocKind): Promise<ReadResult> {
       }
     }
     const style = p.getElementsByTagName('w:pStyle')[0]?.getAttribute('w:val') ?? '';
+    // Un salto de sección (el final de la portada desde la 3.3.19) también cambia de página
+    if (p.getElementsByTagName('w:sectPr').length) pageBreak = true;
     // Un salto de línea dentro del párrafo de Word también es un salto en el editor
     return { lines: piecesToLines(pieces), style, pageBreak };
   });
@@ -337,7 +339,9 @@ function readRtf(source: string): ReadResult {
     const emit = (text: string) => !top.heading && pieces.push({ text, color: top.bg });
     if (brace === '{') stack.push({ ...top });
     else if (brace === '}') stack.length > 1 && stack.pop();
-    else if (word && ['fonttbl', 'colortbl', 'stylesheet', 'info', 'pict'].includes(word)) top.hidden = true;
+    // Las cabeceras y pies (número de página) no son parte del texto
+    else if (word && ['fonttbl', 'colortbl', 'stylesheet', 'info', 'pict', 'header', 'headerl', 'headerr', 'headerf', 'footer', 'footerl', 'footerr', 'footerf'].includes(word))
+      top.hidden = true;
     else if (symbol === '*') top.hidden = true;
     else if (top.hidden) continue;
     else if (word === 'plain') top.bg = null;

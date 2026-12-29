@@ -1,7 +1,7 @@
 import { SaveVersionButton } from './SaveVersionButton';
 import { FormatMenuButton } from './FormatMenuButton';
 import { isPhone, isTablet } from '../lib/device';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
 import {
   Undo2,
   Redo2,
@@ -29,7 +29,6 @@ import {
   sceneNumbers,
   detectLineType,
   normalizeStructuralCase,
-  pageEstimate,
   paragraphCount,
   stripStructuralPrefix,
   wordCount,
@@ -42,6 +41,8 @@ import {
   type SpellCheckContext,
 } from '../lib/spellEngine';
 import { SpellcheckPopover } from './SpellcheckPopover';
+import { PrintPreview } from './PrintPreview';
+import { pageCount } from '../lib/look';
 import { SpellHoverMenu } from './SpellHoverMenu';
 import { useSpellHover } from '../hooks/useSpellHover';
 import { useI18n } from '../contexts/I18nContext';
@@ -268,7 +269,9 @@ export function ScriptEditor({
   const classified = useMemo(() => classify(text), [text]);
   const numbers = useMemo(() => sceneNumbers(classified.map((c) => c.cls)), [classified]);
   const words = useMemo(() => wordCount(text), [text]);
-  const pages = useMemo(() => pageEstimate(text), [text]);
+  // Páginas reales del formato estándar (las mismas que la vista impresa y el PDF)
+  const deferredText = useDeferredValue(text);
+  const pages = useMemo(() => pageCount(deferredText), [deferredText]);
   const paragraphs = useMemo(() => paragraphCount(text), [text]);
   const lineCount = useMemo(() => (text ? text.split('\n').length : 0), [text]);
 
@@ -1121,114 +1124,15 @@ export function ScriptEditor({
         onScroll={() => spellHover.closeMenu()}
       >
         {printPreview ? (
-          <div
+          <PrintPreview
             key="print-preview"
-            className="gs-paper-surface gs-sheet-swap w-full max-w-[816px] min-h-[1056px] h-fit rounded-sm px-[1in] md:pl-[1.5in] md:pr-[1in] py-[0.85in] font-script mb-10"
-            style={{
-              backgroundColor: paper.bg,
-              color: paper.text,
-              borderColor: paper.border,
-              fontSize: `${Math.round((15 * zoom) / 100)}px`,
-              lineHeight: 1.32,
-            }}
-          >
-            {text.split('\n').map((line, idx) => {
-              const cls = classified[idx]?.cls ?? 'ACTION';
-              if (cls === 'BLANK') {
-                return <div key={idx} className="h-[1em]" />;
-              }
-              if (cls === 'ACT') {
-                return (
-                  <div
-                    key={idx}
-                    className="text-center font-bold text-[1.25em] mt-8 mb-4 pb-1 border-b border-current/25"
-                    style={{ color: colorMap.ACT ?? paper.text }}
-                  >
-                    {line.replace(/^\s*#+\s*/, '')}
-                  </div>
-                );
-              }
-              if (cls === 'SEQ') {
-                return (
-                  <div
-                    key={idx}
-                    className="text-center font-bold text-[1.08em] mt-6 mb-3"
-                    style={{ color: colorMap.SEQ ?? paper.text }}
-                  >
-                    {line.replace(/^\s*#+\s*/, '')}
-                  </div>
-                );
-              }
-              if (cls === 'SCENE') {
-                return (
-                  <div
-                    key={idx}
-                    data-scene={numbers[idx]}
-                    className="font-bold uppercase mt-6 mb-2"
-                    style={{ color: colorMap.SCENE ?? paper.text }}
-                  >
-                    {line}
-                  </div>
-                );
-              }
-              if (cls === 'CHARACTER') {
-                return (
-                  <div
-                    key={idx}
-                    className="font-bold uppercase mt-4"
-                    style={{ marginLeft: '2.0in', color: colorMap.CHARACTER ?? paper.text }}
-                  >
-                    {line}
-                  </div>
-                );
-              }
-              if (cls === 'PARENTHETICAL') {
-                return (
-                  <div
-                    key={idx}
-                    className="italic"
-                    style={{
-                      marginLeft: '1.45in',
-                      marginRight: '0.9in',
-                      color: colorMap.PARENTHETICAL ?? paper.text,
-                    }}
-                  >
-                    {line}
-                  </div>
-                );
-              }
-              if (cls === 'DIALOGUE') {
-                return (
-                  <div
-                    key={idx}
-                    style={{
-                      marginLeft: '0.95in',
-                      marginRight: '0.9in',
-                      color: colorMap.DIALOGUE ?? paper.text,
-                    }}
-                  >
-                    {line}
-                  </div>
-                );
-              }
-              if (cls === 'TRANSITION') {
-                return (
-                  <div
-                    key={idx}
-                    className="text-right font-bold uppercase mt-4 mb-2"
-                    style={{ color: colorMap.TRANSITION ?? paper.text }}
-                  >
-                    {line.replace(/^\s*>+\s*/, '')}
-                  </div>
-                );
-              }
-              return (
-                <div key={idx} className="my-1">
-                  {line}
-                </div>
-              );
-            })}
-          </div>
+            text={text}
+            highlights={highlights}
+            zoom={zoom}
+            paper={paper}
+            colorMap={colorMap}
+            darkPaper={isDarkPaper}
+          />
         ) : highlightFilter ? (
           <div
             key={`filter-${highlightFilter}`}
