@@ -343,6 +343,8 @@ export async function androidFolderRequest(request: Record<string, string>): Pro
   if (request.action?.startsWith('backup-'))
     return { root: '', entries: [], notice: '', ...(await androidBackups(fs, request)) };
   const folder = new AndroidFolder(fs, androidProjectRoot(project));
+  // Mirar si está un archivo no debe dejar carpetas de producción
+  if (request.peek && !(await folder.exists(''))) throw new Error('El archivo ya no existe');
   await folder.ensureStructure();
   const action = request.action;
   let notice = '';

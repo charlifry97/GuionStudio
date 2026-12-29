@@ -4,7 +4,7 @@ import type { GuionProjectFile, PlacedCard, ProjectDocument, SceneCards, Unplace
 import { listBackups, readBackup, saveBackup, type BackupResult } from './backups';
 import { folderRequest, fromBase64, toBase64 } from './folderBridge';
 import { loadIdentity } from './lanBase';
-import { mergeProjects, sameProject, type MergeResult } from './merge';
+import { mergeProjects, projectHash, sameProject, type MergeResult } from './merge';
 import { safeFileStem } from './parser';
 import { followEdit, hasData, hasUserWork, readCards } from './sceneCards';
 import { parseImportedFile } from './storage';
@@ -23,6 +23,49 @@ const keyOf = (id: string, title: string) => `${id}\n${title}`;
 export function rememberProjectFile(id: string, title: string, raw: string, fresh = false): void {
   known.set(keyOf(id, title), { raw, fresh });
   linked.add(id);
+  const project = readProject(raw, projectFileName(title));
+  if (project) rememberHash(keyOf(id, title), projectHash(project));
+}
+
+// Al reabrir el programa ya no se tiene el texto de la última vez, pero sí su huella: con
+// ella se sabe si solo ha cambiado lo del disco, sin preguntar de más
+const HASHES_KEY = 'guionstudio.files.v1';
+function readHashes(): Record<string, string> {
+  try {
+    return (JSON.parse(localStorage.getItem(HASHES_KEY) ?? '{}') ?? {}) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+function rememberHash(key: string, hash: string): void {
+  const all = readHashes();
+  if (all[key] === hash) return;
+  delete all[key];
+  all[key] = hash;
+  try {
+    localStorage.setItem(HASHES_KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-200))));
+  } catch {
+    // Sin sitio: la próxima vez se preguntará lo que sea distinto
+  }
+}
+
+/**
+ * Un proyecto abierto desde Recientes: si su Carpeta madre ya tiene su archivo, se une a él
+ * para guardarse allí y recibir lo que llegue. No crea ninguna carpeta. `newer`: se sabe que
+ * lo abierto va después de lo último guardado (una sesión recuperada).
+ */
+export async function linkExisting(project: GuionProjectFile, { newer = false } = {}): Promise<boolean> {
+  const id = project.project_id;
+  if (!id) return false;
+  if (linked.has(id)) return true;
+  const path = projectFileName(project.title);
+  const disk = await readDisk(project.title, path, true).catch(() => null);
+  const theirs = disk && readProject(disk.raw, path);
+  if (!disk || !theirs || theirs.project_id !== id) return false;
+  const untouched = newer && projectHash(theirs) === readHashes()[keyOf(id, project.title)];
+  if (untouched || sameProject(theirs, project)) rememberProjectFile(id, project.title, disk.raw, untouched);
+  linked.add(id);
+  return true;
 }
 /** ¿Se guarda ya este proyecto en su Carpeta madre? */
 export const isLinked = (id: string) => linked.has(id);
@@ -53,9 +96,9 @@ export function readProject(raw: string, name: string): GuionProjectFile | null 
   }
 }
 
-async function readDisk(title: string, path: string): Promise<{ raw: string; mtime: number } | null> {
+async function readDisk(title: string, path: string, peek = false): Promise<{ raw: string; mtime: number } | null> {
   try {
-    const { data, mtime } = await folderRequest(title, 'read', { path });
+    const { data, mtime } = await folderRequest(title, 'read', { path, ...(peek ? { peek: '1' } : {}) });
     return { raw: new TextDecoder().decode(fromBase64(data ?? '')), mtime: mtime ?? 0 };
   } catch (e) {
     // Solo si no existe se crea; con cualquier otro fallo no se toca nada
@@ -89,7 +132,8 @@ async function join(
   const news = last && JSON.stringify(last) !== JSON.stringify(base?.last_merge);
   const who = (news && [last.a.from, last.b.from].find((x) => x !== me)) || 'Carpeta madre';
   const result = mergeProjects(base, project, theirs, { a: { from: me, at: Date.now() }, b: { from: who, at: disk.mtime } });
-  if (!base || !sameProject(base, project)) await saveBackup(title, { kind: 'mezcla', from: me, project });
+  const changed = (p: GuionProjectFile) => !base || !sameProject(base, p);
+  if (changed(project) && changed(theirs)) await saveBackup(title, { kind: 'mezcla', from: me, project });
   let raw = disk.raw;
   if (!sameProject(result.project, theirs)) {
     raw = JSON.stringify(result.project, null, 2);
@@ -111,11 +155,13 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
     rememberProjectFile(id, title, text, !mine);
     return { state: 'same', created: false, replaced: false };
   }
+  const theirs = disk && readProject(disk.raw, path);
+  const last = mine ? undefined : readHashes()[keyOf(id, title)];
   const foreign = disk !== null && disk.raw !== mine?.raw;
-  const shared = mine ? readProject(mine.raw, path) : null;
+  // Tras reabrir el programa: si lo de aquí es lo último que se guardó, solo ha cambiado el disco
+  const shared = mine ? readProject(mine.raw, path) : last && projectHash(project) === last ? project : null;
   if (disk && !foreign && shared && sameProject(shared, project)) return { state: 'same', created: false, replaced: false };
   if (disk && foreign && !options.withoutCards) {
-    const theirs = readProject(disk.raw, path);
     // Lo guardó la 3.3 si no lleva identificador: es el mismo si ya lo conocíamos
     if (theirs && (theirs.project_id === id || (!theirs.project_id && shared))) return join(project, shared, theirs, disk);
   }

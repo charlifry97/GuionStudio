@@ -252,6 +252,9 @@ const without = (p: GuionProjectFile): Record<string, unknown> => {
 /** ¿Dicen lo mismo los dos proyectos? */
 export const sameProject = (a: GuionProjectFile, b: GuionProjectFile) => json(without(a)) === json(without(b));
 
+/** Huella de lo que dice un proyecto, esté guardado como esté */
+export const projectHash = (p: GuionProjectFile): string => hashOf(json(without(p)));
+
 export function mergeProjects(
   base: GuionProjectFile | null,
   a: GuionProjectFile,
@@ -298,13 +301,17 @@ export function mergeProjects(
     const [o, x, y] = [po.get(key), pa.get(key), pb.get(key)];
     if (x && y) {
       let useB = false;
+      let asked = false;
       if (sameText(x.raw, y.raw)) useB = Boolean(o && x.raw === o.raw);
       else if (o && sameText(x.raw, o.raw)) useB = true;
-      else if (!o || !sameText(y.raw, o.raw)) ask('scene', key, x.label || y.label, versionOf(A, x), versionOf(B, y));
+      else if (!o || !sameText(y.raw, o.raw)) {
+        asked = true;
+        ask('scene', key, x.label || y.label, versionOf(A, x), versionOf(B, y));
+      }
       const [part, model] = useB ? [y, B] : [x, A];
       chosen.set(key, { part, model });
-      if (!sameText(part.raw, y.raw)) taken.a++;
-      if (!sameText(part.raw, x.raw)) taken.b++;
+      if (!asked && !sameText(part.raw, y.raw)) taken.a++;
+      if (!asked && !sameText(part.raw, x.raw)) taken.b++;
       // Los resaltados se juntan aunque el texto venga de un solo lado
       const [ha, hb] = [rangesIn(A, x), rangesIn(B, y)];
       const [ta, tb] = [adjustHighlightRangesForEdit(ha, x.raw, part.raw), adjustHighlightRangesForEdit(hb, y.raw, part.raw)];

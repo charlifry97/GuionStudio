@@ -28,6 +28,11 @@ class Folders(unittest.TestCase):
         folder = self.base / "La casa" / "Carpeta madre" / "Guion"
         self.assertEqual({p.name: p.read_text() for p in folder.iterdir()}, {"a_v1.fdx": "uno", "a_v2.fdx": "dos"})
 
+    def test_mirar_si_esta_no_crea_carpetas(self):
+        with self.assertRaisesRegex(ValueError, "ya no existe"):
+            self.ask("read", path="La casa.guion", peek="1")
+        self.assertFalse((self.base / "La casa").exists())
+
     def test_no_pisa_un_archivo_que_cambio_fuera(self):
         saved = self.ask("save", folder="Guion", name="a.fdx", data=b64("uno"))
         with self.assertRaisesRegex(ValueError, "^changed:"):

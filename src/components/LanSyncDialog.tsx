@@ -1106,7 +1106,7 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
             <span className="flex items-center gap-1 font-semibold">
               <Smartphone className="w-4 h-4" />⇄<Laptop className="w-4 h-4" /> Sincronización total
             </span>
-            <span className="text-[var(--gs-muted)]">{t.lanMerge.totalNote}</span>
+            <span className="text-[var(--gs-muted)] whitespace-normal text-center">{t.lanMerge.totalNote}</span>
           </button>
           <div className="grid grid-cols-2 gap-2">
             {(['movil-pc', 'pc-movil'] as const).map((d) => (

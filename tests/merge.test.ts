@@ -98,6 +98,11 @@ describe('las escenas se juntan solas', () => {
 });
 
 describe('lo que se pregunta', () => {
+  it('lo que está por decidir no cuenta como aportado por nadie', () => {
+    const o = base();
+    const r = merge(o, swap(o, 'espera', 'corre'), swap(o, 'espera', 'duerme'));
+    expect([r.decisions.length, r.fromA, r.fromB]).toEqual([1, 0, 0]);
+  });
   it('la misma escena cambiada en los dos', () => {
     const o = base();
     const r = merge(o, swap(o, 'espera', 'entra despacio'), swap(o, 'espera', 'entra corriendo'));

@@ -12,6 +12,7 @@ import {
   backupOriginal,
   findLostCards,
   isLinked,
+  linkExisting,
   isProjectPath,
   knownRaw,
   openProjects,
@@ -185,6 +186,10 @@ export default function App() {
   const [zoom, setZoom] = useState<number>(() => loadZoom());
   // Menú «Sincronización LAN» abierto desde el menú principal
   const [lanSyncOpen, setLanSyncOpen] = useState(false);
+  const openMerge = useCallback((docId: string) => {
+    setLanSyncOpen(false); // taparía la ventana de elegir
+    setModal({ type: 'merge', docId });
+  }, []);
   const [themePref, setThemePref] = useState<ThemePreference>(() => loadThemePreference());
   const [systemDark, setSystemDark] = useState<boolean>(() =>
     typeof window !== 'undefined'
@@ -719,6 +724,10 @@ export default function App() {
     [docs, launchEnvelope, notify, showIfOpen, t.toasts.alreadyOpen, t.toasts.readFileFailed]
   );
 
+  /** Abiertos desde Recientes: su archivo de la Carpeta madre puede tener algo más nuevo */
+  const fromRecents = useRef(new Set<string>());
+  const recovered = useRef(new Set<string>());
+  const joinFolderRef = useRef<() => Promise<void>>(async () => undefined);
   const handleOpenRecent = useCallback(
     (entry: RecentProjectEntry, sourceEl?: HTMLElement | null) => {
       const origin = captureEnvelopeOrigin(sourceEl, entry.title || entry.name);
@@ -753,6 +762,8 @@ export default function App() {
       });
       setDocs((prev) => [...prev, doc]);
       setActiveTabId(doc.id);
+      fromRecents.current.add(doc.id);
+      void joinFolderRef.current();
     },
     [docs, launchEnvelope, showIfOpen]
   );
@@ -1162,6 +1173,13 @@ export default function App() {
         return { ...adopt(d, project), modified: !saved };
       };
       updateDoc(docId, join);
+      // Ya está en su archivo: que Recientes no se quede con lo de antes
+      const joined = join(doc);
+      if (!joined.modified)
+        setRecents((prev) => {
+          const entry = prev.find((r) => r.project.project_id === joined.projectId);
+          return entry ? upsertRecentProject({ ...entry, updatedAt: Date.now(), project: serializeProject(joined) }) : prev;
+        });
       // Lo que llega no cuenta como «has cambiado bastante»: los archivos abiertos se ponen al día
       for (const key of Object.keys(syncedRef.current[docId] ?? {}))
         versionSessions.current[`${docId}:${key}`] = { base: workspaceText(join(doc), key as Workspace) };
@@ -1190,7 +1208,7 @@ export default function App() {
         ...(left
           ? {
               actionLabel: t.merge.decide,
-              onAction: () => setModal({ type: 'merge', docId }),
+              onAction: () => openMerge(docId),
               secondaryLabel: t.common.undo,
               onSecondary: undo,
             }
@@ -1327,7 +1345,20 @@ export default function App() {
 
   useEffect(() => {
     // La sincronización ha escrito en la Carpeta madre: entra en lo que está abierto
-    const arrived = () => checkFolderFiles();
+    joinFolderRef.current = async () => {
+      if (!foldersBridge()) return;
+      // Espera a que el documento recién abierto esté en la lista
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+      for (const id of fromRecents.current) {
+        const doc = docsRef.current.find((d) => d.id === id);
+        if (!doc || doc.unidentified || isLinked(doc.projectId)) continue;
+        if (await linkExisting(serializeProject(doc), { newer: recovered.current.has(id) })) checkFolderFilesRef.current(docsRef.current.find((d) => d.id === id));
+      }
+    };
+    const arrived = () => {
+      checkFolderFiles();
+      void joinFolderRef.current();
+    };
     window.addEventListener('gs-synced', arrived);
     openProjects.flush = async () => {
       checkFolderFilesRef.current();
@@ -1713,7 +1744,7 @@ export default function App() {
           if (activeDoc) setModal({ type: 'backups', titles: titlesOf(activeDoc.projectId, activeDoc.projectTitle) });
           break;
         case 'merge':
-          if (activeDoc) setModal({ type: 'merge', docId: activeDoc.id });
+          if (activeDoc) openMerge(activeDoc.id);
           break;
         case 'lan-sync':
           setLanSyncOpen(true);
@@ -1905,7 +1936,7 @@ export default function App() {
       {activeDoc && activeDoc.pending.length > 0 && hiddenPending[activeDoc.id] !== activeDoc.pending.length && (
         <PendingBanner
           count={activeDoc.pending.length}
-          onDecide={() => setModal({ type: 'merge', docId: activeDoc.id })}
+          onDecide={() => openMerge(activeDoc.id)}
           onHide={() => setHiddenPending((prev) => ({ ...prev, [activeDoc.id]: activeDoc.pending.length }))}
         />
       )}
@@ -2254,8 +2285,14 @@ export default function App() {
               content: doc.content,
               ready: true,
             });
-            setDocs((prev) => [...prev, doc]);
+            // Si ya está abierto sin cambios, ocupa su pestaña: dos del mismo se pisarían
+            const open = docsRef.current.find((d) => !d.modified && d.projectId === doc.projectId);
+            if (open) doc.filePath = open.filePath;
+            setDocs((prev) => (open ? prev.map((d) => (d.id === open.id ? doc : d)) : [...prev, doc]));
             setActiveTabId(doc.id);
+            recovered.current.add(doc.id);
+            fromRecents.current.add(doc.id);
+            void joinFolderRef.current();
             setModal({ type: 'none' });
             notify(t.toasts.recovered(entry.title));
           }}

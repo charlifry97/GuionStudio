@@ -1171,6 +1171,9 @@ def folders_request(
                 remember(root)
             saved = None
 
+    # Mirar si está un archivo no debe dejar carpetas de producción
+    if request.get("peek") and not root.exists():
+        raise ValueError("El archivo ya no existe")
     if not root.exists():
         if saved:
             raise ValueError(f"No encuentro {root}. Conecta el disco o elige otra ubicación")

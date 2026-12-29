@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { listBackups, readBackup, saveBackup } from '../src/lib/backups';
 import { createDocFromProject } from '../src/lib/documents';
 import { fromBase64, toBase64 } from '../src/lib/folderBridge';
-import { backupOriginal, findLostCards, forgetProjectFiles, isLinked, isProjectPath, projectFileName, recoverCards, rememberProjectFile, writeProjectFile } from '../src/lib/projectFile';
+import { backupOriginal, findLostCards, forgetProjectFiles, isLinked, isProjectPath, linkExisting, projectFileName, recoverCards, rememberProjectFile, writeProjectFile } from '../src/lib/projectFile';
 import { applyScriptEdit, undoScript } from '../src/lib/scriptEdits';
 import { parseImportedFile, serializeProject } from '../src/lib/storage';
 import type { ProjectDocument } from '../src/types/guion';
@@ -313,4 +313,55 @@ it('el original se copia una sola vez', async () => {
   expect(await backupOriginal(T, OLD)).toBe('same');
   await saveBackup(T, { kind: 'version', from: '', project: serializeProject(newDoc()) });
   expect(await kinds()).toEqual(['version', 'original']);
+});
+
+describe('un proyecto abierto desde Recientes', () => {
+  const project = (d: ProjectDocument) => serializeProject(d);
+  it('se une a su archivo de la Carpeta madre si está allí', async () => {
+    const d = newDoc();
+    expect(await linkExisting(project(d))).toBe(false);
+    expect(isLinked(d.projectId)).toBe(false);
+    put(raw(d));
+    expect(await linkExisting(project(d))).toBe(true);
+    expect(isLinked(d.projectId)).toBe(true);
+    // Lo que llegue después entra sin preguntar
+    const theirs = applyScriptEdit(d, d.content.replace('Ana lee', 'Ana corre'));
+    put(raw(theirs));
+    const r = await writeProjectFile(project(d));
+    expect(r).toMatchObject({ state: 'merged', decisions: [], project: { content: theirs.content } });
+  });
+  it('no se une al archivo de otro proyecto con el mismo nombre', async () => {
+    put(raw(newDoc('INT. NAVE - DÍA')));
+    const d = newDoc();
+    expect(await linkExisting(project(d))).toBe(false);
+    expect(isLinked(d.projectId)).toBe(false);
+  });
+  it('tras reabrir el programa, si solo cambió el disco entra sin preguntar', async () => {
+    const d = newDoc();
+    await write(d);
+    const theirs = applyScriptEdit(d, d.content.replace('Ana lee', 'Ana duerme'));
+    put(raw(theirs));
+    expect(await write(d)).toMatchObject({ state: 'merged', decisions: [], project: { content: theirs.content } });
+  });
+  it('si lo de Recientes es otra versión que la del disco, pregunta: puede ser más vieja', async () => {
+    const old = newDoc();
+    await write(old);
+    const newer = applyScriptEdit(old, old.content.replace('Ana lee', 'Ana corre'));
+    await write(newer, true); // autoguardado en la carpeta: Recientes se queda con la vieja
+    forgetProjectFiles();
+    await linkExisting(project(old));
+    const r = await writeProjectFile(project(old));
+    expect(r.state === 'merged' && r.decisions.length).toBe(1);
+    expect(JSON.stringify(r)).toContain('Ana corre');
+  });
+  it('lo recuperado tras un cierre inesperado sigue a lo del disco, con copia', async () => {
+    const d = newDoc();
+    await write(d);
+    forgetProjectFiles();
+    const recovered = applyScriptEdit(d, d.content.replace('Ana lee', 'Ana corre'));
+    expect(await linkExisting(project(recovered), { newer: true })).toBe(true);
+    expect(await writeProjectFile(project(recovered))).toMatchObject({ state: 'saved' });
+    expect(onDisk()).toContain('Ana corre');
+    expect(await kinds()).toContain('version');
+  });
 });
