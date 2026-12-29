@@ -63,7 +63,34 @@
   const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
   Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { src.set.call(this, mediaUrl(v)); } });
 
-  // 5. Carpeta madre de ejemplo, en memoria
+  // 5. Se puede guardar y exportar, pero nada llega al equipo: en vez de descargar, un aviso.
+  // (El marco de la página tampoco permite descargas: ver «sandbox» en docs/index.html.)
+  let note = null, noteTimer = 0;
+  const tell = (text) => {
+    if (!note) {
+      note = document.createElement('div');
+      note.setAttribute('role', 'status');
+      note.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;box-sizing:border-box;width:max-content;max-width:min(520px,calc(100vw - 28px));padding:12px 18px;border-radius:14px;background:#015cab;color:#fff;font:500 14px/1.45 "Plus Jakarta Sans",sans-serif;text-align:center;box-shadow:0 14px 34px -10px rgba(0,0,0,.5)';
+      document.body.append(note);
+    }
+    note.hidden = false;
+    note.textContent = text;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { note.hidden = true; }, 6000);
+  };
+  const notSaved = (name) => tell(`Es una prueba: «${name || 'el archivo'}» no se descarga en tu equipo. Con GuionStudio instalado, sí.`);
+  const click = HTMLElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.hasAttribute('download')) notSaved(this.download); else click.call(this);
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[download]');
+    if (a) { e.preventDefault(); e.stopImmediatePropagation(); notSaved(a.download); }
+  }, true);
+  // El reproductor del navegador ofrece bajar el vídeo: se quita
+  document.addEventListener('loadstart', (e) => { if (e.target.tagName === 'VIDEO') e.target.setAttribute('controlsList', 'nodownload'); }, true);
+
+  // 6. Carpeta madre de ejemplo, en memoria
   const enc = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
   const DIRS = ['Argumento', 'Escaleta', 'Guion', 'Investigación', 'Locaciones', 'Logline', 'Personajes', 'Producción', 'Referencias', 'Sinopsis', 'Storyline'];
   const PHOTOS = ['bosque-cercano.jpg', 'cartel-del-pantano.jpg', 'castillo-de-duloc.jpg', 'pantano-amanecer.jpg', 'pantano-amanecer.mp4', 'torre-del-dragon.jpg'];
@@ -102,7 +129,26 @@
   };
   const LAN = { running: true, code: '482 915', port: 47831, addresses: ['192.168.1.34'], events: [], paired: ['Móvil de Lucía'], name: 'PC de Lucía', identity: { device: 'PC de Lucía', author: 'Lucía Vega' }, incomingBase: false, transfer: null };
 
-  const answer = (r) => {
+  // Archivos de un ZIP en base64 (lo que envía «Exportar proyecto completo»): [[ruta, base64], …]
+  const unzip = async (b64) => {
+    const b = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), v = new DataView(b.buffer), out = [];
+    let end = b.length - 22;
+    while (end > 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+    for (let n = v.getUint16(end + 10, true), p = v.getUint32(end + 16, true); n > 0; n--) {
+      const size = v.getUint32(p + 20, true), len = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + len));
+      const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+      let data = b.slice(from, from + size);
+      if (v.getUint16(p + 10, true) === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      let s = '';
+      for (let i = 0; i < data.length; i += 8192) s += String.fromCharCode(...data.subarray(i, i + 8192));
+      if (!name.endsWith('/')) out.push([name, btoa(s)]);
+      p += 46 + len + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    return out;
+  };
+
+  const answer = async (r) => {
     const action = r.action ?? 'list';
     if (action === 'lan-take-base') return { base: '' };
     if (action.startsWith('lan-')) return LAN;
@@ -132,14 +178,23 @@
       moved.forEach(([, to, f]) => files.set(to, f));
       extra.renamed = Object.fromEntries(moved.map(([from, to]) => [from, to]).filter(([a, b]) => a !== b));
       notice = 'Versiones numeradas según su posición';
-    } else if (action === 'export') notice = 'En esta prueba no se guardan archivos: descarga GuionStudio para exportar tu proyecto';
+    } else if (action === 'export') {
+      const list = await unzip(r.zip ?? '');
+      for (const [name, data] of list) {
+        const path = name.split('/').slice(1).join('/'); // la primera parte es la carpeta del ZIP
+        path.split('/').slice(0, -1).forEach((_, i, d) => dirs.add(d.slice(0, i + 1).join('/')));
+        files.set(freeName(files, path), { data, mtime: Date.now() });
+      }
+      notice = `${list.length} archivos exportados`;
+      tell(`Es una prueba: los ${list.length} archivos están en la Carpeta madre de ejemplo, no en tu equipo.`);
+    }
     else if (action !== 'list') throw new Error('Esto solo funciona con GuionStudio instalado');
     const entries = [...[...dirs].map((path) => ({ path, dir: true })), ...[...files.keys()].map((path) => ({ path, dir: false }))];
     entries.sort((a, b) => a.path.localeCompare(b.path, 'es'));
     return { root: '/Documentos/GuionStudio/' + (r.project || 'Proyecto') + '/Carpeta madre', notice, media: MEDIA, entries, ...extra };
   };
   window.pywebview = { api: { folders: async (msg) => {
-    try { return JSON.stringify({ ok: true, reply: answer(JSON.parse(msg)) }); }
+    try { return JSON.stringify({ ok: true, reply: await answer(JSON.parse(msg)) }); }
     catch (e) { return JSON.stringify({ ok: false, error: e.message }); }
   } } };
 })();

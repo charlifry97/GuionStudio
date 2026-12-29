@@ -1015,6 +1015,8 @@
       boot.classList.add('on'); boot.classList.remove('play'); void boot.offsetWidth; if (!reduce) boot.classList.add('play');
       frame?.remove();
       frame = document.createElement('iframe');
+      // Sin «allow-downloads»: el navegador impide que la prueba baje nada al equipo
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
       frame.title = title; frame.src = url; frame.width = width; frame.height = height; frame.tabIndex = -1;
       holder.append(frame); fit();
       const mine = frame, t0 = performance.now();
@@ -1047,7 +1049,7 @@
       if (e?.clientX) {
         const r = box.getBoundingClientRect(), k = width / r.width;
         const el = doc.elementFromPoint((e.clientX - r.left) * k, (e.clientY - r.top) * k);
-        if (el) { const field = el.closest('input, textarea'); field ? field.focus() : el.click(); }
+        if (el) { const field = el.closest('input, textarea'); field ? field.focus() : el.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, cancelable: true })); }
       }
       frame.tabIndex = 0; if (document.activeElement !== frame) frame.focus({ preventScroll: true });
     };
