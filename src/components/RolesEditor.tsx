@@ -95,10 +95,10 @@ export function RolesEditor({
         aria-label={p.roles[role]}
         className={`${SPOT[role]} relative min-w-0 rounded-lg px-1 pb-1.5 flex flex-col items-center text-center ${here ? 'bg-[rgb(245,212,9)]/25 outline-2 outline-[rgb(245,212,9)]' : ''}`}
       >
-        <h3 title={p.help[role]} className="text-[10.5px] @md:text-xs @2xl:text-base leading-5 font-bold uppercase tracking-tight @md:tracking-normal">
+        <h3 className="text-[10.5px] @md:text-xs @2xl:text-base leading-5 font-bold uppercase tracking-tight @md:tracking-normal">
           {p.roles[role]}
         </h3>
-        <p className="hidden @2xl:block text-xs leading-snug text-[var(--gs-muted)]">{p.help[role]}</p>
+        <p className="text-[11px] @md:text-xs leading-tight @md:leading-snug text-[var(--gs-muted)] text-balance">{p.help[role]}</p>
         {list.length > 0 && (
           <ul className="mt-1.5 w-full flex flex-col items-center gap-1">
             {list.map((ref) => {
@@ -160,9 +160,6 @@ export function RolesEditor({
               stop();
             }}
           >
-            <p className="px-1 text-xs leading-snug">
-              <strong>{p.roles[role]}.</strong> {p.help[role]}
-            </p>
             <input
               autoFocus
               value={text}

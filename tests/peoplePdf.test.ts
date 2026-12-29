@@ -15,6 +15,12 @@ describe('PDF de personajes', () => {
     for (const s of ['Ana', 'DESTINADOR', 'su miedo', 'la herencia', 'OPONENTE', ...AXES]) expect(raw(pdf)).toContain(`(${s})`);
     expect(pages(pdf)).toBe(1);
   });
+  it('el modelo explica debajo de cada papel qué es', () => {
+    const boxes = ['a', 'b', 'c', 'd', 'e', 'f'].map((l) => ({ ...box(l, ['ANA']), help: `Papel ${l}` }));
+    const pdf = modelPdf('La casa', 'Ana', '', boxes, AXES);
+    for (const l of ['a', 'f']) expect(raw(pdf)).toContain(`(Papel ${l})`);
+    expect(pages(pdf)).toBe(1);
+  });
   it('un papel con muchísimos nombres pasa de página sin perder ninguno', () => {
     const names = Array.from({ length: 120 }, (_, i) => `Persona ${i}`);
     const pdf = modelPdf('La casa', 'Ana', '', ['a', 'b', 'c', 'd', 'e'].map((l) => box(l, [])).concat(box('f', names)), AXES);

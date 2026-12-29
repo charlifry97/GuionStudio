@@ -77,7 +77,7 @@ export async function workFiles(doc: ProjectDocument): Promise<{ folder: string;
       doc.projectTitle,
       `${p.model}: ${m.name}`,
       p.film,
-      ROLES.map((r) => ({ label: p.roles[r], names: m.roles[r].map((ref) => (ref.startsWith('c:') ? names.get(ref.slice(2)) ?? ref.slice(2) : ref.slice(2))) })),
+      ROLES.map((r) => ({ label: p.roles[r], help: p.help[r], names: m.roles[r].map((ref) => (ref.startsWith('c:') ? names.get(ref.slice(2)) ?? ref.slice(2) : ref.slice(2))) })),
       p.axes
     ),
   }));

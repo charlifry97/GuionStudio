@@ -633,7 +633,8 @@ export function modelPdf(
   project: string,
   heading: string,
   note: string,
-  boxes: { label: string; names: string[] }[],
+  /** `help`: qué es ese papel, en pequeño debajo de su nombre */
+  boxes: { label: string; help?: string; names: string[] }[],
   axes: [string, string, string]
 ): Uint8Array {
   const pdf = peopleSheet(project, heading, note);
@@ -642,6 +643,7 @@ export function modelPdf(
   const lh = 15;
   const GREY = '6B6B6B';
   const lines = boxes.map((b) => b.names.flatMap((n) => wrap(n, (w * 1000) / 11, helvWidth).map(([s, e]) => n.slice(s, e))));
+  const helps = boxes.map(({ help = '' }) => (help ? wrap(help, (w * 1000) / 8.5, helvWidth).map(([s, e]) => help.slice(s, e).trim()) : []));
   const widthOf = (s: string, size: number) => ([...s].reduce((n, c) => n + helvWidth(c), 0) * size) / 1000;
   const centre = (s: string, x: number, y: number, font: FontKey, size: number, color: string) => pdf.text(x - widthOf(s, size) / 2, y, font, size, color, s);
   const arrow = (x: number, y: number, dx: number, dy: number) => {
@@ -668,16 +670,18 @@ export function modelPdf(
   /** Dibuja una fila de tres papeles y devuelve la altura de sus títulos */
   const row = (from: number): number => {
     const three = lines.slice(from, from + 3);
-    pdf.ensure(30 + Math.max(...three.map((l) => Math.min(l.length, MAX))) * lh);
+    const under = Math.max(...helps.slice(from, from + 3).map((h) => h.length)) * 11;
+    pdf.ensure(30 + under + Math.max(...three.map((l) => Math.min(l.length, MAX))) * lh);
     const top = pdf.y;
     three.forEach((list, i) => {
       const x = SIDE + i * (w + gap) + w / 2;
       const label = boxes[from + i].label;
       centre(label.toLocaleUpperCase(), x, top - 11, 'F7', 11, TEXT_COLOR);
-      list.slice(0, MAX).forEach((s, n) => centre(s, x, top - 29 - n * lh, 'F5', 11, TEXT_COLOR));
+      helps[from + i].forEach((s, n) => centre(s, x, top - 23 - n * 11, 'F5', 8.5, GREY));
+      list.slice(0, MAX).forEach((s, n) => centre(s, x, top - 29 - under - n * lh, 'F5', 11, TEXT_COLOR));
       if (list.length > MAX) rest.push({ label, lines: list.slice(MAX) });
     });
-    pdf.y = top - 24 - Math.max(...three.map((l) => Math.min(l.length, MAX))) * lh;
+    pdf.y = top - 24 - under - Math.max(...three.map((l) => Math.min(l.length, MAX))) * lh;
     return top - 7;
   };
   axis(axes[0], true);
