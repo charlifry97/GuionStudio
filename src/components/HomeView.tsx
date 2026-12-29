@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import appIcon from '../assets/icono.svg';
 import {
   FilePlus2,
@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Folder,
 } from 'lucide-react';
+import { REVIEW_DICT } from '../lib/i18nReview';
 import { ProjectIcon, RoleTag } from './ProjectRole';
 import { useI18n } from '../contexts/I18nContext';
 import { useHeroMotion } from '../lib/heroMotion';
@@ -30,6 +31,8 @@ interface HomeViewProps {
   localProjects?: LocalProjectSummary[];
   onOpenLocalProject?: (item: LocalProjectSummary, sourceEl?: HTMLElement | null) => void;
   onRefreshLocal?: () => void;
+  /** Abrir lo que manda otra persona */
+  reviews?: ReactNode;
 }
 
 function formatDate(ts: number, locale: string): string {
@@ -61,6 +64,7 @@ export function HomeView({
   localProjects = [],
   onOpenLocalProject,
   onRefreshLocal,
+  reviews,
 }: HomeViewProps) {
   const { t, lang } = useI18n();
   const [localFilter, setLocalFilter] = useState('');
@@ -343,6 +347,16 @@ export function HomeView({
                 ))}
               </div>
             )}
+          </section>
+        )}
+
+        {reviews && (
+          <section className="gs-enter flex flex-col gap-3" style={{ animationDelay: '110ms' }}>
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--gs-text)]">{REVIEW_DICT[lang].space}</h2>
+              <p className="mt-0.5 text-sm text-[var(--gs-muted)]">{REVIEW_DICT[lang].homeHint}</p>
+            </div>
+            {reviews}
           </section>
         )}
 

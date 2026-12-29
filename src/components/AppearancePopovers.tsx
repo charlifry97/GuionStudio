@@ -2,8 +2,6 @@ import { foldersBridge } from '../lib/folderBridge';
 import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, PAPER_PRESETS } from '../lib/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { isPhone } from '../lib/device';
-import { REVIEW_DICT } from '../lib/i18nReview';
-import { canWifi } from './ReviewDialogs';
 import type { PaperPresetName, ThemePreference } from '../types/guion';
 
 /** Un solo menú de apariencia: tema arriba y color del papel debajo. */
@@ -143,19 +141,15 @@ export function MainMenuPopover({
   hasDoc,
   hasPending,
   inScript,
-  reviewing,
   onAction,
 }: {
   hasDoc: boolean;
   /** Queda algo por decidir en el proyecto */
   hasPending: boolean;
   inScript: boolean;
-  /** Es el guion de otra persona, abierto para revisarlo */
-  reviewing: boolean;
   onAction: (id: string) => void;
 }) {
-  const { t, lang } = useI18n();
-  const r = REVIEW_DICT[lang];
+  const { t } = useI18n();
   let seq = 0;
   const item = (label: string, actionId: string, disabled = false, shortcut?: string) => {
     const delay = Math.min(seq++ * 18, 220);
@@ -201,13 +195,6 @@ export function MainMenuPopover({
       {item(t.menu.spellcheck, 'spellcheck')}
       {/* En el móvil no hay teclado físico: sin atajos */}
       {!isPhone() && item(t.menu.shortcuts, 'shortcuts')}
-
-      <div className="my-1 border-t border-[var(--gs-border)]" />
-      {!reviewing && item(`${r.title}…`, 'review', !hasDoc)}
-      {reviewing ? item(`${r.giveBack}…`, 'give-back') : item(r.menuPack, 'pack', !hasDoc)}
-      {item(r.menuUnpack, 'unpack')}
-      {canWifi() && item(r.wifi.menu, 'wifi')}
-      {item(r.link.menu, 'links')}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
       {hasPending && item(t.merge.title, 'merge')}

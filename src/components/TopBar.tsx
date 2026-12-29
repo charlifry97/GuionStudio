@@ -19,6 +19,7 @@ import {
 import { WindowControls, handleWindowDrag } from './WindowControls';
 import { ProjectSearchPopover } from './ProjectSearchPopover';
 import { useI18n } from '../contexts/I18nContext';
+import { REVIEW_DICT } from '../lib/i18nReview';
 import type {
   PaperPresetName,
   ProjectDocument,
@@ -81,7 +82,9 @@ export function TopBar({
   onMenuAction,
   onSearchJump,
 }: TopBarProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  /** El espacio que se ve: «Asesorías» se abre sobre cualquiera de los otros */
+  const space = inReview ? 'review' : activeDoc?.viewMode;
 
   // Móvil en vertical: el título se edita en una ventana, con un botón «Título» en la barra
   const isPortraitPhone = () => isPhone() && window.matchMedia('(orientation: portrait)').matches;
@@ -141,13 +144,13 @@ export function TopBar({
         </button>
 
         {activeDoc && !reviewing && (
-          <div className="gs-tab-in relative gs-views grid grid-cols-4 p-0.5 rounded-lg bg-black/6 dark:bg-white/8">
+          <div className="gs-tab-in relative gs-views grid grid-cols-5 p-0.5 rounded-lg bg-black/6 dark:bg-white/8">
             <span
               aria-hidden="true"
               className="gs-seg-thumb absolute top-0.5 bottom-0.5 left-0.5 rounded-md bg-white dark:bg-white/16 shadow-sm pointer-events-none"
               style={{
-                width: 'calc((100% - 4px) / 4)',
-                transform: `translateX(${['script', 'story', 'board', 'refs'].indexOf(activeDoc.viewMode) * 100}%)`,
+                width: 'calc((100% - 4px) / 5)',
+                transform: `translateX(${['script', 'story', 'board', 'refs', 'review'].indexOf(space!) * 100}%)`,
               }}
             />
             {([
@@ -155,13 +158,15 @@ export function TopBar({
               ['story', t.topBar.story],
               ['board', t.topBar.board],
               ['refs', t.topBar.refs],
+              ['review', REVIEW_DICT[lang].space],
             ] as const).map(([mode, label]) => (
               <button
                 key={mode}
                 type="button"
-                onClick={() => onChangeViewMode(mode)}
+                aria-current={space === mode ? 'page' : undefined}
+                onClick={() => (mode === 'review' ? onMenuAction('review') : onChangeViewMode(mode))}
                 className={`relative z-10 h-7 px-3 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                  activeDoc.viewMode === mode
+                  space === mode
                     ? 'text-[var(--gs-text)]'
                     : 'text-[var(--gs-muted)] hover:text-[var(--gs-text)]'
                 }`}
@@ -320,7 +325,6 @@ export function TopBar({
               hasDoc={Boolean(activeDoc)}
               hasPending={Boolean(activeDoc?.pending.length)}
               inScript={Boolean(activeDoc && activeDoc.viewMode === 'script' && !inReview)}
-              reviewing={reviewing}
               onAction={(id) => {
                 onSetPopover(null);
                 onMenuAction(id);

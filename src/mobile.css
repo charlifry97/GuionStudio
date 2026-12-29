@@ -544,8 +544,9 @@ html.gs-phone .gs-board [data-seq] {
     flex: 1;
   }
   html.gs-phone header .gs-views > button {
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
+    padding-left: 0;
+    padding-right: 0;
+    font-size: 0.78rem;
   }
   html.gs-phone header.gs-glass-bar > :has(> .gs-views) + * {
     flex: 0 1 auto;

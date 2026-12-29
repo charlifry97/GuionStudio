@@ -38,6 +38,7 @@ export function ReviewView({
   onUpdate,
   notify,
   actions,
+  tools,
   onBack,
 }: {
   doc: ProjectDocument;
@@ -52,6 +53,8 @@ export function ReviewView({
   notify: Notify;
   /** Botones propios de cada sitio: empaquetar, devolver… */
   actions?: ReactNode;
+  /** Enviar, recibir…: la cabecera del espacio «Asesorías» */
+  tools?: ReactNode;
   onBack?: () => void;
 }) {
   const { lang } = useI18n();
@@ -268,7 +271,7 @@ export function ReviewView({
       <div className="gs-glass-toolbar shrink-0 border-b border-[var(--gs-border)] px-3 py-1.5 flex flex-wrap items-center gap-1 text-[var(--gs-text)]">
         {onBack && (
           <button type="button" className={small} onClick={() => !busy() && onBack()}>
-            <ArrowLeft className={icon} /> {reviewing ? r.leave : r.back}
+            <ArrowLeft className={icon} /> {r.leave}
           </button>
         )}
         <span role="status" className="px-2 text-xs font-semibold">{reviewing ? r.mine(comments, changes) : r.counts(comments, changes)}</span>
@@ -303,6 +306,15 @@ export function ReviewView({
               {reviewing.message && <p className="mt-1 whitespace-pre-wrap break-words">«{reviewing.message}»</p>}
               <p className="mt-1 text-xs text-[var(--gs-muted)]">{canEdit ? r.canEdit : r.canComment}</p>
               <Material doc={doc} />
+            </section>
+          )}
+          {tools && (
+            <section aria-labelledby="gs-reviews" className="flex flex-col gap-3">
+              <div>
+                <h2 id="gs-reviews" className="text-lg font-semibold">{r.space}</h2>
+                <p className="mt-0.5 text-sm text-[var(--gs-muted)]">{r.spaceHint}</p>
+              </div>
+              {tools}
             </section>
           )}
           {!reviewing && nothing && !form && <p className="px-1 text-sm">{r.empty}</p>}

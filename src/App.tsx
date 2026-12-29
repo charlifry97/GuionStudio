@@ -123,6 +123,7 @@ import { MergeDialog, PendingBanner } from './components/MergeDialog';
 import { LanSyncDialog } from './components/LanSyncDialog';
 import { MotherFolder } from './components/MotherFolder';
 import { PackDialog, ReturnDialog, UnpackDialog } from './components/ReviewDialogs';
+import { ReviewActions } from './components/ReviewActions';
 import { WifiDialog, type ToSend } from './components/WifiDialog';
 import { dropReceived } from './lib/wifi';
 import { LinksDialog } from './components/LinkDialogs';
@@ -518,10 +519,7 @@ export default function App() {
   const [reviewDoc, setReviewDoc] = useState<string | null>(null);
   const [reviewJump, setReviewJump] = useState<{ start: number; token: number } | null>(null);
   const [hiddenReview, setHiddenReview] = useState<Record<string, string>>({});
-  const openReview = useCallback((docId: string, at = 0) => {
-    setReviewDoc(docId);
-    if (at > 0) setReviewJump({ start: at, token: Date.now() });
-  }, []);
+  const openReview = useCallback((docId: string) => setReviewDoc(docId), []);
   const others = useMemo(() => (activeDoc ? reviewingOf(activeDoc) : null), [activeDoc?.extra]); // eslint-disable-line react-hooks/exhaustive-deps
   const inReview = Boolean(activeDoc && (others || reviewDoc === activeDoc.id));
   const inReviewRef = useRef(false);
@@ -1930,11 +1928,8 @@ export default function App() {
           if (activeDoc) openMerge(activeDoc.id);
           break;
         case 'review':
-          if (activeDoc) {
-            // Se abre por donde se estaba escribiendo
-            const at = document.querySelector<HTMLTextAreaElement>('textarea.gs-editor-layer')?.selectionStart ?? 0;
-            openReview(activeDoc.id, at);
-          }
+          // Desde arriba, donde están sus botones
+          if (activeDoc) openReview(activeDoc.id);
           break;
         case 'pack':
           if (activeDoc) setModal({ type: 'pack', docId: activeDoc.id });
@@ -2188,6 +2183,7 @@ export default function App() {
               localProjects={localProjects}
               onOpenLocalProject={(item, sourceEl) => void handleOpenLocalProject(item, sourceEl)}
               onRefreshLocal={() => void scanLocalFiles()}
+              reviews={<ReviewActions hasDoc={false} onAction={handleMenuAction} />}
             />
           </div>
         ) : inReview ? (
@@ -2202,15 +2198,11 @@ export default function App() {
               onJumpConsumed={() => setReviewJump(null)}
               onUpdate={(change) => updateDoc(activeDoc.id, change)}
               notify={notify}
-              onBack={() => (others ? setActiveTabId('home') : setReviewDoc(null))}
+              onBack={others ? () => setActiveTabId('home') : undefined}
+              tools={others ? undefined : <ReviewActions hasDoc onAction={handleMenuAction} />}
               actions={
-                others ? (
+                others && (
                   <button type="button" className={btnPrimary} onClick={() => setModal({ type: 'give-back', docId: activeDoc.id })}>{rt.giveBack}</button>
-                ) : (
-                  <>
-                    <button type="button" className={btnSecondary} onClick={() => handleOpenFileTrigger()}>{rt.unpack}</button>
-                    <button type="button" className={btnPrimary} onClick={() => setModal({ type: 'pack', docId: activeDoc.id })}>{rt.pack}</button>
-                  </>
                 )
               }
             />
