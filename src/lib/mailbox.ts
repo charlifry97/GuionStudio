@@ -115,6 +115,18 @@ export async function sendReturn(link: OpenLink, raw: string, net: Net = go): Pr
   await call(net, `${link.box}/p/${link.id}/r`, { method: 'POST', body: body(bytes) });
 }
 
+/** Devuelve por el enlace por el que llegó (`null`); si no lo hay o ya no existe, con uno nuevo para mandarlo */
+export async function returnByLink(via: OpenLink | null, what: { raw: string; title: string; to: string }, box = mailbox(), net: Net = go): Promise<SentLink | null> {
+  if (via)
+    try {
+      await sendReturn(via, what.raw, net);
+      return null;
+    } catch (e) {
+      if ((e as Error).message !== 'gone' || !box) throw e;
+    }
+  return createLink(what, box, net);
+}
+
 export interface Returned {
   link: string;
   id: string;

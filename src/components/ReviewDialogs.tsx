@@ -15,7 +15,7 @@ import {
 } from '../lib/review';
 import { openWithPassword, sealWithPassword, type Sealed } from '../lib/seal';
 import type { ProjectDocument } from '../types/guion';
-import { createLink, mailbox, sendReturn, type OpenLink, type SentLink } from '../lib/mailbox';
+import { createLink, mailbox, returnByLink, type OpenLink, type SentLink } from '../lib/mailbox';
 import { LinkStep, useLinkErrors } from './LinkDialogs';
 import type { ToSend } from './WifiDialog';
 import { ModalFrame, btnPrimary, btnSecondary, inputCls } from './Modals';
@@ -205,6 +205,8 @@ export function ReturnDialog({ doc, onSign, onWifi, via, onClose }: { doc: Proje
   const reviewing = reviewingOf(doc)!;
   const explain = useLinkErrors();
   const [back, setBack] = useState(false);
+  /** Enlace nuevo con la revisión: el guion no llegó por uno, o ya no existe */
+  const [made, setMade] = useState<SentLink | null>(null);
   const [me, setMe] = useState(reviewing.me);
   const [password, setPassword] = useState('');
   const [sent, setSent] = useState<Sent | null>(null);
@@ -226,10 +228,12 @@ export function ReturnDialog({ doc, onSign, onWifi, via, onClose }: { doc: Proje
     try {
       saveMyName(me);
       const pack = makeReturn(onSign(me.trim()));
-      if (way === 'link' && via) {
-        await sendReturn(via, JSON.stringify(pack));
+      if (way === 'link') {
+        const raw = JSON.stringify(pack);
+        // Por el enlace original ya va cerrado con su llave: la contraseña solo hace falta en uno nuevo
+        const link = await returnByLink(via ?? null, { raw: password ? await lock(raw, password) : raw, title, to: reviewing.from });
         setBusy(false);
-        return setBack(true);
+        return link ? setMade(link) : setBack(true);
       }
       if (way === 'wifi') return onWifi({ raw: JSON.stringify(pack), title }, me.trim());
       setSent(await deliver(pack, doc.projectTitle, r.backFile(title, me.trim()), password));
@@ -240,8 +244,10 @@ export function ReturnDialog({ doc, onSign, onWifi, via, onClose }: { doc: Proje
   };
 
   return (
-    <ModalFrame title={r.returnTitle} subtitle={sent || back ? undefined : via ? `${r.reviewingOf(reviewing.from)} · ${r.mine(comments, changes)}` : r.returnIntro(reviewing.from, comments, changes)} onClose={onClose}>
-      {back ? (
+    <ModalFrame title={r.returnTitle} subtitle={sent || back || made ? undefined : via ? `${r.reviewingOf(reviewing.from)} · ${r.mine(comments, changes)}` : r.returnIntro(reviewing.from, comments, changes)} onClose={onClose}>
+      {made ? (
+        <LinkStep link={made} contact="" back onClose={onClose} />
+      ) : back ? (
         <div className="flex flex-col gap-3 text-sm">
           <p role="status" className="font-medium">{r.link.sentBack(reviewing.from)}</p>
           <p>{r.link.sentBackHint}</p>
@@ -259,7 +265,7 @@ export function ReturnDialog({ doc, onSign, onWifi, via, onClose }: { doc: Proje
           </Field>
           <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
           {error && <p role="alert" className={problem}>{error}</p>}
-          <Buttons onClose={onClose} action={r.saveFile} wifi link={via ? r.link.sendBack : undefined} linkFirst={Boolean(via)} busy={busy} disabled={!me.trim()} />
+          <Buttons onClose={onClose} action={r.saveFile} wifi link={via ? r.link.sendBack : mailbox() ? r.link.newBack : undefined} linkFirst busy={busy} disabled={!me.trim()} />
         </form>
       )}
     </ModalFrame>
@@ -317,7 +323,7 @@ export function UnpackDialog({
   const found = useMemo(() => (pack?.kind === 'return' ? find(pack) : null), [pack]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = useState<string | null>(null);
   const [listing, setListing] = useState(false);
-  const place = picked ?? found?.pick ?? '';
+  const place = picked ?? (found && !found.places.length ? COPY : found?.pick) ?? '';
   const brings = useMemo(() => {
     if (pack?.kind !== 'return') return null;
     // Sin elegir todavía se cuenta lo que trae respecto a lo que se envió

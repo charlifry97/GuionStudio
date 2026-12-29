@@ -28,15 +28,15 @@ const Copier = ({ text, main }: { text: string; main?: boolean }) => {
   );
 };
 
-export function LinkStep({ link, contact, onClose }: { link: SentLink; contact: string; onClose: () => void }) {
+export function LinkStep({ link, contact, back, onClose }: { link: SentLink; contact: string; /** Lleva una revisión de vuelta, no un guion para revisar */ back?: boolean; onClose: () => void }) {
   const { lang } = useI18n();
   const r = REVIEW_DICT[lang];
-  const to = contactLink(contact, r.mailSubject(link.title), r.link.body(link.title, link.url));
+  const to = contactLink(contact, back ? r.backSubject(link.title) : r.mailSubject(link.title), (back ? r.link.backBody : r.link.body)(link.title, link.url));
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p role="status" className="font-medium">{r.link.ready}</p>
       <input readOnly aria-label={r.link.ready} value={link.url} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} />
-      <p>{r.link.warn}</p>
+      <p>{back ? r.link.backWarn(link.to) : r.link.warn}</p>
       <p className="text-xs text-[var(--gs-muted)]">{r.link.expires(new Date(link.at + LINK_DAYS * 86_400_000).toLocaleDateString(lang))}</p>
       <div className="flex flex-wrap justify-end gap-2">
         {to && (

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker from '../buzon/worker.js';
-import { cancelLink, collectReturns, createLink, fetchPack, loadLinks, markTaken, openedLink, parseLink, rememberOpened, sendReturn } from '../src/lib/mailbox';
+import { cancelLink, collectReturns, createLink, fetchPack, loadLinks, markTaken, openedLink, parseLink, rememberOpened, returnByLink, sendReturn } from '../src/lib/mailbox';
 
 /** KV de mentira, con caducidad y metadatos */
 function fakeKV() {
@@ -129,4 +129,26 @@ it('recuerda por qué enlace llegó cada guion', async () => {
   expect(openedLink('otro')).toBeNull();
   localStorage.setItem('guionstudio.opened.v1', '{"pack1":{"box":"http://malo.test","id":"a","key":"b"}}');
   expect(openedLink('pack1')).toBeNull();
+});
+
+describe('devolver siempre se puede por enlace', () => {
+  const what = { raw: 'revisión', title: 'La casa', to: 'Ana' };
+  it('por el mismo enlace si sigue vivo', async () => {
+    const link = await make();
+    expect(await returnByLink(parseLink(link.url), what, BOX, net)).toBeNull();
+    expect((await collectReturns(net)).found.map((x) => x.raw)).toEqual(['revisión']);
+  });
+  it('con uno nuevo si llegó por wifi o archivo, o si el enlace ya no existe', async () => {
+    const link = await make();
+    await cancelLink(link, net);
+    for (const via of [null, parseLink(link.url)]) {
+      const made = (await returnByLink(via, what, BOX, net))!;
+      expect(await fetchPack(parseLink(made.url)!, net, quick)).toBe('revisión');
+    }
+  });
+  it('sin conexión no crea otro: avisa', async () => {
+    const link = await make();
+    const off = (async () => { throw new TypeError('x'); }) as unknown as typeof fetch;
+    await expect(returnByLink(parseLink(link.url), what, BOX, off)).rejects.toThrow('offline');
+  });
 });
