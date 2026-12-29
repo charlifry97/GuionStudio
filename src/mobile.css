@@ -535,20 +535,59 @@ html.gs-phone .gs-board [data-seq] {
     scroll-snap-type: none;
   }
 }
-/* En vertical las cuatro vistas ocupan la primera fila; el título baja con los iconos */
-@media (orientation: portrait) {
-  html.gs-phone header.gs-glass-bar > :has(> .gs-views) {
+/* ── Barra superior en vertical (móvil y tableta) ──
+   Primera fila: las cinco vistas, de lado a lado, cada una con el ancho de su palabra.
+   Segunda: panel lateral, título e iconos. El ancho máximo cubre también el móvil con
+   el teclado abierto, que deja la ventana más ancha que alta. */
+@media (orientation: portrait) and (max-width: 900px), (max-width: 480px) {
+  html:is(.gs-phone, .gs-tablet) header.gs-glass-bar:has(.gs-views) {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+  html:is(.gs-phone, .gs-tablet) header.gs-glass-bar > :has(> .gs-views) {
+    display: contents;
+  }
+  html:is(.gs-phone, .gs-tablet) header .gs-views {
+    order: -1;
     flex: 1 0 100%;
+    grid-template-columns: repeat(5, auto);
   }
-  html.gs-phone header .gs-views {
-    flex: 1;
+  /* El fondo que se desliza supone cinco partes iguales: aquí lo lleva la propia vista */
+  html:is(.gs-phone, .gs-tablet) header .gs-views > .gs-seg-thumb {
+    display: none;
   }
-  html.gs-phone header .gs-views > button {
+  html:is(.gs-phone, .gs-tablet) header .gs-views > button {
+    height: 2.25rem;
     padding-left: 0;
     padding-right: 0;
-    font-size: 0.78rem;
+    font-size: clamp(0.75rem, 3.6vw, 0.875rem);
   }
+  html:is(.gs-phone, .gs-tablet) header .gs-views > button[aria-current='page'] {
+    background-color: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  }
+  html.dark:is(.gs-phone, .gs-tablet) header .gs-views > button[aria-current='page'] {
+    background-color: rgb(255 255 255 / 0.16);
+  }
+  /* Segunda fila en el móvil: el título junto al panel y los iconos sin huecos */
   html.gs-phone header.gs-glass-bar > :has(> .gs-views) + * {
-    flex: 0 1 auto;
+    justify-content: flex-start;
+  }
+  html.gs-phone header.gs-glass-bar > :has(> .gs-views) + * > button {
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+  }
+  html.gs-phone header.gs-glass-bar:has(.gs-views) > :last-child {
+    gap: 0;
+  }
+  html.gs-phone header.gs-glass-bar:has(.gs-views) > :last-child > .w-px {
+    display: none;
+  }
+}
+@media (max-width: 345px) {
+  html.gs-phone header.gs-glass-bar button.w-8.h-8 {
+    width: 2rem;
   }
 }
