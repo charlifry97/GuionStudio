@@ -4,7 +4,8 @@ import { readPending } from './pending';
 import { newId, readCards } from './sceneCards';
 import type { ScriptTemplate } from './scriptTemplates';
 import { createEmptyStoryHistory, createEmptyStorySections } from './storage';
-import type { GuionProjectFile, ProjectDocument } from '../types/guion';
+import { TEMPLATE_WORK } from './templateWork';
+import type { GuionProjectFile, ProjectDocument, Role, SceneCards } from '../types/guion';
 
 export function makeId(prefix = 'doc'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -63,8 +64,10 @@ export function createDocFromProject(
   };
 }
 
+/** Una plantilla se abre como un proyecto completo: guion, historia, fichas, personajes y modelos */
 export function createDocFromTemplate(template: ScriptTemplate): ProjectDocument {
-  return createDocFromProject(
+  const work = TEMPLATE_WORK[template.id];
+  const doc = createDocFromProject(
     {
       version: 2,
       application: 'GuionStudio',
@@ -77,7 +80,7 @@ export function createDocFromTemplate(template: ScriptTemplate): ProjectDocument
         'tipo de metraje': 'Largometraje',
       },
       content: template.content,
-      story_sections: { ...createEmptyStorySections(), ...template.storySections },
+      story_sections: { ...createEmptyStorySections(), ...template.storySections, ...work?.story },
       highlights: {
         categories: { ...DEFAULT_HIGHLIGHT_CATEGORIES },
         ranges: [],
@@ -85,4 +88,24 @@ export function createDocFromTemplate(template: ScriptTemplate): ProjectDocument
     },
     { modified: false }
   );
+  if (!work) return doc;
+  const known = new Set(work.people.map(([name]) => name));
+  const refs = (own: Partial<Record<Role, string[]>>) =>
+    Object.fromEntries(Object.entries(own).map(([role, who]) => [role, who.map((w) => (known.has(w) ? `c:${w}` : `t:${w}`))]));
+  const models = work.models.map((m, i) => ({ id: newId(), value: { name: m.name, roles: refs(m.roles), at: i + 1 } }));
+  const data: SceneCards['data'] = {};
+  work.scenes.forEach(([summary, notes, cast = [], ...changes], i) => {
+    const card = doc.cards.placed[i];
+    if (!card) return;
+    const own = changes.flatMap((c, m) => (Object.keys(c).length ? [[models[m].id, refs(c)]] : []));
+    data[card.id] = { summary, notes, status: 'done', ...(cast.length ? { cast } : {}), ...(own.length ? { roles: Object.fromEntries(own) } : {}) };
+  });
+  return {
+    ...doc,
+    cards: { ...doc.cards, data },
+    extra: {
+      characters: Object.fromEntries(work.people.map(([name, wants, needs, notes]) => [name, { name, wants, needs, notes }])),
+      models: Object.fromEntries(models.map((m) => [m.id, m.value])),
+    },
+  };
 }

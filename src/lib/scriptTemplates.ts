@@ -639,7 +639,7 @@ export const SCRIPT_TEMPLATES: readonly ScriptTemplate[] = [
       Logline:
         'Una marioneta de madera que sueña con ser un niño real aprende, a base de tentaciones y sacrificios, qué significa actuar con verdad y valentía.',
       Sinopsis:
-        'Cobrado a la vida por el Hada Azul, Pinocho abandona la seguridad del taller de Geppetto y cae en engaños que ponen a prueba su conciencia. Tras vivir el peligro en la Isla de los Juegos y rescatar a su padre del interior de la ballena Monstruo, demuestra una generosidad auténtica que completa su transformación en un niño de verdad.',
+        'Traído a la vida por el Hada Azul, Pinocho abandona la seguridad del taller de Geppetto y cae en engaños que ponen a prueba su conciencia. Tras vivir el peligro en la Isla de los Juegos y rescatar a su padre del interior de la ballena Monstruo, demuestra una generosidad auténtica que completa su transformación en un niño de verdad.',
     },
     accentClass: 'from-violet-600/20 to-indigo-700/10 border-violet-500/25',
     beatsPreview: [

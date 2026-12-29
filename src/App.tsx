@@ -60,6 +60,7 @@ import {
 } from './components/Modals';
 import { PAPER_PRESETS } from './lib/constants';
 import type { ScriptTemplate } from './lib/scriptTemplates';
+import { workFiles } from './lib/templateDocs';
 import {
   classify,
   extractCharacters,
@@ -494,6 +495,7 @@ export default function App() {
     setModal({ type: 'templates' });
   }, []);
 
+  const fillFolderRef = useRef<(doc: ProjectDocument) => Promise<void>>(async () => {});
   const handleCreateFromTemplate = useCallback(
     (template: ScriptTemplate, sourceEl?: HTMLElement | null) => {
       const copy = t.modals.templates.items[template.id];
@@ -511,6 +513,7 @@ export default function App() {
       setDocs((prev) => [...prev, doc]);
       setActiveTabId(doc.id);
       notify(t.toasts.templateOpened(copy.name, template.storyExample || undefined));
+      if (doc.content) void fillFolderRef.current(doc);
     },
     [launchEnvelope, notify, t.modals.templates.items, t.toasts.templateOpened]
   );
@@ -1028,7 +1031,7 @@ export default function App() {
     async (
       doc: ProjectDocument,
       section: Workspace,
-      opts: { update: boolean; quiet?: boolean; text?: string; rebase?: boolean; force?: boolean }
+      opts: { update: boolean; quiet?: boolean; text?: string; rebase?: boolean; force?: boolean; silent?: boolean }
     ) => {
       const current = syncedRef.current[doc.id]?.[section];
       const file = current?.path.split('/').pop() ?? '';
@@ -1098,7 +1101,7 @@ export default function App() {
           if (!updated || opts.rebase || !versionSessions.current[id]) versionSessions.current[id] = { base: text };
         }
         window.dispatchEvent(new Event('gs-refresh'));
-        if (!opts.quiet || !updated) {
+        if (!opts.silent && (!opts.quiet || !updated)) {
           notify(
             updated
               ? `Actualizado: ${path}`
@@ -1283,6 +1286,22 @@ export default function App() {
     },
     [keepOriginal, askLostCards, adoptMerge, notify, t.toasts]
   );
+
+  /** Una plantilla deja sus documentos en la Carpeta madre, solo si allí no hay todavía ninguno */
+  fillFolderRef.current = async (doc) => {
+    if (!foldersBridge()) return;
+    try {
+      const { entries } = await folderRequest(doc.projectTitle, 'list');
+      if (entries.some((e) => !e.dir)) return;
+      for (const { folder, name, bytes } of await workFiles(doc))
+        await folderRequest(doc.projectTitle, 'save', { folder, name, data: toBase64(bytes) });
+      for (const section of ['Guion', 'Argumento', 'Sinopsis', 'Storyline', 'Logline'] as const)
+        await writeWorkspace(doc, section, { update: false, silent: true });
+      await saveProjectFile(doc);
+    } catch (e) {
+      notify(t.toasts.projectFileFailed(e instanceof Error ? e.message : String(e)), { duration: 7000 });
+    }
+  };
 
   /** Se ha elegido cerrar el programa sin guardar */
   const leaving = useRef(false);

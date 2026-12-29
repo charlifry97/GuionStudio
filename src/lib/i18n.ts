@@ -1088,7 +1088,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       templates: {
         title: 'Elige una plantilla narrativa',
         subtitle:
-          'Inicia con un guion en blanco o usa una estructura clásica precargada con escenas, actos, logline y sinopsis.',
+          'Empieza en blanco o abre un proyecto completo de ejemplo: guion, historia, fichas de escena, personajes y modelos actanciales.',
         useBtn: 'Usar plantilla',
         exampleLabel: 'Ejemplo:',
         actsStages: (acts, stages) =>
@@ -1848,7 +1848,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       templates: {
         title: 'Choose a narrative template',
         subtitle:
-          'Start with a blank script or pick a classic story structure preloaded with acts, scenes, logline, and synopsis.',
+          'Start blank or open a complete sample project: script, story, scene cards, characters and actantial models. The samples are in Spanish.',
         useBtn: 'Use template',
         exampleLabel: 'Example:',
         actsStages: (acts, stages) =>
@@ -2605,7 +2605,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       templates: {
         title: 'Choisir un modèle narratif',
         subtitle:
-          'Démarrez avec un scénario vierge ou une structure classique préremplie avec actes, scènes, logline et synopsis.',
+          'Partez de zéro ou ouvrez un projet d’exemple complet : scénario, histoire, fiches de scène, personnages et modèles actantiels. Les exemples sont en espagnol.',
         useBtn: 'Utiliser ce modèle',
         exampleLabel: 'Exemple :',
         actsStages: (acts, stages) =>
@@ -3364,7 +3364,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       templates: {
         title: 'Escolha um modelo narrativo',
         subtitle:
-          'Comece com um roteiro em branco ou use uma estrutura clássica já preenchida com atos, cenas, logline e sinopse.',
+          'Comece em branco ou abra um projeto de exemplo completo: roteiro, história, fichas de cena, personagens e modelos actanciais. Os exemplos estão em espanhol.',
         useBtn: 'Usar modelo',
         exampleLabel: 'Exemplo:',
         actsStages: (acts, stages) =>
