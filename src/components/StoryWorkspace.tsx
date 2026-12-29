@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown, Undo2, Redo2 } from 'lucide-react';
 import { StructureResizer } from './PanelResizer';
 import { MotherFolder, type MotherFolderActions } from './MotherFolder';
@@ -127,30 +127,6 @@ export function StoryWorkspace({
   const currentText = sections[activeSection];
   const currentWords = wordCount(currentText);
   const currentParagraphs = paragraphCount(currentText);
-
-  // Grow the story sheet with its text. The textarea remains the layout element;
-  // the formatted backdrop is an absolute visual layer above it.
-  useLayoutEffect(() => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    ta.style.height = 'auto';
-    ta.style.height = `${Math.max(420, ta.scrollHeight)}px`;
-  }, [currentText, zoom, activeSection]);
-
-  useEffect(() => {
-    const ta = textareaRef.current;
-    if (!ta || typeof ResizeObserver === 'undefined') return;
-    let previousWidth = ta.clientWidth;
-    const observer = new ResizeObserver(() => {
-      const nextWidth = ta.clientWidth;
-      if (Math.abs(nextWidth - previousWidth) < 1) return;
-      previousWidth = nextWidth;
-      ta.style.height = 'auto';
-      ta.style.height = `${Math.max(420, ta.scrollHeight)}px`;
-    });
-    observer.observe(ta);
-    return () => observer.disconnect();
-  }, [activeSection]);
 
   const revealCaret = (ta: HTMLTextAreaElement) => {
     const scroller = scrollerRef.current;
@@ -453,10 +429,11 @@ export function StoryWorkspace({
             </header>
 
             <div className="relative flex-none min-h-[420px]">
+              {/* El texto que se ve estira la hoja; el campo donde se escribe la cubre */}
               <div
                 ref={backdropRef}
                 aria-hidden="true"
-                className="absolute inset-0 w-full min-h-[420px] pb-10 whitespace-pre-wrap break-words leading-relaxed pointer-events-none select-none"
+                className="relative w-full min-h-[420px] pb-10 whitespace-pre-wrap break-words leading-relaxed pointer-events-none select-none"
                 style={{
                   color: paper.text,
                   fontSize: `${Math.round((16 * zoom) / 100)}px`,
@@ -486,7 +463,7 @@ export function StoryWorkspace({
                 autoCorrect="off"
                 autoCapitalize="off"
                 placeholder={t.story.placeholder(t.story.sections[currentMeta.key].label)}
-                className="relative z-10 block w-full min-h-[420px] pb-10 bg-transparent resize-none outline-none overflow-hidden leading-relaxed break-words"
+                className="absolute inset-0 z-10 block w-full h-full pb-10 bg-transparent resize-none outline-none overflow-hidden leading-relaxed break-words"
                 style={{
                   color: 'transparent',
                   caretColor: paper.text,

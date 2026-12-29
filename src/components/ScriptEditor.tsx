@@ -317,31 +317,6 @@ export function ScriptEditor({
     setActiveLineIdx(lineIdx);
   };
 
-  // The textarea remains in normal flow and determines the paper's height.
-  // This makes the sheet grow naturally instead of scrolling inside a fixed page.
-  useLayoutEffect(() => {
-    const ta = realTextareaRef.current;
-    if (!ta) return;
-    ta.style.height = 'auto';
-    ta.style.height = `${Math.max(560, ta.scrollHeight)}px`;
-  }, [text, zoom, printPreview, highlightFilter]);
-
-  // Recalculate wrapping when the editor width changes (window resize/sidebar toggle).
-  useEffect(() => {
-    const ta = realTextareaRef.current;
-    if (!ta || typeof ResizeObserver === 'undefined') return;
-    let previousWidth = ta.clientWidth;
-    const observer = new ResizeObserver(() => {
-      const nextWidth = ta.clientWidth;
-      if (Math.abs(nextWidth - previousWidth) < 1) return;
-      previousWidth = nextWidth;
-      ta.style.height = 'auto';
-      ta.style.height = `${Math.max(560, ta.scrollHeight)}px`;
-    });
-    observer.observe(ta);
-    return () => observer.disconnect();
-  }, [printPreview, highlightFilter]);
-
   const revealCaret = (ta: HTMLTextAreaElement) => {
     const scroller = scrollerRef.current;
     const backdrop = backdropRef.current;
@@ -1374,11 +1349,11 @@ export function ScriptEditor({
                 borderColor: paper.border,
               }}
             >
-              {/* Synchronized formatted backdrop */}
+              {/* El texto que se ve: es lo que estira la hoja, así nunca se sale del papel */}
               <div
                 ref={backdropRef}
                 aria-hidden="true"
-                className="gs-editor-layer absolute inset-0 pt-12 pb-32 pointer-events-none select-none"
+                className="gs-editor-layer relative w-full min-h-[560px] pt-12 pb-32 pointer-events-none select-none"
                 style={{ fontSize: `${editorFontPx}px`, ...pageCols }}
               >
                 {Children.map(renderedBackdrop, (row, i) =>
@@ -1388,7 +1363,7 @@ export function ScriptEditor({
                 )}
               </div>
 
-              {/* Native textarea overlay — the content height drives the parchment */}
+              {/* El campo donde se escribe cubre la hoja entera; no se mide */}
               <textarea
                 ref={bindTextarea}
                 wrap="off"
@@ -1453,7 +1428,7 @@ export function ScriptEditor({
                 autoCapitalize="off"
                 aria-label={t.editor.ariaLabel}
                 placeholder={t.editor.placeholder}
-                className="gs-editor-layer relative z-10 block w-full min-h-[560px] py-12 pb-32 bg-transparent resize-none outline-none overflow-hidden"
+                className="gs-editor-layer absolute inset-0 z-10 block w-full h-full py-12 pb-32 bg-transparent resize-none outline-none overflow-hidden"
                 style={{
                   ...pageCols,
                   whiteSpace: 'pre',
