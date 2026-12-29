@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "application": "GuionStudio",
+  "title": "La casa",
+  "metadata": {
+    "guionista": "Lucía Vega",
+    "version": "1.0",
+    "fecha": "2026-12-01",
+    "productora": "Faro Films",
+    "tipo de metraje": "Largometraje"
+  },
+  "content": "FADE IN:\n\nACTO 1: LA HERENCIA\n\nSECUENCIA 1 - LA HERENCIA\n\nINT. CASA DE ANA - NOCHE\n\nAna encuentra una carta escondida detrás del reloj. La lee dos veces, sin sentarse. (1)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 1.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nEXT. PUERTO - DÍA\n\nLuis descarga cajas. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (2)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 2.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nINT. BANCO - DÍA\n\nEl DIRECTOR cierra la carpeta. Ana no se mueve. (3)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 3.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nINT. CASA DE ANA - NOCHE\n\nLas luces se apagan. Ana enciende una vela. (4)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 4.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nCORTE A:\n\nACTO 2: LA DEUDA\n\nSECUENCIA 2 - LA DEUDA\n\nEXT. PLAYA - ATARDECER\n\nAna encuentra una carta escondida detrás del reloj. La lee dos veces, sin sentarse. (5)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 5.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nINT. BAR - NOCHE\n\nLuis descarga cajas. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (6)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 6.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nEXT. PUERTO - NOCHE\n\nEl DIRECTOR cierra la carpeta. Ana no se mueve. (7)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 7.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nINT. COCHE - NOCHE\n\nLas luces se apagan. Ana enciende una vela. (8)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 8.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nCORTE A:\n\nACTO 3: LA CASA\n\nSECUENCIA 3 - LA CASA\n\nINT. JUZGADO - DÍA\n\nAna encuentra una carta escondida detrás del reloj. La lee dos veces, sin sentarse. (9)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 9.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nEXT. CALLE - LLUVIA\n\nLuis descarga cajas. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (10)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 10.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nINT. BAR - DÍA\n\nEl DIRECTOR cierra la carpeta. Ana no se mueve. (11)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 11.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nEXT. CASA DE ANA - AMANECER\n\nLas luces se apagan. Ana enciende una vela. (12)\n\nANA\n(en voz baja)\n¿Desde cuándo lo sabías? Número 12.\n\nLUIS (V.O.)\nDesde siempre. Créeme: «siempre» & nunca.\n\nCORTE A:\n\nFUNDIDO A NEGRO.\n",
+  "story_sections": {
+    "Argumento": "Ana vuelve al puerto para vender la casa.\n\nLuis le oculta la verdad.",
+    "Sinopsis": "Una mujer hereda una casa y una deuda.",
+    "Storyline": "Ana lucha por la casa de su padre.",
+    "Logline": "Una hija debe perdonar para no perderlo todo."
+  },
+  "highlights": {
+    "categories": {
+      "Acción": "#FFF176",
+      "Diálogo": "#A5D6A7"
+    },
+    "ranges": [
+      {
+        "category": "Acción",
+        "start": 98,
+        "end": 117
+      },
+      {
+        "category": "Diálogo",
+        "start": 239,
+        "end": 252
+      },
+      {
+        "category": "Acción",
+        "start": 301,
+        "end": 320
+      }
+    ]
+  }
+}

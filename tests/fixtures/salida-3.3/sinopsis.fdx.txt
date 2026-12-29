@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!--GuionStudio-->
+<FinalDraft DocumentType="Script" Template="No" Version="5">
+<Content>
+<Paragraph Type="Action"><Text>Una mujer hereda una casa y una deuda.</Text></Paragraph>
+</Content>
+<TitlePage><Content>
+<Paragraph Alignment="Center" Type="Action"><Text>Sinopsis — La casa</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Guionista: Lucía Vega</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Versión: 1.0</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Fecha: 2026-12-01</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Productora: Faro Films</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Tipo de metraje: Largometraje</Text></Paragraph>
+</Content></TitlePage>
+</FinalDraft>

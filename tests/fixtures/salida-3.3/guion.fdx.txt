@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!--GuionStudio-->
+<FinalDraft DocumentType="Script" Template="No" Version="5">
+<Content>
+<Paragraph Type="Transition"><Text Color="#B0B026263F3F">FADE IN:</Text></Paragraph>
+<Paragraph Type="New Act"><Text Color="#1C1C5F5FB8B8" Style="Bold">ACTO 1: LA HERENCIA</Text></Paragraph>
+<Paragraph Type="General"><Text Color="#6A6A3F3FA0A0" Style="Bold">SECUENCIA 1 - LA HERENCIA</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="1"><Text Color="#0B0B7A7A7575" Style="Bold">INT. CASA DE ANA - NOCHE</Text></Paragraph>
+<Paragraph Type="Action"><Text>Ana encuentra </Text><Text Background="#FFFFF8F8BBBB">una carta escondida</Text><Text> detrás del reloj. La lee dos veces, sin sentarse. (1)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 1.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B" Background="#D2D2EBEBD3D3">Desde siempre</Text><Text Color="#333342426B6B">. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="2"><Text Color="#0B0B7A7A7575" Style="Bold">EXT. PUERTO - DÍA</Text></Paragraph>
+<Paragraph Type="Action"><Text Background="#FFFFF8F8BBBB">Luis descarga cajas</Text><Text>. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (2)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 2.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="3"><Text Color="#0B0B7A7A7575" Style="Bold">INT. BANCO - DÍA</Text></Paragraph>
+<Paragraph Type="Action"><Text>El DIRECTOR cierra la carpeta. Ana no se mueve. (3)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 3.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="4"><Text Color="#0B0B7A7A7575" Style="Bold">INT. CASA DE ANA - NOCHE</Text></Paragraph>
+<Paragraph Type="Action"><Text>Las luces se apagan. Ana enciende una vela. (4)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 4.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Transition"><Text Color="#B0B026263F3F">CORTE A:</Text></Paragraph>
+<Paragraph Type="New Act"><Text Color="#1C1C5F5FB8B8" Style="Bold">ACTO 2: LA DEUDA</Text></Paragraph>
+<Paragraph Type="General"><Text Color="#6A6A3F3FA0A0" Style="Bold">SECUENCIA 2 - LA DEUDA</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="5"><Text Color="#0B0B7A7A7575" Style="Bold">EXT. PLAYA - ATARDECER</Text></Paragraph>
+<Paragraph Type="Action"><Text>Ana encuentra una carta escondida detrás del reloj. La lee dos veces, sin sentarse. (5)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 5.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="6"><Text Color="#0B0B7A7A7575" Style="Bold">INT. BAR - NOCHE</Text></Paragraph>
+<Paragraph Type="Action"><Text>Luis descarga cajas. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (6)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 6.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="7"><Text Color="#0B0B7A7A7575" Style="Bold">EXT. PUERTO - NOCHE</Text></Paragraph>
+<Paragraph Type="Action"><Text>El DIRECTOR cierra la carpeta. Ana no se mueve. (7)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 7.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="8"><Text Color="#0B0B7A7A7575" Style="Bold">INT. COCHE - NOCHE</Text></Paragraph>
+<Paragraph Type="Action"><Text>Las luces se apagan. Ana enciende una vela. (8)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 8.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Transition"><Text Color="#B0B026263F3F">CORTE A:</Text></Paragraph>
+<Paragraph Type="New Act"><Text Color="#1C1C5F5FB8B8" Style="Bold">ACTO 3: LA CASA</Text></Paragraph>
+<Paragraph Type="General"><Text Color="#6A6A3F3FA0A0" Style="Bold">SECUENCIA 3 - LA CASA</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="9"><Text Color="#0B0B7A7A7575" Style="Bold">INT. JUZGADO - DÍA</Text></Paragraph>
+<Paragraph Type="Action"><Text>Ana encuentra una carta escondida detrás del reloj. La lee dos veces, sin sentarse. (9)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 9.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="10"><Text Color="#0B0B7A7A7575" Style="Bold">EXT. CALLE - LLUVIA</Text></Paragraph>
+<Paragraph Type="Action"><Text>Luis descarga cajas. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (10)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 10.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="11"><Text Color="#0B0B7A7A7575" Style="Bold">INT. BAR - DÍA</Text></Paragraph>
+<Paragraph Type="Action"><Text>El DIRECTOR cierra la carpeta. Ana no se mueve. (11)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 11.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Scene Heading" Number="12"><Text Color="#0B0B7A7A7575" Style="Bold">EXT. CASA DE ANA - AMANECER</Text></Paragraph>
+<Paragraph Type="Action"><Text>Las luces se apagan. Ana enciende una vela. (12)</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">ANA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text Color="#6B6B7D7D2A2A">(en voz baja)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">¿Desde cuándo lo sabías? Número 12.</Text></Paragraph>
+<Paragraph Type="Character"><Text Color="#B3B354541E1E">LUIS (V.O.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text Color="#333342426B6B">Desde siempre. Créeme: «siempre» &amp; nunca.</Text></Paragraph>
+<Paragraph Type="Transition"><Text Color="#B0B026263F3F">CORTE A:</Text></Paragraph>
+<Paragraph Type="Transition"><Text Color="#B0B026263F3F">FUNDIDO A NEGRO.</Text></Paragraph>
+</Content>
+<TitlePage><Content>
+<Paragraph Alignment="Center" Type="Action"><Text>La casa</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Guionista: Lucía Vega</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Versión: 1.0</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Fecha: 2026-12-01</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Productora: Faro Films</Text></Paragraph>
+<Paragraph Alignment="Center" Type="Action"><Text>Tipo de metraje: Largometraje</Text></Paragraph>
+</Content></TitlePage>
+<ElementSettings Type="New Act"><FontSpec Font="Courier Final Draft" Size="12" Style="Bold+AllCaps"/><ParagraphSpec Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.50" RightIndent="7.50" SpaceBefore="24" Spacing="1" StartsNewPage="No"/></ElementSettings>
+<ElementSettings Type="Scene Heading"><FontSpec Font="Courier Final Draft" Size="12" Style="Bold+AllCaps"/><ParagraphSpec Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.50" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No"/></ElementSettings>
+<ElementSettings Type="Character"><FontSpec Font="Courier Final Draft" Size="12" Style="AllCaps"/><ParagraphSpec Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.50" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No"/></ElementSettings>
+<ElementSettings Type="Dialogue"><FontSpec Font="Courier Final Draft" Size="12"/><ParagraphSpec Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="2.50" RightIndent="6.00" SpaceBefore="0" Spacing="1" StartsNewPage="No"/></ElementSettings>
+<ElementSettings Type="Parenthetical"><FontSpec Font="Courier Final Draft" Size="12"/><ParagraphSpec Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="3.00" RightIndent="5.50" SpaceBefore="0" Spacing="1" StartsNewPage="No"/></ElementSettings>
+<ElementSettings Type="Transition"><FontSpec Font="Courier Final Draft" Size="12" Style="AllCaps"/><ParagraphSpec Alignment="Right" FirstIndent="0.00" Leading="Regular" LeftIndent="1.50" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No"/></ElementSettings>
+<ElementSettings Type="Action"><FontSpec Font="Courier Final Draft" Size="12"/><ParagraphSpec Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.50" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No"/></ElementSettings>
+<PageLayout BottomMargin="72" FooterMargin="36" HeaderMargin="36" TopMargin="72">
+<AutoCastList AddParentheses="Yes" AutomaticallyGenerate="Yes" CastListElement="Cast List"/></PageLayout>
+<MoreAndContinued><FontSpec Font="Courier Final Draft" Size="12"/>
+<DialogueBreaks AutomaticCharacterContinueds="Yes" BottomOfPage="Yes" DialogueBottom="(MÁS)" DialogueTop="(CONT.)" TopOfNext="Yes"/></MoreAndContinued>
+</FinalDraft>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="generator" content="GuionStudio">
+<title>La casa</title>
+<meta name="guionista" content="Lucía Vega">
+<meta name="version" content="1.0">
+<meta name="fecha" content="2026-12-01">
+<meta name="productora" content="Faro Films">
+<meta name="tipo de metraje" content="Largometraje">
+<meta name="titulo" content="La casa">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>html { background: #ebe9e4; }
+body { box-sizing: border-box; max-width: 8.5in; margin: 0.5in auto; padding: 1in 1in 1in 1.5in;
+  background: #fff; color: #1F1F1F; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 12pt;
+  line-height: 12pt; white-space: pre-wrap; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+header { text-align: center; white-space: normal; padding: 2.5in 0 1in; margin-bottom: 1in; border-bottom: 1px dashed #d5d0c6; }
+header h1 { font-size: 1.25em; text-transform: uppercase; margin: 0 0 2em; }
+header p { margin: 0; }
+.blank { height: 12pt; }
+.act, .seq, .scene, .character, .parenthetical { break-after: avoid; page-break-after: avoid; }
+[data-scene] { position: relative; }
+[data-scene]::before { content: attr(data-scene) '.'; position: absolute; right: 100%; margin-right: 0.5em; font-weight: 700; }
+.act { margin: 0 0in 0 0in; text-align: center; color: #1C5FB8; font-weight: 700; font-style: normal; border-bottom: 1px solid #1C5FB8; padding-bottom: 2pt; }
+.seq { margin: 0 0in 0 0in; text-align: center; color: #6A3FA0; font-weight: 700; font-style: normal; }
+.scene { margin: 0 0in 0 0in; text-align: left; color: #0B7A75; font-weight: 700; font-style: normal; }
+.character { margin: 0 0in 0 0in; text-align: center; color: #B3541E; font-weight: 400; font-style: normal; }
+.dialogue { margin: 0 1.5in 0 1in; text-align: left; color: #33426B; font-weight: 400; font-style: normal; }
+.parenthetical { margin: 0 2in 0 1.5in; text-align: left; color: #6B7D2A; font-weight: 400; font-style: normal; }
+.transition { margin: 0 0in 0 0in; text-align: right; color: #B0263F; font-weight: 400; font-style: normal; }
+.action { margin: 0 0in 0 0in; text-align: left; color: #1F1F1F; font-weight: 400; font-style: normal; }
+@media print { html { background: none; } body { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  header { border: 0; page-break-after: always; } @page { size: letter; margin: 1in 1in 1in 1.5in; } }</style></head><body>
+<header><h1>La casa</h1><p>Guionista: Lucía Vega</p><p>Versión: 1.0</p><p>Fecha: 2026-12-01</p><p>Productora: Faro Films</p><p>Tipo de metraje: Largometraje</p></header>
+<div class="transition">FADE IN:</div>
+<div class="blank"></div>
+<div class="act" style="margin-top: 12pt">ACTO 1: LA HERENCIA</div>
+<div class="blank"></div>
+<div class="seq" style="margin-top: 12pt">SECUENCIA 1 - LA HERENCIA</div>
+<div class="blank"></div>
+<div class="scene" data-scene="1">INT. CASA DE ANA - NOCHE</div>
+<div class="blank"></div>
+<div class="action">Ana encuentra <mark style="background:#FFF8BB;color:inherit">una carta escondida</mark> detrás del reloj. La lee dos veces, sin sentarse. (1)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 1.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue"><mark style="background:#D2EBD3;color:inherit">Desde siempre</mark>. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="2">EXT. PUERTO - DÍA</div>
+<div class="blank"></div>
+<div class="action"><mark style="background:#FFF8BB;color:inherit">Luis descarga cajas</mark>. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (2)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 2.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="3">INT. BANCO - DÍA</div>
+<div class="blank"></div>
+<div class="action">El DIRECTOR cierra la carpeta. Ana no se mueve. (3)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 3.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="4">INT. CASA DE ANA - NOCHE</div>
+<div class="blank"></div>
+<div class="action">Las luces se apagan. Ana enciende una vela. (4)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 4.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="transition">CORTE A:</div>
+<div class="blank"></div>
+<div class="act" style="margin-top: 12pt">ACTO 2: LA DEUDA</div>
+<div class="blank"></div>
+<div class="seq" style="margin-top: 12pt">SECUENCIA 2 - LA DEUDA</div>
+<div class="blank"></div>
+<div class="scene" data-scene="5">EXT. PLAYA - ATARDECER</div>
+<div class="blank"></div>
+<div class="action">Ana encuentra una carta escondida detrás del reloj. La lee dos veces, sin sentarse. (5)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 5.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="6">INT. BAR - NOCHE</div>
+<div class="blank"></div>
+<div class="action">Luis descarga cajas. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (6)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 6.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="7">EXT. PUERTO - NOCHE</div>
+<div class="blank"></div>
+<div class="action">El DIRECTOR cierra la carpeta. Ana no se mueve. (7)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 7.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="8">INT. COCHE - NOCHE</div>
+<div class="blank"></div>
+<div class="action">Las luces se apagan. Ana enciende una vela. (8)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 8.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="transition">CORTE A:</div>
+<div class="blank"></div>
+<div class="act" style="margin-top: 12pt">ACTO 3: LA CASA</div>
+<div class="blank"></div>
+<div class="seq" style="margin-top: 12pt">SECUENCIA 3 - LA CASA</div>
+<div class="blank"></div>
+<div class="scene" data-scene="9">INT. JUZGADO - DÍA</div>
+<div class="blank"></div>
+<div class="action">Ana encuentra una carta escondida detrás del reloj. La lee dos veces, sin sentarse. (9)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 9.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="10">EXT. CALLE - LLUVIA</div>
+<div class="blank"></div>
+<div class="action">Luis descarga cajas. Ana lo observa desde lejos; él finge no verla y sigue trabajando mientras cae la tarde sobre las grúas. (10)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 10.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="11">INT. BAR - DÍA</div>
+<div class="blank"></div>
+<div class="action">El DIRECTOR cierra la carpeta. Ana no se mueve. (11)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 11.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="scene" data-scene="12">EXT. CASA DE ANA - AMANECER</div>
+<div class="blank"></div>
+<div class="action">Las luces se apagan. Ana enciende una vela. (12)</div>
+<div class="blank"></div>
+<div class="character">ANA</div>
+<div class="parenthetical">(en voz baja)</div>
+<div class="dialogue">¿Desde cuándo lo sabías? Número 12.</div>
+<div class="blank"></div>
+<div class="character">LUIS (V.O.)</div>
+<div class="dialogue">Desde siempre. Créeme: «siempre» &amp; nunca.</div>
+<div class="blank"></div>
+<div class="transition">CORTE A:</div>
+<div class="blank"></div>
+<div class="transition">FUNDIDO A NEGRO.</div>
+<div class="blank"></div>
+</body></html>

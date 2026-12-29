@@ -1,0 +1,10 @@
+{\rtf1\ansi\ansicpg1252\deff0
+{\*\generator GuionStudio}
+{\info{\title La casa}{\author Luc\u237?a Vega}{\subject guionista: Luc\u237?a Vega | version: 1.0 | fecha: 2026-12-01 | productora: Faro Films | tipo de metraje: Largometraje | titulo: La casa}}
+{\fonttbl{\f0\fswiss Plus Jakarta Sans;}{\f1\froman Fraunces;}}
+{\colortbl;\red31\green31\blue31;\red107\green107\blue107;\red217\green214\blue207;}
+\paperw12240\paperh15840\margl1440\margr1440\margt1440\margb1440
+{\pard\plain\s1\f1\fs36\b\cf1\sa80 Sinopsis\par}
+{\pard\plain\s1\f0\fs18\cf2\brdrb\brdrs\brdrw10\brsp240\brdrcf3\sa360 T\u237?tulo: La casa \u183? Guionista: Luc\u237?a Vega \u183? Versi\u243?n: 1.0 \u183? Fecha: 2026-12-01 \u183? Productora: Faro Films \u183? Tipo de metraje: Largometraje\par}
+\pard\plain\f0\fs24\sl390\slmult1\cf1 Una mujer hereda una casa y una deuda.\par
+}

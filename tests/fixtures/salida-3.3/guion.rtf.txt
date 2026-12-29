@@ -1,0 +1,162 @@
+{\rtf1\ansi\ansicpg1252\deff0
+{\*\generator GuionStudio}
+{\info{\title La casa}{\author Luc\u237?a Vega}{\subject guionista: Luc\u237?a Vega | version: 1.0 | fecha: 2026-12-01 | productora: Faro Films | tipo de metraje: Largometraje | titulo: La casa}}
+{\fonttbl{\f0\fmodern Courier New;}}
+{\colortbl;\red176\green38\blue63;\red28\green95\blue184;\red106\green63\blue160;\red11\green122\blue117;\red31\green31\blue31;\red255\green248\blue187;\red179\green84\blue30;\red107\green125\blue42;\red51\green66\blue107;\red210\green235\blue211;}
+\paperw12240\paperh15840\margl2160\margr1440\margt1440\margb1440
+\sectd\titlepg\headery720{\header\pard\plain\qr\f0\fs24 \chpgn .\par}
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\qr\cf1 FADE IN:\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb240\sa0\keepn\li0\ri0\qc\brdrb\brdrs\brdrw10\brsp40\brdrcf2\cf2\b ACTO 1: LA HERENCIA\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb240\sa0\keepn\li0\ri0\qc\cf3\b SECUENCIA 1 - LA HERENCIA\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 1.\tab INT. CASA DE ANA - NOCHE\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Ana encuentra {\chcbpat6\cb6 una carta escondida} detr\u225?s del reloj. La lee dos veces, sin sentarse. (1)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 1.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 {\chcbpat10\cb10 Desde siempre}. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 2.\tab EXT. PUERTO - D\u205?A\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 {\chcbpat6\cb6 Luis descarga cajas}. Ana lo observa desde lejos; \u233?l finge no verla y sigue trabajando mientras cae la tarde sobre las gr\u250?as. (2)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 2.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 3.\tab INT. BANCO - D\u205?A\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 El DIRECTOR cierra la carpeta. Ana no se mueve. (3)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 3.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 4.\tab INT. CASA DE ANA - NOCHE\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Las luces se apagan. Ana enciende una vela. (4)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 4.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\qr\cf1 CORTE A:\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb240\sa0\keepn\li0\ri0\qc\brdrb\brdrs\brdrw10\brsp40\brdrcf2\cf2\b ACTO 2: LA DEUDA\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb240\sa0\keepn\li0\ri0\qc\cf3\b SECUENCIA 2 - LA DEUDA\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 5.\tab EXT. PLAYA - ATARDECER\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Ana encuentra una carta escondida detr\u225?s del reloj. La lee dos veces, sin sentarse. (5)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 5.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 6.\tab INT. BAR - NOCHE\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Luis descarga cajas. Ana lo observa desde lejos; \u233?l finge no verla y sigue trabajando mientras cae la tarde sobre las gr\u250?as. (6)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 6.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 7.\tab EXT. PUERTO - NOCHE\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 El DIRECTOR cierra la carpeta. Ana no se mueve. (7)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 7.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 8.\tab INT. COCHE - NOCHE\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Las luces se apagan. Ana enciende una vela. (8)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 8.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\qr\cf1 CORTE A:\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb240\sa0\keepn\li0\ri0\qc\brdrb\brdrs\brdrw10\brsp40\brdrcf2\cf2\b ACTO 3: LA CASA\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb240\sa0\keepn\li0\ri0\qc\cf3\b SECUENCIA 3 - LA CASA\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 9.\tab INT. JUZGADO - D\u205?A\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Ana encuentra una carta escondida detr\u225?s del reloj. La lee dos veces, sin sentarse. (9)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 9.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 10.\tab EXT. CALLE - LLUVIA\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Luis descarga cajas. Ana lo observa desde lejos; \u233?l finge no verla y sigue trabajando mientras cae la tarde sobre las gr\u250?as. (10)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 10.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 11.\tab INT. BAR - D\u205?A\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 El DIRECTOR cierra la carpeta. Ana no se mueve. (11)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 11.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\fi-720\tx0\ql\cf4\b 12.\tab EXT. CASA DE ANA - AMANECER\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\ql\cf5 Las luces se apagan. Ana enciende una vela. (12)\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 ANA\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li2160\ri2880\ql\cf8 (en voz baja)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 \u191?Desde cu\u225?ndo lo sab\u237?as? N\u250?mero 12.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\keepn\li0\ri0\qc\cf7 LUIS (V.O.)\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li1440\ri2160\ql\cf9 Desde siempre. Cr\u233?eme: \u171?siempre\u187? & nunca.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\qr\cf1 CORTE A:\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+\pard\plain\f0\fs24\sl-240\slmult0\sb0\sa0\li0\ri0\qr\cf1 FUNDIDO A NEGRO.\par
+\pard\plain\f0\fs24\sl-240\slmult0\par
+}
