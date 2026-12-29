@@ -572,8 +572,22 @@ class QuietSPAHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _from_window(self) -> bool:
+        """Solo la ventana del programa: ni otra web abierta en el navegador ni un dominio que apunte a este equipo."""
+        port = self.server.server_address[1]
+        own = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        return (
+            self.headers.get("Host", "") in own
+            and (origin is None or origin in {f"http://{h}" for h in own})
+            and self.headers.get("Sec-Fetch-Site", "same-origin") in ("same-origin", "none")
+        )
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path.startswith(("/api/", "/gs-media/")) and not self._from_window():
+            self._send_json(403, {"error": "Not allowed"})
+            return
         if parsed.path == "/api/local/status":
             self._send_json(
                 200,
@@ -698,6 +712,10 @@ class QuietSPAHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path != "/api/local/save":
             self._send_json(404, {"error": "Not found"})
+            return
+        if not self._from_window() or self.headers.get_content_type() != "application/json":
+            self.close_connection = True  # el cuerpo no se ha leído
+            self._send_json(403, {"error": "Not allowed"})
             return
 
         try:
