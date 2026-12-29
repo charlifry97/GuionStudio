@@ -1,4 +1,4 @@
-import { folderRequest, foldersBridge, fromBase64, toBase64 } from './lib/folderBridge';
+import { folderRequest, fromBase64, toBase64 } from './lib/folderBridge';
 import { MARKED_EXTS, marksToHighlights, readDocument } from './lib/importers';
 import { buildWorkspaceFile, sectionForPath, type Workspace } from './lib/exporters';
 import { isSmallChange } from './lib/similarity';
@@ -13,6 +13,8 @@ import {
   type ProjectLink,
 } from './lib/projectFile';
 import { hasUserWork } from './lib/sceneCards';
+// Aparte de la primera línea: es el punto de apoyo de los parches de Android y Apple
+import { foldersBridge } from './lib/folderBridge';
 import { MAX_UNDO, applyScriptEdit, redoScript, reorderScene, undoScript } from './lib/scriptEdits';
 import type { ExportFormat } from './types/guion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
