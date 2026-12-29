@@ -1106,6 +1106,30 @@ def save_pack(folder: Path, request: dict) -> Path:
     return target
 
 
+def profile_request(folder: Path, action: str, request: dict) -> dict:
+    """Perfil del escritor, con sus llaves: solo puede leerlo su usuario."""
+    file = folder / "perfil.json"
+    if action == "profile-write":
+        text = str(request.get("text", ""))
+        if len(text) > 100_000:
+            raise ValueError("El perfil ocupa demasiado")
+        json.loads(text)  # un texto que no vale no sustituye al que hay
+        folder.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=".perfil-", dir=str(folder))  # nace con permisos 600
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, file)
+        except BaseException:
+            Path(temporary).unlink(missing_ok=True)
+            raise
+    elif action != "profile-read":
+        raise ValueError("Acción desconocida")
+    return {"root": "", "entries": [], "notice": "", "text": file.read_text(encoding="utf-8") if file.exists() else ""}
+
+
 def _received(places: Path) -> tuple[str, list[str]]:
     """Carpeta elegida para los guiones recibidos y los archivos guardados con received-save."""
     try:
@@ -1228,6 +1252,8 @@ def folders_request(
     base: Path, request: dict, store: Path, destination: str | None = None
 ) -> tuple[dict, Path | None]:
     """Gestiona la Carpeta madre de un proyecto sin salir nunca de ella."""
+    if str(request.get("action") or "").startswith("profile-"):
+        return profile_request(store.parent, str(request["action"]), request), None
     if str(request.get("action") or "").startswith("received-"):
         return received_request(base, str(request["action"]), request, store, destination), None
     project = _folder_name(request.get("project", "")) or "Sin título"

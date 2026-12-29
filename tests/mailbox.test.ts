@@ -1,19 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker from '../buzon/worker.js';
+import { fakeKV } from './fakeBox';
 import { cancelLink, collectReturns, createLink, fetchPack, loadLinks, markTaken, openedLink, parseLink, rememberOpened, returnByLink, sendReturn } from '../src/lib/mailbox';
 
-/** KV de mentira, con caducidad y metadatos */
-function fakeKV() {
-  const all = new Map<string, { value: Uint8Array; metadata: unknown; ttl?: number }>();
-  const kv = {
-    async getWithMetadata(k: string) { const e = all.get(k); return { value: e ? e.value.slice().buffer : null, metadata: e?.metadata ?? null }; },
-    async get(k: string) { return (await kv.getWithMetadata(k)).value; },
-    async put(k: string, v: ArrayBuffer, o: { expirationTtl?: number; metadata?: unknown }) { all.set(k, { value: new Uint8Array(v).slice(), metadata: o.metadata, ttl: o.expirationTtl }); },
-    async delete(k: string) { all.delete(k); },
-    async list({ prefix }: { prefix: string }) { return { keys: [...all].filter(([k]) => k.startsWith(prefix)).sort().map(([name, e]) => ({ name, metadata: e.metadata })), list_complete: true }; },
-  };
-  return { kv, all };
-}
 const BOX = 'https://buzon.test';
 let all: ReturnType<typeof fakeKV>['all'];
 let env: Record<string, unknown>;
