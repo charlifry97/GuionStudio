@@ -115,6 +115,8 @@ export interface UndoEntry {
   pending?: Decision[];
   /** Tras cambiar el nombre de un personaje: cómo se llamaba su ficha */
   names?: Record<string, string>;
+  /** Tras aceptar una propuesta de una revisión: cómo estaba marcada */
+  marks?: { review: string; change: string; state?: 'yes' | 'no' | 'aside' }[];
 }
 
 // ── Decisiones pendientes al juntar dos versiones ──

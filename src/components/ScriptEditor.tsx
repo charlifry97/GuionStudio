@@ -72,6 +72,8 @@ interface ScriptEditorProps {
   highlights: HighlightsPayload;
   activeHighlight: string;
   highlightFilter: string | null;
+  /** Comienzo de las líneas con comentarios sin resolver */
+  noted?: Set<number>;
   characters: string[];
   locations: string[];
   canUndo: boolean;
@@ -215,6 +217,7 @@ export function ScriptEditor({
   highlights,
   activeHighlight,
   highlightFilter,
+  noted,
   characters,
   locations,
   canUndo,
@@ -1056,6 +1059,8 @@ export function ScriptEditor({
         fontStyle: isItalic ? 'italic' : 'normal',
         paddingLeft: `${lineLayout.pad}ch`,
         whiteSpace: 'pre',
+        // Raya al margen: esta línea tiene un comentario
+        boxShadow: noted?.has(lineStart) ? '-5px 0 0 -1px rgb(245, 212, 9)' : undefined,
       };
 
       if (overlapping.length === 0 && lineSpellErrors.length === 0) {
@@ -1135,6 +1140,7 @@ export function ScriptEditor({
     classified,
     layout,
     highlights,
+    noted,
     colorMap,
     paper.text,
     isDarkPaper,

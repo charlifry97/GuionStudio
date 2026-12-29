@@ -119,6 +119,13 @@ import { BackupsDialog } from './components/BackupsDialog';
 import { MergeDialog, PendingBanner } from './components/MergeDialog';
 import { LanSyncDialog } from './components/LanSyncDialog';
 import { MotherFolder } from './components/MotherFolder';
+import { PackDialog, ReturnDialog, UnpackDialog } from './components/ReviewDialogs';
+import { ReviewView } from './components/ReviewView';
+import { btnPrimary, btnSecondary } from './components/Modals';
+import { loadMyName } from './lib/collaborators';
+import { findSpot, readComments } from './lib/comments';
+import { REVIEW_DICT } from './lib/i18nReview';
+import { PACK_EXT, importReturn, openPack, readPack, reviewingOf, signReview, waitingOf, type ReturnPack, type SendPack } from './lib/review';
 
 // Ancho guardado del panel de estructura, antes del primer dibujo
 applyStructureWidth();
@@ -159,6 +166,9 @@ type ActiveModal =
   | { type: 'backups'; titles: string[] }
   | { type: 'merge'; docId: string }
   | { type: 'quit-unsaved' }
+  | { type: 'pack'; docId: string }
+  | { type: 'give-back'; docId: string }
+  | { type: 'unpack'; raw: string }
   | { type: 'templates' };
 
 function eventMatchesAccel(e: KeyboardEvent, accel: string): boolean {
@@ -206,6 +216,7 @@ export default function App() {
   );
   const [uiLang, setUiLang] = useState<UILanguage>(() => loadUILanguage());
   const t = UI_DICT[uiLang];
+  const rt = REVIEW_DICT[uiLang];
   const [shortcuts, setShortcuts] = useState<Record<string, string>>(() => loadShortcuts());
   const [spellEnabled, setSpellEnabled] = useState<boolean>(() => loadSpellEnabled());
   const [spellLang, setSpellLang] = useState<SpellLanguage>(() => loadSpellLanguage());
@@ -495,6 +506,67 @@ export default function App() {
     setModal({ type: 'templates' });
   }, []);
 
+  // ── Revisión con otras personas ──
+  /** Proyecto propio que se está mirando con sus comentarios y propuestas */
+  const [reviewDoc, setReviewDoc] = useState<string | null>(null);
+  const [reviewJump, setReviewJump] = useState<{ start: number; token: number } | null>(null);
+  const [hiddenReview, setHiddenReview] = useState<Record<string, string>>({});
+  const openReview = useCallback((docId: string, at = 0) => {
+    setReviewDoc(docId);
+    if (at > 0) setReviewJump({ start: at, token: Date.now() });
+  }, []);
+  const others = useMemo(() => (activeDoc ? reviewingOf(activeDoc) : null), [activeDoc?.extra]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inReview = Boolean(activeDoc && (others || reviewDoc === activeDoc.id));
+  const inReviewRef = useRef(false);
+  inReviewRef.current = inReview;
+  const waiting = useMemo(() => (activeDoc && !others ? waitingOf(activeDoc, loadMyName() || activeDoc.metadata.guionista) : null), [activeDoc?.extra, others]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const noted = useMemo(() => {
+    if (!activeDoc?.extra.comments || inReview) return undefined;
+    const spot = findSpot(activeDoc);
+    return new Set(Object.values(readComments(activeDoc)).flatMap((c) => (c.done ? [] : (spot(c)?.start ?? []))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDoc?.content, activeDoc?.cards, activeDoc?.extra, inReview]);
+
+  const startReview = (pack: SendPack, me: string) => {
+    setModal({ type: 'none' });
+    // El mismo paquete otra vez: se sigue donde se dejó
+    const open = docsRef.current.find((d) => reviewingOf(d)?.id === pack.id);
+    if (open) return setActiveTabId(open.id);
+    const saved = recents.find((e) => (e.project.reviewing as { id?: string } | undefined)?.id === pack.id);
+    if (saved) return handleOpenRecent(saved);
+    const doc = openPack(pack, me);
+    // Título aparte: ni su carpeta ni sus copias se confunden con las de un proyecto propio
+    const title = `${doc.projectTitle || t.common.untitled} (${pack.from || rt.someone})`;
+    setDocs((prev) => [...prev, { ...doc, projectTitle: title }]);
+    setActiveTabId(doc.id);
+  };
+  /** El proyecto de este equipo al que pertenece una devolución: abierto o en Recientes */
+  const findReturned = (pack: ReturnPack): ProjectDocument | null => {
+    const open = docsRef.current.find((d) => importReturn(d, pack));
+    if (open) return open;
+    const entry = recents.find((e) => importReturn(createDocFromProject(e.project), pack));
+    return entry ? createDocFromProject(entry.project) : null;
+  };
+  const bringReturn = (pack: ReturnPack) => {
+    setModal({ type: 'none' });
+    const place = (id: string) => {
+      updateDoc(id, (d) => importReturn(d, pack)?.doc ?? d);
+      setActiveTabId(id);
+      openReview(id);
+      notify(rt.incorporated(pack.me || rt.someone));
+    };
+    const open = docsRef.current.find((d) => importReturn(d, pack));
+    if (open) return place(open.id);
+    const entry = recents.find((e) => importReturn(createDocFromProject(e.project), pack));
+    if (!entry) return;
+    handleOpenRecent(entry);
+    window.setTimeout(() => {
+      const doc = docsRef.current.find((d) => importReturn(d, pack));
+      if (doc) place(doc.id);
+    }, 0);
+  };
+
   const fillFolderRef = useRef<(doc: ProjectDocument) => Promise<void>>(async () => {});
   const handleCreateFromTemplate = useCallback(
     (template: ScriptTemplate, sourceEl?: HTMLElement | null) => {
@@ -564,12 +636,13 @@ export default function App() {
     [notify, openAsCopy, t]
   );
 
-  const handleFileChosen = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      e.target.value = '';
-      if (!file) {
+  const openFile = useCallback(
+    async (file: File) => {
+      // Un paquete para revisar se reconoce por lo que lleva dentro: el correo puede cambiarle el nombre
+      const text = await file.text().catch(() => '');
+      if (file.name.toLowerCase().endsWith(`.${PACK_EXT}`) || readPack(text)) {
         openSourceRef.current = null;
+        setModal({ type: 'unpack', raw: text });
         return;
       }
 
@@ -654,6 +727,33 @@ export default function App() {
     },
     [docs, launchEnvelope, notify, showIfOpen, t.toasts.alreadyOpen, t.toasts.readFileFailed]
   );
+  const handleFileChosen = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) void openFile(file);
+    else openSourceRef.current = null;
+  };
+
+  // Un paquete también se puede arrastrar hasta la ventana
+  useEffect(() => {
+    const isFile = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes('Files'));
+    const over = (e: DragEvent) => {
+      if (isFile(e) && !(e.target as Element | null)?.closest?.('[data-drop]')) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      const file = [...(e.dataTransfer?.files ?? [])].find((f) => f.name.toLowerCase().endsWith(`.${PACK_EXT}`));
+      if (e.defaultPrevented || !isFile(e)) return;
+      // Sin esto, soltar cualquier archivo cambiaría la página del programa por ese archivo
+      e.preventDefault();
+      if (file) void openFile(file);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  }, [openFile]);
 
   const handleOpenLocalProject = useCallback(
     async (item: LocalProjectSummary, sourceEl?: HTMLElement | null) => {
@@ -1324,6 +1424,7 @@ export default function App() {
       for (const doc of only ? [only] : docsRef.current) {
         // Quien no usa la Carpeta madre no se encuentra carpetas nuevas
         const inFolder = Object.values(syncedRef.current[doc.id] ?? {}).some(Boolean);
+        if (reviewingOf(doc)) continue;
         if (!waiting && (keepModified || !doc.modified) && (inFolder || isLinked(doc.projectId)))
           track(saveProjectFile(doc, closing));
         for (const [key, current] of Object.entries(syncedRef.current[doc.id] ?? {})) {
@@ -1399,7 +1500,7 @@ export default function App() {
       await new Promise((resolve) => window.setTimeout(resolve, 0));
       for (const id of fromRecents.current) {
         const doc = docsRef.current.find((d) => d.id === id);
-        if (!doc || doc.unidentified || isLinked(doc.projectId)) continue;
+        if (!doc || reviewingOf(doc) || doc.unidentified || isLinked(doc.projectId)) continue;
         if (await linkExisting(serializeProject(doc), { newer: recovered.current.has(id) })) checkFolderFilesRef.current(docsRef.current.find((d) => d.id === id));
       }
     };
@@ -1712,6 +1813,8 @@ export default function App() {
   const handleSearchJump = useCallback(
     (match: SearchMatch) => {
       if (!activeDoc) return;
+      if (inReviewRef.current && match.source === 'Guion') return setReviewJump({ start: match.start, token: Date.now() });
+      setReviewDoc(null);
       if (match.source === 'Guion') {
         updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'script', highlightFilter: null }));
         setScriptJump({ start: match.start, end: match.end, token: Date.now() });
@@ -1784,7 +1887,7 @@ export default function App() {
           if (activeDoc) updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'story' }));
           break;
         case 'find-replace':
-          if (activeDoc && activeDoc.viewMode === 'script') setModal({ type: 'find-replace' });
+          if (activeDoc && activeDoc.viewMode === 'script' && !inReviewRef.current) setModal({ type: 'find-replace' });
           break;
         case 'spellcheck':
           setModal({ type: 'spellcheck' });
@@ -1803,6 +1906,22 @@ export default function App() {
           break;
         case 'merge':
           if (activeDoc) openMerge(activeDoc.id);
+          break;
+        case 'review':
+          if (activeDoc) {
+            // Se abre por donde se estaba escribiendo
+            const at = document.querySelector<HTMLTextAreaElement>('textarea.gs-editor-layer')?.selectionStart ?? 0;
+            openReview(activeDoc.id, at);
+          }
+          break;
+        case 'pack':
+          if (activeDoc) setModal({ type: 'pack', docId: activeDoc.id });
+          break;
+        case 'give-back':
+          if (activeDoc) setModal({ type: 'give-back', docId: activeDoc.id });
+          break;
+        case 'unpack':
+          handleOpenFileTrigger();
           break;
         case 'lan-sync':
           setLanSyncOpen(true);
@@ -1826,6 +1945,8 @@ export default function App() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (modal.type !== 'none') return;
+      // En la revisión no está el editor: sus atajos actuarían sobre un texto que no se ve
+      const editing = !inReviewRef.current;
 
       const check = (id: string) => eventMatchesAccel(e, shortcuts[id] ?? '');
 
@@ -1862,10 +1983,10 @@ export default function App() {
       } else if (check('view-story') && activeDoc) {
         e.preventDefault();
         updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'story' }));
-      } else if (check('find-replace') && activeDoc && activeDoc.viewMode === 'script') {
+      } else if (check('find-replace') && editing && activeDoc && activeDoc.viewMode === 'script') {
         e.preventDefault();
         setModal({ type: 'find-replace' });
-      } else if (check('highlight-apply') && activeDoc && activeDoc.viewMode === 'script') {
+      } else if (check('highlight-apply') && editing && activeDoc && activeDoc.viewMode === 'script') {
         const sel = window.getSelection()?.toString();
         const ta = document.activeElement as HTMLTextAreaElement | null;
         if (ta && ta.tagName === 'TEXTAREA' && ta.selectionEnd > ta.selectionStart) {
@@ -1874,7 +1995,7 @@ export default function App() {
         } else if (!sel) {
           notify(t.editor.selectTextToHighlight);
         }
-      } else if (check('highlight-clear') && activeDoc && activeDoc.viewMode === 'script') {
+      } else if (check('highlight-clear') && editing && activeDoc && activeDoc.viewMode === 'script') {
         const ta = document.activeElement as HTMLTextAreaElement | null;
         if (ta && ta.tagName === 'TEXTAREA' && ta.selectionEnd > ta.selectionStart) {
           e.preventDefault();
@@ -1932,16 +2053,19 @@ export default function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".guion,.json,.fountain,.txt,.fdx"
+        accept=".guion,.guionpack,.json,.fountain,.txt,.fdx"
         onChange={handleFileChosen}
         className="hidden"
       />
 
       <TopBar
         activeDoc={activeDoc}
+        reviewing={Boolean(others)}
+        inReview={inReview}
         sidebarVisible={sidebarVisible}
         onToggleSidebar={() => setSidebarVisible((v) => !v)}
         onChangeViewMode={(mode: ViewMode) => {
+          setReviewDoc(null);
           if (activeDoc) updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: mode }));
         }}
         onChangeTitle={(next) => {
@@ -1999,6 +2123,18 @@ export default function App() {
         />
       )}
 
+      {activeDoc && waiting && !inReview && hiddenReview[activeDoc.id] !== waiting.mark && (
+        <div role="status" className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-xs border-b border-[var(--gs-border)] bg-sky-100 text-sky-950 dark:bg-sky-950 dark:text-sky-100">
+          <span className="flex-1 min-w-[12rem]">{rt.banner(waiting.who || rt.someone, waiting.comments, waiting.changes)}</span>
+          <button type="button" className="gs-press h-7 px-3 rounded-md font-semibold bg-sky-950 text-sky-50 dark:bg-sky-100 dark:text-sky-950 cursor-pointer" onClick={() => openReview(activeDoc.id)}>
+            {rt.see}
+          </button>
+          <button type="button" className="gs-press h-7 px-2 rounded-md underline underline-offset-2 cursor-pointer" onClick={() => setHiddenReview((prev) => ({ ...prev, [activeDoc.id]: waiting.mark }))}>
+            {rt.hide}
+          </button>
+        </div>
+      )}
+
       <main
         className="flex-1 min-h-0 flex overflow-hidden transition-opacity duration-150"
         data-veiled={workspaceVeiled || undefined}
@@ -2024,6 +2160,31 @@ export default function App() {
               localProjects={localProjects}
               onOpenLocalProject={(item, sourceEl) => void handleOpenLocalProject(item, sourceEl)}
               onRefreshLocal={() => void scanLocalFiles()}
+            />
+          </div>
+        ) : inReview ? (
+          <div key={`view-review-${activeDoc.id}`} className="gs-view-swap flex-1 min-w-0 flex overflow-hidden">
+            <ReviewView
+              doc={activeDoc}
+              me={others?.me || loadMyName() || activeDoc.metadata.guionista}
+              zoom={zoom}
+              paper={paper}
+              darkPaper={isDarkPaper}
+              jump={reviewJump}
+              onJumpConsumed={() => setReviewJump(null)}
+              onUpdate={(change) => updateDoc(activeDoc.id, change)}
+              notify={notify}
+              onBack={others ? undefined : () => setReviewDoc(null)}
+              actions={
+                others ? (
+                  <button type="button" className={btnPrimary} onClick={() => setModal({ type: 'give-back', docId: activeDoc.id })}>{rt.giveBack}</button>
+                ) : (
+                  <>
+                    <button type="button" className={btnSecondary} onClick={() => handleOpenFileTrigger()}>{rt.unpack}</button>
+                    <button type="button" className={btnPrimary} onClick={() => setModal({ type: 'pack', docId: activeDoc.id })}>{rt.pack}</button>
+                  </>
+                )
+              }
             />
           </div>
         ) : activeDoc.viewMode === 'script' ? (
@@ -2057,6 +2218,7 @@ export default function App() {
               highlights={activeDoc.highlights}
               activeHighlight={activeDoc.activeHighlight}
               highlightFilter={activeDoc.highlightFilter}
+              noted={noted}
               characters={names}
               locations={parsed.locations}
               canUndo={activeDoc.undoStack.length > 0}
@@ -2337,6 +2499,8 @@ export default function App() {
           onSaveProject={async () => {
             const { project } = modal;
             const open = docsRef.current.find((d) => d.projectId === project.project_id);
+            // El guion de otra persona no va a la Carpeta madre
+            if (project.reviewing) return;
             if (open) await saveProjectFile(open);
             // Desde Recientes puede ser más antiguo que el de la carpeta: solo se crea si falta
             else await writeProjectFile(project, { onlyNew: true });
@@ -2514,6 +2678,27 @@ export default function App() {
           anchor={document.querySelector<HTMLElement>('button[aria-label="' + t.topBar.menuTooltip + '"]')}
           onClose={() => setLanSyncOpen(false)}
         />
+      )}
+
+      {(modal.type === 'pack' || modal.type === 'give-back') &&
+        (() => {
+          const doc = docs.find((d) => d.id === modal.docId);
+          const onClose = () => setModal({ type: 'none' });
+          if (!doc) return null;
+          if (modal.type === 'pack') return <PackDialog doc={doc} onClose={onClose} />;
+          return (
+            <ReturnDialog
+              doc={doc}
+              onSign={(name) => {
+                updateDoc(doc.id, (d) => signReview(d, name));
+                return signReview(doc, name);
+              }}
+              onClose={onClose}
+            />
+          );
+        })()}
+      {modal.type === 'unpack' && (
+        <UnpackDialog raw={modal.raw} find={findReturned} onOpen={startReview} onImport={bringReturn} onClose={() => setModal({ type: 'none' })} />
       )}
 
       {modal.type === 'templates' && (

@@ -1051,6 +1051,27 @@ BACKUPS_FOLDER = "Copias de seguridad"
 _BACKUP_RE = re.compile(r"(?!\.)[\w .-]+\.gscopia")
 
 
+# ── Paquetes para revisar ──
+# También junto a la Carpeta madre: son para mandarlos, no parte del proyecto.
+SENT_FOLDER = "Enviados"
+_PACK_RE = re.compile(r"(?!\.)[^/\\\x00-\x1f]+\.guionpack")
+
+
+def save_pack(folder: Path, request: dict) -> Path:
+    """Guarda un paquete sin pisar los anteriores."""
+    name = str(request.get("name", ""))
+    if not _PACK_RE.fullmatch(name):
+        raise ValueError("Nombre de paquete no válido")
+    data = base64.b64decode(request.get("data", ""))
+    folder.mkdir(parents=True, exist_ok=True)
+    stem, target, count = name[: -len(".guionpack")], folder / name, 2
+    while target.exists():
+        target = folder / f"{stem} ({count}).guionpack"
+        count += 1
+    target.write_bytes(data)
+    return target
+
+
 def backups_request(folder: Path, action: str, request: dict) -> dict:
     """Guarda, lee, borra o lista las copias de seguridad de un proyecto."""
     extra: dict = {}
@@ -1151,6 +1172,11 @@ def folders_request(
             raise ValueError(f"No encuentro {root}. Conecta el disco o elige otra ubicación")
         reply = backups_request(root.parent / BACKUPS_FOLDER, action, request)
         return {"root": str(root), "entries": [], "notice": "", **reply}, None
+    if action == "send-file":
+        if saved and not root.exists():
+            raise ValueError(f"No encuentro {root}. Conecta el disco o elige otra ubicación")
+        sent = save_pack(root.parent / SENT_FOLDER, request)
+        return {"root": str(root), "entries": [], "notice": "", "saved": sent.name}, sent.parent
 
     if action == "move" and destination:
         target = (Path(destination) / project / "Carpeta madre").resolve()
@@ -2299,7 +2325,7 @@ def main() -> int:
             if decision_type == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION:
                 nav = decision.get_navigation_action()
                 uri = nav.get_request().get_uri() if nav and nav.get_request() else None
-                if uri and uri.startswith(("http://", "https://")) and not uri.startswith(server.url):
+                if uri and uri.startswith(("http://", "https://", "mailto:")) and not uri.startswith(server.url):
                     Gtk.UriLauncher.new(uri).launch(self, None, None, None)
                     decision.ignore()
                     return True

@@ -1,0 +1,312 @@
+// Empaquetar, desempaquetar y devolver: el guion viaja en un archivo por el medio que cada uno use.
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Mail, MessageCircle, Share2, X } from 'lucide-react';
+import { useI18n } from '../contexts/I18nContext';
+import { isMobileApp } from '../lib/androidBridge';
+import { contactLink, forgetCollaborator, loadCollaborators, loadMyName, rememberCollaborator, saveMyName } from '../lib/collaborators';
+import { readComments } from '../lib/comments';
+import { triggerDownload } from '../lib/exporters';
+import { folderRequest, foldersBridge, toBase64 } from '../lib/folderBridge';
+import { REVIEW_DICT } from '../lib/i18nReview';
+import { safeFileStem } from '../lib/parser';
+import {
+  PACK_EXT, importReturn, makePack, makeReturn, ownChanges, readPack, reviewingOf, type Include, type Pack, type ReturnPack, type SendPack,
+} from '../lib/review';
+import { openWithPassword, sealWithPassword, type Sealed } from '../lib/seal';
+import type { ProjectDocument } from '../types/guion';
+import { ModalFrame, btnPrimary, btnSecondary, inputCls } from './Modals';
+
+const useReviewText = () => {
+  const { t, lang } = useI18n();
+  return { t, r: REVIEW_DICT[lang] };
+};
+
+const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+  <label className="flex flex-col gap-1">
+    <span className="text-xs font-medium">{label}</span>
+    {children}
+  </label>
+);
+const problem = 'text-xs font-medium text-red-700 dark:text-red-300';
+
+interface Sent {
+  file: string;
+  raw: string;
+  /** Se ha abierto la carpeta donde está */
+  shown: boolean;
+}
+
+/** Guarda el paquete: en el ordenador, junto a la Carpeta madre; si no, como una descarga */
+async function deliver(pack: Pack, project: string, stem: string, password: string): Promise<Sent> {
+  const plain = JSON.stringify(pack);
+  const raw = password ? JSON.stringify({ application: 'GuionStudio', pack: 1, sealed: await sealWithPassword(plain, password) }) : plain;
+  const name = `${safeFileStem(stem) || 'Guion'}.${PACK_EXT}`;
+  if (foldersBridge() && !isMobileApp()) {
+    const { saved } = await folderRequest(project, 'send-file', { name, data: toBase64(new TextEncoder().encode(raw)) });
+    return { file: saved ?? name, raw, shown: true };
+  }
+  triggerDownload(raw, name, 'application/octet-stream');
+  return { file: name, raw, shown: false };
+}
+
+function SentStep({ sent, contact, subject, onClose }: { sent: Sent; contact: string; subject: string; onClose: () => void }) {
+  const { r } = useReviewText();
+  const link = contactLink(contact, subject, r.mailBody(sent.file));
+  const file = useMemo(() => new File([sent.raw], sent.file, { type: 'application/octet-stream' }), [sent]);
+  const canShare = Boolean(navigator.canShare?.({ files: [file] }));
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <p role="status" className="font-medium break-words">{r.saved(sent.file)}</p>
+      <p>{sent.shown ? r.dragIt : r.attachIt}</p>
+      <div className="flex flex-wrap justify-end gap-2">
+        {canShare && (
+          <button type="button" className={btnSecondary} onClick={() => void navigator.share({ files: [file] }).catch(() => undefined)}>
+            <Share2 className="w-3.5 h-3.5" /> {r.share}
+          </button>
+        )}
+        {link && (
+          <a href={link.url} target="_blank" rel="noreferrer" className={btnSecondary}>
+            {link.kind === 'mail' ? <Mail className="w-3.5 h-3.5" /> : <MessageCircle className="w-3.5 h-3.5" />} {link.kind === 'mail' ? r.mail : r.whatsapp}
+          </a>
+        )}
+        <button type="button" className={btnPrimary} onClick={onClose}>{r.close}</button>
+      </div>
+    </div>
+  );
+}
+
+function Buttons({ onClose, action, busy, disabled }: { onClose: () => void; action: string; busy?: boolean; disabled?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-1 pt-3 border-t border-[var(--gs-border)] flex justify-end gap-2">
+      <button type="button" onClick={onClose} className={btnSecondary}>{t.common.cancel}</button>
+      <button type="submit" className={btnPrimary} disabled={busy || disabled}>{action}</button>
+    </div>
+  );
+}
+
+export function PackDialog({ doc, onClose }: { doc: ProjectDocument; onClose: () => void }) {
+  const { r } = useReviewText();
+  const [people, setPeople] = useState(loadCollaborators);
+  const [to, setTo] = useState(people[0]?.name ?? '');
+  const [role, setRole] = useState(people[0]?.role ?? '');
+  const [contact, setContact] = useState(people[0]?.contact ?? '');
+  const [from, setFrom] = useState(() => loadMyName() || doc.metadata.guionista || '');
+  const [mode, setMode] = useState<'comment' | 'edit'>('comment');
+  const [include, setInclude] = useState<Include>({ story: true, people: true, cards: false, comments: false });
+  const [message, setMessage] = useState('');
+  const [password, setPassword] = useState('');
+  const [sent, setSent] = useState<Sent | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      saveMyName(from);
+      const pack = makePack(doc, { from: from.trim(), to: to.trim(), mode, message: message.trim(), include });
+      setSent(await deliver(pack, doc.projectTitle, [doc.projectTitle, to.trim()].filter(Boolean).join(' - '), password));
+      rememberCollaborator({ name: to, role, contact });
+    } catch (e) {
+      setError(`${r.failed} ${e instanceof Error ? e.message : ''}`);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <ModalFrame title={r.packTitle} subtitle={sent ? undefined : r.packIntro} onClose={onClose}>
+      {sent ? (
+        <SentStep sent={sent} contact={contact} subject={r.mailSubject(doc.projectTitle)} onClose={onClose} />
+      ) : (
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3.5 text-sm">
+          {people.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5">
+              {people.slice(0, 8).map((p) => (
+                <li key={p.name} className={`inline-flex items-center rounded-lg border border-[var(--gs-border)] ${p.name === to ? 'bg-black/12 dark:bg-white/16 font-semibold' : ''}`}>
+                  <button type="button" aria-pressed={p.name === to} className="h-8 pl-2.5 text-xs cursor-pointer max-w-48 truncate" onClick={() => { setTo(p.name); setRole(p.role ?? ''); setContact(p.contact ?? ''); }}>
+                    {p.name}{p.role ? ` · ${p.role}` : ''}
+                  </button>
+                  <button type="button" aria-label={r.forget(p.name)} title={r.forget(p.name)} className="w-7 h-8 inline-flex items-center justify-center cursor-pointer text-[var(--gs-muted)] hover:text-[var(--gs-text)]" onClick={() => setPeople(forgetCollaborator(p.name))}>
+                    <X className="w-3 h-3" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label={r.to}><input required maxLength={80} value={to} placeholder={r.toHint} onChange={(e) => setTo(e.target.value)} className={inputCls} /></Field>
+            <Field label={r.yourName}><input required maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} /></Field>
+            <Field label={`${r.role} · ${r.optional}`}><input maxLength={80} value={role} onChange={(e) => setRole(e.target.value)} className={inputCls} /></Field>
+            <Field label={`${r.contact} · ${r.optional}`}><input maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} className={inputCls} /></Field>
+          </div>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="text-xs font-medium mb-1">{r.may}</legend>
+            {(['comment', 'edit'] as const).map((m) => (
+              <label key={m} className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="gs-pack-mode" checked={mode === m} onChange={() => setMode(m)} /> {m === 'comment' ? r.mayComment : r.mayEdit}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="text-xs font-medium mb-1">{r.include}</legend>
+            <div className="grid sm:grid-cols-2 gap-1.5">
+              {(Object.keys(include) as (keyof Include)[]).map((k) => (
+                <label key={k} className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={include[k]} onChange={(e) => setInclude({ ...include, [k]: e.target.checked })} /> {r.parts[k]}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-[var(--gs-muted)]">{r.noMedia}</p>
+          </fieldset>
+          <Field label={`${r.message} · ${r.optional}`}>
+            <textarea rows={2} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} className={`${inputCls} h-auto py-2 resize-y`} />
+          </Field>
+          <Field label={`${r.password} · ${r.optional}`}>
+            <input type="text" autoComplete="off" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+          </Field>
+          <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
+          {error && <p role="alert" className={problem}>{error}</p>}
+          <Buttons onClose={onClose} action={r.saveFile} busy={busy} disabled={!to.trim() || !from.trim()} />
+        </form>
+      )}
+    </ModalFrame>
+  );
+}
+
+export function ReturnDialog({ doc, onSign, onClose }: { doc: ProjectDocument; onSign: (name: string) => ProjectDocument; onClose: () => void }) {
+  const { r } = useReviewText();
+  const reviewing = reviewingOf(doc)!;
+  const [me, setMe] = useState(reviewing.me);
+  const [password, setPassword] = useState('');
+  const [sent, setSent] = useState<Sent | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [comments, changes] = useMemo(() => {
+    const known = new Set(reviewing.sent);
+    const own = Object.entries(readComments(doc)).reduce((n, [id, c]) => n + (known.has(id) ? Object.values(c.replies ?? {}).filter((x) => x.at > reviewing.at && x.by === reviewing.me).length : 1), 0);
+    return [own, ownChanges(doc).length];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc]);
+  const title = reviewing.base.title;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      saveMyName(me);
+      setSent(await deliver(makeReturn(onSign(me.trim())), doc.projectTitle, r.backFile(title, me.trim()), password));
+    } catch (e) {
+      setError(`${r.failed} ${e instanceof Error ? e.message : ''}`);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <ModalFrame title={r.returnTitle} subtitle={sent ? undefined : r.returnIntro(reviewing.from, comments, changes)} onClose={onClose}>
+      {sent ? (
+        <SentStep sent={sent} contact="" subject={r.backSubject(title)} onClose={onClose} />
+      ) : !comments && !changes ? (
+        <p className="text-sm">{r.nothingYet}</p>
+      ) : (
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3.5 text-sm">
+          <Field label={r.yourName}><input required maxLength={80} value={me} onChange={(e) => setMe(e.target.value)} className={inputCls} /></Field>
+          <Field label={`${r.password} · ${r.optional}`}>
+            <input type="text" autoComplete="off" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+          </Field>
+          <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
+          {error && <p role="alert" className={problem}>{error}</p>}
+          <Buttons onClose={onClose} action={r.saveFile} busy={busy} disabled={!me.trim()} />
+        </form>
+      )}
+    </ModalFrame>
+  );
+}
+
+export function UnpackDialog({
+  raw,
+  find,
+  onOpen,
+  onImport,
+  onClose,
+}: {
+  raw: string;
+  /** El proyecto de este equipo al que pertenece lo que vuelve */
+  find: (pack: ReturnPack) => ProjectDocument | null;
+  onOpen: (pack: SendPack, me: string) => void;
+  onImport: (pack: ReturnPack) => void;
+  onClose: () => void;
+}) {
+  const { r } = useReviewText();
+  const outer = useMemo(() => readPack(raw), [raw]);
+  const [opened, setOpened] = useState<Pack | null>(null);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [typed, setMe] = useState<string | null>(null);
+  const locked = outer && 'locked' in outer ? outer.locked : null;
+  const pack = opened ?? (outer && !('locked' in outer) ? outer : null);
+  const me = typed ?? loadMyName(pack?.kind === 'send' ? pack.to : '');
+  const target = useMemo(() => (pack?.kind === 'return' ? find(pack) : null), [pack]); // eslint-disable-line react-hooks/exhaustive-deps
+  const brings = useMemo(() => (target && pack ? importReturn(target, pack) : null), [target, pack]);
+
+  const unlock = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const text = await openWithPassword(locked as Sealed, password);
+    const inside = text === null ? null : readPack(text);
+    if (inside && !('locked' in inside)) setOpened(inside);
+    else setError(text === null ? r.badPassword : r.notPack);
+    setBusy(false);
+  };
+
+  let body: ReactNode;
+  if (pack?.kind === 'send')
+    body = (
+      <form
+        className="flex flex-col gap-3.5 text-sm"
+        onSubmit={(e) => {
+          e.preventDefault();
+          saveMyName(me);
+          onOpen(pack, me.trim());
+        }}
+      >
+        <p>{r.sentBy(pack.from)}</p>
+        <p className="text-base font-semibold break-words">{pack.project.title}</p>
+        {pack.message && <p className="whitespace-pre-wrap break-words">«{pack.message}»</p>}
+        <p className="text-xs text-[var(--gs-muted)]">{pack.mode === 'edit' ? r.canEdit : r.canComment}</p>
+        <Field label={r.yourName}><input required autoFocus maxLength={80} value={me} onChange={(e) => setMe(e.target.value)} className={inputCls} /></Field>
+        <Buttons onClose={onClose} action={r.openReview} disabled={!me.trim()} />
+      </form>
+    );
+  else if (pack)
+    body = (
+      <form
+        className="flex flex-col gap-3 text-sm"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onImport(pack);
+        }}
+      >
+        <p>{r.returnedBy(pack.me)}</p>
+        <p className="text-base font-semibold break-words">{pack.base.title}</p>
+        {brings ? <><p>{r.brings(brings.comments, brings.changes)}</p><p className="text-xs text-[var(--gs-muted)]">{r.safe}</p></> : <p role="alert" className={problem}>{r.noProject(pack.base.title)}</p>}
+        <Buttons onClose={onClose} action={r.bringIn} disabled={!brings || !(brings.comments + brings.changes)} />
+      </form>
+    );
+  else if (locked && locked !== 'newer')
+    body = (
+      <form onSubmit={(e) => void unlock(e)} className="flex flex-col gap-3.5 text-sm">
+        <p>{r.askPassword}</p>
+        <Field label={r.password}>
+          <input required autoFocus type="text" autoComplete="off" spellCheck={false} value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }} className={inputCls} />
+        </Field>
+        {error && <p role="alert" className={problem}>{error}</p>}
+        <Buttons onClose={onClose} action={r.open} busy={busy} disabled={!password} />
+      </form>
+    );
+  else body = <p className="text-sm">{locked === 'newer' ? r.newer : r.notPack}</p>;
+  return <ModalFrame title={r.openTitle} onClose={onClose}>{body}</ModalFrame>;
+}

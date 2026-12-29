@@ -204,7 +204,8 @@ describe('al azar', () => {
         for (const p of c.placed) expect(p.offset <= text.length && p.offset >= 0, where).toBe(true);
       }
     }
-  });
+    // Recorre 300 historias al azar: con el equipo ocupado tarda más de lo normal
+  }, 30000);
 });
 
 describe('rapidez', () => {

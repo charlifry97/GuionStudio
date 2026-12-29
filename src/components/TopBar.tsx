@@ -31,6 +31,10 @@ export type TopBarPopover = 'search' | 'paper' | 'zoom' | 'menu' | null;
 
 interface TopBarProps {
   activeDoc: ProjectDocument | null;
+  /** Es el guion de otra persona, abierto para revisarlo */
+  reviewing: boolean;
+  /** Se ve la revisión en lugar del editor */
+  inReview: boolean;
   sidebarVisible: boolean;
   onToggleSidebar: () => void;
   onChangeViewMode: (mode: ViewMode) => void;
@@ -55,6 +59,8 @@ interface TopBarProps {
 
 export function TopBar({
   activeDoc,
+  reviewing,
+  inReview,
   sidebarVisible,
   onToggleSidebar,
   onChangeViewMode,
@@ -126,7 +132,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onToggleSidebar}
-          disabled={!activeDoc || activeDoc.viewMode === 'board'}
+          disabled={!activeDoc || activeDoc.viewMode === 'board' || inReview}
           title={sidebarVisible ? t.topBar.hideSidebar : t.topBar.showSidebar}
           aria-label={sidebarVisible ? t.topBar.hideSidebar : t.topBar.showSidebar}
           className={iconBtn(Boolean(activeDoc && sidebarVisible))}
@@ -134,7 +140,7 @@ export function TopBar({
           <PanelLeft className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
         </button>
 
-        {activeDoc && (
+        {activeDoc && !reviewing && (
           <div className="gs-tab-in relative gs-views grid grid-cols-4 p-0.5 rounded-lg bg-black/6 dark:bg-white/8">
             <span
               aria-hidden="true"
@@ -313,7 +319,8 @@ export function TopBar({
             <MainMenuPopover
               hasDoc={Boolean(activeDoc)}
               hasPending={Boolean(activeDoc?.pending.length)}
-              inScript={Boolean(activeDoc && activeDoc.viewMode === 'script')}
+              inScript={Boolean(activeDoc && activeDoc.viewMode === 'script' && !inReview)}
+              reviewing={reviewing}
               onAction={(id) => {
                 onSetPopover(null);
                 onMenuAction(id);

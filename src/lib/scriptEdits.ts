@@ -98,6 +98,25 @@ export function applyScriptEdit(doc: ProjectDocument, content: string, options: 
   };
 }
 
+type Marks = NonNullable<UndoEntry['marks']>;
+type Reviews = Record<string, { changes: Record<string, { state?: Marks[number]['state'] }> } | undefined>;
+/** Cómo estaba marcada cada propuesta, tras deshacer o rehacer que se aceptó */
+function withMarks(extra: Record<string, unknown>, marks: Marks | undefined): Record<string, unknown> {
+  let all = extra.reviews as Reviews | undefined;
+  for (const m of marks ?? []) {
+    const old = all?.[m.review]?.changes?.[m.change];
+    if (!all || !old) continue;
+    const { state: _old, ...rest } = old;
+    all = { ...all, [m.review]: { ...all[m.review], changes: { ...all[m.review]!.changes, [m.change]: m.state ? { ...rest, state: m.state } : rest } } };
+  }
+  return all ? { ...extra, reviews: all } : extra;
+}
+const marksNow = (doc: ProjectDocument, marks: Marks): Marks =>
+  marks.map(({ review, change }) => {
+    const state = (doc.extra.reviews as Reviews | undefined)?.[review]?.changes?.[change]?.state;
+    return { review, change, ...(state ? { state } : {}) };
+  });
+
 /** Nombre de la ficha de cada personaje, tras deshacer o rehacer un cambio de nombre */
 function withNames(doc: ProjectDocument, names: Record<string, string> | undefined): Record<string, unknown> {
   const all = doc.extra.characters as Record<string, { name: string }> | undefined;
@@ -163,7 +182,7 @@ function restore(doc: ProjectDocument, entry: UndoEntry): ProjectDocument {
     highlights: { ...doc.highlights, ranges },
     cards: { ...doc.cards, placed: entry.placed, unplaced: entry.unplaced },
     pending: entry.pending ?? doc.pending,
-    extra: withNames(doc, entry.names),
+    extra: withMarks(withNames(doc, entry.names), entry.marks),
     modified: true,
   };
 }
@@ -173,6 +192,7 @@ const reverse = (doc: ProjectDocument, back: ProjectDocument, entry: UndoEntry):
   ...entryOf(doc, back.highlights.ranges, entry.pieces && invertPieces(entry.pieces)),
   ...(entry.pending ? { pending: doc.pending } : {}),
   ...(entry.names ? { names: namesNow(doc, entry.names) } : {}),
+  ...(entry.marks ? { marks: marksNow(doc, entry.marks) } : {}),
 });
 
 export function undoScript(doc: ProjectDocument): ProjectDocument {

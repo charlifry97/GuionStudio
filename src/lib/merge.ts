@@ -245,7 +245,7 @@ export function mergeLines(base: string, a: string, b: string): { a: string; b: 
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const blank = (v: unknown) => v === undefined || v === null || v === '';
-const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge', 'same_as', 'characters', 'models'];
+const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge', 'same_as', 'characters', 'models', 'comments', 'reviews'];
 const without = (p: GuionProjectFile): Record<string, unknown> => {
   const { last_merge: _l, recovery: _r, ...rest } = p;
   return { ...rest, pending: rest.pending?.length ? rest.pending : undefined };
@@ -462,7 +462,7 @@ export function mergeProjects(
     }
     return value(path, label, o, x, y);
   };
-  const people = (key: 'characters' | 'models') => {
+  const people = (key: 'characters' | 'models' | 'comments' | 'reviews') => {
     const [o, x, y] = [base, a, b].map((p) => (isRecord(p?.[key]) ? (p[key] as Record<string, unknown>) : {}));
     const out: Record<string, unknown> = {};
     for (const id of new Set([...Object.keys(x), ...Object.keys(y)])) {
@@ -472,7 +472,7 @@ export function mergeProjects(
     }
     return Object.keys(out).length ? { [key]: out } : {};
   };
-  const persons = { ...people('characters'), ...people('models') };
+  const persons = { ...people('characters'), ...people('models'), ...people('comments'), ...people('reviews') };
 
   const data: SceneCards['data'] = {};
   for (const id of new Set([...Object.keys(A.cards.data), ...Object.keys(B.cards.data)])) {

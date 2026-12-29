@@ -97,7 +97,7 @@ function useField(doc: ProjectDocument, d: Decision, value: unknown): ProjectDoc
   if (group === 'extra') return { ...doc, extra: put(doc.extra, key) };
   if (group === 'cards-extra') return { ...doc, cards: put(doc.cards, key) };
   if (group === 'cards') return { ...doc, cards: { ...doc.cards, data: { ...doc.cards.data, [key]: deep(doc.cards.data[key] ?? {}, inner) } } };
-  if (group === 'characters' || group === 'models') return { ...doc, extra: deep(doc.extra, [group, key, ...inner]) };
+  if (['characters', 'models', 'comments', 'reviews'].includes(group)) return { ...doc, extra: deep(doc.extra, [group, key, ...inner]) };
   return doc;
 }
 
