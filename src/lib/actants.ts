@@ -40,8 +40,7 @@ const putModel = (doc: ProjectDocument, id: string, change: (m: Model) => Model)
   return models[id] ? putExtra(doc, 'models', { ...models, [id]: change(models[id]) }) : doc;
 };
 
-export function createModel(doc: ProjectDocument, name: string, subject?: string): [ProjectDocument, string] {
-  const id = newId();
+export function createModel(doc: ProjectDocument, name: string, subject?: string, id = newId()): [ProjectDocument, string] {
   const base = subject ? ensureCharacter(doc, subject) : doc;
   const roles = rolesFrom({ subject: subject ? [refOf({ character: subject })] : [] });
   const at = Math.max(Date.now(), ...modelList(doc).map((m) => m.at + 1));

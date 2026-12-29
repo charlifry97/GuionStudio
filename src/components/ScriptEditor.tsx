@@ -1,5 +1,6 @@
 import { SaveVersionButton } from './SaveVersionButton';
-import { FormatMenuButton } from './FormatMenuButton';
+import type { Anchor } from './CharacterBox';
+import { FormatMenuButton, type FormatOption } from './FormatMenuButton';
 import { isPhone, isTablet } from '../lib/device';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
 import {
@@ -101,6 +102,8 @@ interface ScriptEditorProps {
   onSetHighlightFilter: (category: string | null) => void;
   onOpenManageHighlights: () => void;
   onNotify: (msg: string) => void;
+  /** Abre la ficha del personaje escrito ahí; false si no hay ninguno. `speaking`: vale quien dice ese diálogo */
+  onOpenPerson: (position: number, anchor: Anchor | null, speaking?: boolean) => boolean;
   onSelectionChange?: (start: number, end: number) => void;
 }
 
@@ -135,6 +138,61 @@ function textRangeRectAt(root: HTMLElement, textOffset: number): DOMRect | null 
   }
 
   return null;
+}
+
+/** Punto de la pantalla → posición en el texto, usando las filas del fondo (una por línea) */
+function textOffsetAt(ta: HTMLTextAreaElement, backdrop: HTMLElement, x: number, y: number): number | null {
+  const prevTa = ta.style.pointerEvents;
+  const prevBd = backdrop.style.pointerEvents;
+  ta.style.pointerEvents = 'none';
+  backdrop.style.pointerEvents = 'auto';
+  let node: Node | null = null;
+  let off = 0;
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  if (doc.caretPositionFromPoint) {
+    const pos = doc.caretPositionFromPoint(x, y);
+    if (pos) {
+      node = pos.offsetNode;
+      off = pos.offset;
+    }
+  } else if (document.caretRangeFromPoint) {
+    const r = document.caretRangeFromPoint(x, y);
+    if (r) {
+      node = r.startContainer;
+      off = r.startOffset;
+    }
+  }
+  ta.style.pointerEvents = prevTa;
+  backdrop.style.pointerEvents = prevBd;
+  if (!node || !backdrop.contains(node)) return null;
+
+  const value = ta.value;
+  const lines = value.split('\n');
+  const rows = backdrop.children;
+  let lineIdx: number;
+  let col = 0;
+  if (node === backdrop) {
+    lineIdx = Math.min(off, rows.length - 1);
+  } else {
+    let row: Node = node;
+    while (row.parentNode && row.parentNode !== backdrop) row = row.parentNode;
+    lineIdx = Array.prototype.indexOf.call(rows, row);
+    if (node.nodeType === Node.TEXT_NODE) {
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n && n !== node; n = walker.nextNode()) {
+        col += n.textContent?.length ?? 0;
+      }
+      col += off;
+    } else if (off > 0) {
+      col = row.textContent?.length ?? 0;
+    }
+  }
+  if (lineIdx < 0 || lineIdx >= lines.length) return null;
+  let start = 0;
+  for (let i = 0; i < lineIdx; i++) start += lines[i].length + 1;
+  return start + Math.min(col, lines[lineIdx].length);
 }
 
 /** Ábaco: marco, tres varillas y cuentas */
@@ -189,6 +247,7 @@ export function ScriptEditor({
   onSetHighlightFilter,
   onOpenManageHighlights,
   onNotify,
+  onOpenPerson,
 }: ScriptEditorProps) {
   const { t } = useI18n();
   // El textarea muestra el guion maquetado (sangrías, centrado y cortes del formato
@@ -727,60 +786,7 @@ export function ScriptEditor({
     const scroller = scrollerRef.current;
     if (!brush || !ta || !backdrop || !scroller || (!isPhone() && !isTablet())) return;
 
-    // Punto de la pantalla → posición en el texto, usando las filas del fondo (una por línea)
-    const offsetAt = (x: number, y: number): number | null => {
-      const prevTa = ta.style.pointerEvents;
-      const prevBd = backdrop.style.pointerEvents;
-      ta.style.pointerEvents = 'none';
-      backdrop.style.pointerEvents = 'auto';
-      let node: Node | null = null;
-      let off = 0;
-      const doc = document as Document & {
-        caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-      };
-      if (doc.caretPositionFromPoint) {
-        const pos = doc.caretPositionFromPoint(x, y);
-        if (pos) {
-          node = pos.offsetNode;
-          off = pos.offset;
-        }
-      } else if (document.caretRangeFromPoint) {
-        const r = document.caretRangeFromPoint(x, y);
-        if (r) {
-          node = r.startContainer;
-          off = r.startOffset;
-        }
-      }
-      ta.style.pointerEvents = prevTa;
-      backdrop.style.pointerEvents = prevBd;
-      if (!node || !backdrop.contains(node)) return null;
-
-      const value = ta.value;
-      const lines = value.split('\n');
-      const rows = backdrop.children;
-      let lineIdx: number;
-      let col = 0;
-      if (node === backdrop) {
-        lineIdx = Math.min(off, rows.length - 1);
-      } else {
-        let row: Node = node;
-        while (row.parentNode && row.parentNode !== backdrop) row = row.parentNode;
-        lineIdx = Array.prototype.indexOf.call(rows, row);
-        if (node.nodeType === Node.TEXT_NODE) {
-          const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-          for (let n = walker.nextNode(); n && n !== node; n = walker.nextNode()) {
-            col += n.textContent?.length ?? 0;
-          }
-          col += off;
-        } else if (off > 0) {
-          col = row.textContent?.length ?? 0;
-        }
-      }
-      if (lineIdx < 0 || lineIdx >= lines.length) return null;
-      let start = 0;
-      for (let i = 0; i < lineIdx; i++) start += lines[i].length + 1;
-      return start + Math.min(col, lines[lineIdx].length);
-    };
+    const offsetAt = (x: number, y: number) => textOffsetAt(ta, backdrop, x, y);
 
     let anchor: number | null = null;
     let lastX = 0;
@@ -1212,11 +1218,18 @@ export function ScriptEditor({
         {isPhone() && (
           <FormatMenuButton
             disabled={Boolean(highlightFilter) || printPreview}
-            options={FORMAT_BUTTONS.map(({ element }) => ({
+            options={FORMAT_BUTTONS.map<FormatOption>(({ element }) => ({
               id: element,
               label: t.editor.formatLabels[element],
               onSelect: () => applyElementType(element),
-            }))}
+            })).concat({
+              id: 'person',
+              label: `${t.people.card}…`,
+              onSelect: () => {
+                const ta = textareaRef.current;
+                if (!ta || !onOpenPerson(ta.selectionStart, null, true)) onNotify(t.people.nobody);
+              },
+            })}
           />
         )}
         {!isPhone() && FORMAT_BUTTONS.map(({ element, shortcut }) => {
@@ -1419,7 +1432,15 @@ export function ScriptEditor({
                 onMouseUp={() => brush && applyBrush(brush)}
                 onMouseMove={(e) => spellHover.handleMouseMove(e.clientX, e.clientY)}
                 onMouseLeave={spellHover.handleMouseLeave}
-                onContextMenu={spellHover.handleContextMenu}
+                onContextMenu={(e) => {
+                  const [ta, backdrop] = [textareaRef.current, backdropRef.current];
+                  // En el móvil, mantener pulsado sirve para seleccionar: la ficha está en «Formato»
+                  const at = ta && backdrop && !isPhone() && !isTablet() ? textOffsetAt(ta, backdrop, e.clientX, e.clientY) : null;
+                  if (at !== null && onOpenPerson(at, { left: e.clientX, top: e.clientY - 8, bottom: e.clientY + 8 })) {
+                    e.preventDefault();
+                    spellHover.closeMenu();
+                  } else spellHover.handleContextMenu(e);
+                }}
                 spellCheck={spellEnabled && !spellReady}
                 lang={getSpellLanguageMeta(spellLang).bcp47}
                 autoCorrect="off"

@@ -13,6 +13,7 @@ export function ToastHost({ toasts, onDismiss }: ToastHostProps) {
 
   return (
     <div
+      data-gs-toast
       className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none max-w-[92vw]"
       role="status"
       aria-live="polite"

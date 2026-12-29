@@ -1,8 +1,12 @@
 // La ficha de una escena o de una idea: lo que se sabe del guion y lo que apunta la persona.
+import { X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import type { BoardCard, BoardColumn } from '../lib/board';
+import { cleanName, type CharacterInfo } from '../lib/characters';
 import type { SceneData, SceneStatus } from '../types/guion';
+import type { Anchor } from './CharacterBox';
 import { ModalFrame, btnPrimary, btnSecondary } from './Modals';
+import { rectOf } from './RolesEditor';
 
 export const CARD_COLORS = ['#CB0F10', '#E8811A', '#F5D409', '#3E9B4F', '#015CAB', '#8A4FB0', '#7A756C'];
 export const STATUSES: SceneStatus[] = ['idea', 'draft', 'done'];
@@ -21,6 +25,10 @@ export function SceneCardDialog({
   onOpenScene,
   onDelete,
   onClose,
+  people,
+  onPresent,
+  onOpenPerson,
+  onOpenModel,
 }: {
   card: BoardCard;
   columns: BoardColumn[];
@@ -34,10 +42,19 @@ export function SceneCardDialog({
   onOpenScene?: () => void;
   onDelete?: () => void;
   onClose: () => void;
+  people: CharacterInfo[];
+  onPresent: (id: string, on: boolean) => void;
+  onOpenPerson: (id: string, anchor: Anchor) => void;
+  onOpenModel?: () => void;
 }) {
   const { t } = useI18n();
   const b = t.board;
-  const facts = [card.number ? b.scene(card.number) : '', b.pages(card.pages), card.characters.join(', ')].filter(Boolean).join(' · ');
+  const p = t.people;
+  const speaking = people.filter((c) => card.characters.some((n) => c.name === cleanName(n) || c.aliases.includes(cleanName(n))));
+  const cast = card.data.cast ?? [];
+  const present = people.filter((c) => cast.includes(c.id) && !speaking.includes(c));
+  const others = people.filter((c) => !speaking.includes(c) && !present.includes(c));
+  const facts = [card.number ? b.scene(card.number) : '', b.pages(card.pages)].filter(Boolean).join(' · ');
   return (
     <ModalFrame title={card.heading || b.idea} subtitle={facts} onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -62,6 +79,35 @@ export function SceneCardDialog({
           <span className={label}>{b.notes}</span>
           <textarea rows={4} className={field} value={card.data.notes ?? ''} placeholder={b.notesPlaceholder} onChange={(e) => onData({ notes: e.target.value })} />
         </label>
+        {people.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className={label}>{p.cast}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[...speaking, ...present].map((c) => (
+                <span key={c.id} className="inline-flex items-center rounded-lg bg-black/6 dark:bg-white/10 text-xs font-semibold">
+                  <button type="button" className="px-2.5 h-9 cursor-pointer hover:underline" onClick={(e) => onOpenPerson(c.id, rectOf(e.currentTarget))}>
+                    {c.name}
+                  </button>
+                  {present.includes(c) && (
+                    <button type="button" aria-label={p.castRemove(c.name)} title={p.castRemove(c.name)} onClick={() => onPresent(c.id, false)} className="w-8 h-9 inline-flex items-center justify-center text-[var(--gs-muted)] hover:text-[var(--gs-text)] cursor-pointer">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </span>
+              ))}
+              {others.length > 0 && (
+                <select aria-label={p.castAdd} className={`${field} h-9 !py-0 !w-auto max-w-full text-xs`} value="" onChange={(e) => e.target.value && onPresent(e.target.value, true)}>
+                  <option value="">{p.castAdd}</option>
+                  {others.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap gap-x-8 gap-y-4">
           <fieldset>
             <legend className={`${label} mb-1.5`}>{b.color}</legend>
@@ -129,6 +175,11 @@ export function SceneCardDialog({
           {onDelete && (
             <button type="button" className={`${btnSecondary} mr-auto text-red-700 dark:text-red-300`} onClick={onDelete}>
               {b.remove}
+            </button>
+          )}
+          {onOpenModel && (
+            <button type="button" className={btnSecondary} onClick={onOpenModel}>
+              {p.model}
             </button>
           )}
           {onOpenScene && (

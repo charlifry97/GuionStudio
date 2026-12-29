@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyRename, charactersOf, createCharacter, editCharacter, joinCharacters, nameHits, readCharacters, removeCharacter, separateAlias, setPresent,
+  applyRename, charactersOf, createCharacter, editCharacter, joinCharacters, nameHits, personAt, readCharacters, removeCharacter, restorePeople, sceneAt, separateAlias, setPresent,
 } from '../src/lib/characters';
 import { addToRole, createModel, readModels } from '../src/lib/actants';
 import { createDocFromProject } from '../src/lib/documents';
@@ -114,6 +114,13 @@ describe('cambiar el nombre', () => {
     expect(who(back, 'ANA')).toMatchObject({ id, data: { wants: 'x' } });
     expect(who(redoScript(back), 'EVA').id).toBe(id);
   });
+  it('cada caso se enseña con palabras enteras alrededor', () => {
+    const d = doc(`INT. A - DÍA\n\nUna frase bastante larga que llega hasta donde Ana mira por la ventana mientras fuera sigue lloviendo.\n\nANA\nHola.\n`);
+    const [hit] = nameHits(d, who(d, 'ANA').id);
+    expect(hit.before).toMatch(/^…(\S+ )+$/);
+    expect(d.content).toContain(`${hit.before.slice(1)}Ana${hit.after.slice(0, -1)} `);
+    expect(hit.after.endsWith('…')).toBe(true);
+  });
   it('sin haber escrito nada en su ficha, sus menciones siguen', () => {
     const o = doc();
     const d = setPresent(o, scenes(o)[1], who(o, 'LUIS').id, true);
@@ -164,5 +171,33 @@ describe('al sincronizar', () => {
     const r = merge(o, removeCharacter(o, id), editCharacter(o, id, { notes: 'clave' }));
     expect(who(createDocFromProject(r), 'EVA').data.notes).toBe('clave');
     expect(charactersOf(createDocFromProject(merge(o, removeCharacter(o, id), o))).some((c) => c.name === 'EVA')).toBe(false);
+  });
+});
+
+describe('en el guion', () => {
+  it('quién hay donde se pulsa', () => {
+    const d = doc();
+    const name = (pos: number) => charactersOf(d).find((c) => c.id === personAt(d, pos))?.name;
+    expect(name(TEXT.indexOf('Ana espera') + 1)).toBe('ANA');
+    expect(name(TEXT.indexOf('Luisana') + 1)).toBeUndefined();
+    expect(name(TEXT.indexOf('LUIS (OFF)') + 7)).toBe('LUIS');
+    expect(name(TEXT.indexOf('ANA MARÍA') + 1)).toBe('ANA MARÍA');
+    expect(name(TEXT.indexOf('Hola'))).toBeUndefined();
+    // Desde «Formato»: en un diálogo, quien habla
+    const at = personAt(d, TEXT.indexOf('Hola'), true);
+    expect(charactersOf(d).find((c) => c.id === at)?.name).toBe('LUIS');
+    expect(personAt(d, TEXT.indexOf('Nadie'), true)).toBeNull();
+    expect(sceneAt(d, TEXT.indexOf('Hola'))).toBe(scenes(d)[0]);
+    expect(sceneAt(d, TEXT.indexOf('Nadie'))).toBe(scenes(d)[1]);
+  });
+  it('deshacer un borrado devuelve ficha, papeles y presencias, sin tocar lo demás', () => {
+    const [d0, id] = createCharacter(doc(), 'EVA');
+    const [d1, m] = createModel(setPresent(d0, scenes(d0)[1], id, true), 'Eva', id);
+    const gone = removeCharacter(d1, id);
+    const later = { ...gone, cards: { ...gone.cards, data: { ...gone.cards.data, [scenes(d0)[0]]: { notes: 'nueva' } } } };
+    const back = restorePeople(later, d1);
+    expect(who(back, 'EVA')).toMatchObject({ id, present: [scenes(d0)[1]] });
+    expect(readModels(back)[m].roles.subject).toEqual([`c:${id}`]);
+    expect(back.cards.data[scenes(d0)[0]]).toEqual({ notes: 'nueva' });
   });
 });

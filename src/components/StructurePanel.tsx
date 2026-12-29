@@ -5,10 +5,13 @@ import {
   ClipboardList,
   Users,
   MapPin,
+  IdCard,
 } from 'lucide-react';
 import { LEVELS, outlineParents, sceneSynopsis } from '../lib/parser';
 import { StructureResizer } from './PanelResizer';
 import { useI18n } from '../contexts/I18nContext';
+import { rectOf } from './RolesEditor';
+import type { Anchor } from './CharacterBox';
 import type { OutlineItem, SidebarTab } from '../types/guion';
 
 interface StructurePanelProps {
@@ -22,6 +25,8 @@ interface StructurePanelProps {
   /** Numera de nuevo actos y secuencias según su orden actual */
   onRenumber: () => void;
   onJumpToTerm: (term: string) => void;
+  /** Abre la ficha del personaje junto a su nombre */
+  onOpenPerson: (name: string, anchor: Anchor) => void;
 }
 
 const TABS: ReadonlyArray<{ key: SidebarTab; label: string; Icon: typeof ListTree }> = [
@@ -40,6 +45,7 @@ export function StructurePanel({
   onReorderOutlineItem,
   onRenumber,
   onJumpToTerm,
+  onOpenPerson,
 }: StructurePanelProps) {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<SidebarTab>('outline');
@@ -498,16 +504,26 @@ export function StructurePanel({
               </p>
             ) : (
               characters.map((name, i) => (
+                <div key={name} className="flex items-center">
                 <button
-                  key={name}
                   type="button"
                   onClick={() => onJumpToTerm(name)}
                   title={t.structure.jumpNextTitle}
                   style={{ animationDelay: `${Math.min(i * 22, 220)}ms` }}
-                  className="gs-menu-item gs-press text-left rounded-lg px-2.5 py-2 hover:bg-black/6 dark:hover:bg-white/8 hover:translate-x-1 text-xs font-semibold text-[var(--gs-text)] truncate cursor-pointer"
+                  className="gs-menu-item gs-press flex-1 min-w-0 text-left rounded-lg px-2.5 py-2 hover:bg-black/6 dark:hover:bg-white/8 hover:translate-x-1 text-xs font-semibold text-[var(--gs-text)] truncate cursor-pointer"
                 >
                   {name}
                 </button>
+                <button
+                  type="button"
+                  aria-label={`${t.people.card}: ${name}`}
+                  title={t.people.card}
+                  onClick={(e) => onOpenPerson(name, rectOf(e.currentTarget))}
+                  className="gs-press shrink-0 w-9 h-9 rounded-lg inline-flex items-center justify-center text-[var(--gs-muted)] hover:text-[var(--gs-text)] hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
+                >
+                  <IdCard className="w-4 h-4" />
+                </button>
+                </div>
               ))
             )}
           </>

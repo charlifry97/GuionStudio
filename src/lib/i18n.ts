@@ -3,6 +3,7 @@ import type {
   ExportFormat,
   PaperPresetName,
   PartialSectionName,
+  Role,
   SpellLanguage,
   StorySectionKey,
   UILanguage,
@@ -475,6 +476,84 @@ export interface Translations {
     willReorder: string;
     emptyAct: string;
     emptyLoose: string;
+  };
+  people: {
+    count: (n: number) => string;
+    appears: (s: number, l: number, p: number) => string;
+    title: string;
+    wants: string;
+    needs: string;
+    notes: string;
+    wantsHint: string;
+    needsHint: string;
+    notesHint: string;
+    inFilm: string;
+    inScene: string;
+    noRole: string;
+    notYet: string;
+    seeScenes: string;
+    model: string;
+    rename: string;
+    join: string;
+    remove: string;
+    removed: (n: string) => string;
+    also: string;
+    separate: string;
+    newName: string;
+    renameLines: (n: number) => string;
+    renameHits: string;
+    renameNone: string;
+    renamed: (n: string) => string;
+    taken: (n: string) => string;
+    all: string;
+    none: string;
+    joinNote: (n: string) => string;
+    joinPick: string;
+    joined: (a: string, b: string) => string;
+    add: string;
+    addHint: string;
+    name: string;
+    create: string;
+    empty: string;
+    list: string;
+    card: string;
+    nobody: string;
+    cast: string;
+    castAdd: string;
+    castRemove: (n: string) => string;
+    focus: (n: string) => string;
+    focusEnd: string;
+    turn: string;
+    models: string;
+    journey: string;
+    modelNew: string;
+    modelSubject: string;
+    modelSubjectNote: string;
+    modelName: string;
+    modelEmpty: string;
+    modelDelete: string;
+    modelDeleted: (n: string) => string;
+    modelRename: string;
+    film: string;
+    where: string;
+    changed: string;
+    asFilm: string;
+    allAsFilm: string;
+    blank: string;
+    blankOn: string;
+    follows: string;
+    addTo: string;
+    pick: string;
+    addIdea: (n: string) => string;
+    takeOff: (n: string) => string;
+    pdf: string;
+    scene: string;
+    journeyNote: string;
+    journeyEmpty: string;
+    goScene: (n: number) => string;
+    roles: Record<Role, string>;
+    short: Record<Role, string>;
+    help: Record<Role, string>;
   };
   merge: {
     title: string;
@@ -1155,6 +1234,84 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       emptyAct: 'Arrastra aquí una escena',
       emptyLoose: 'Trae aquí las escenas que quieras apartar, o apunta ideas. No aparecen en el guion.',
     },
+    people: {
+      count: (n) => (n === 1 ? '1 personaje' : `${n} personajes`),
+      appears: (s, l, p) => `Sale en ${s} ${s === 1 ? 'escena' : 'escenas'} · ${l} ${l === 1 ? 'diálogo' : 'diálogos'}` + (p ? ` · sin hablar en ${p}` : ''),
+      title: 'Personajes',
+      wants: 'Quiere',
+      needs: 'Necesita',
+      notes: 'Notas',
+      wantsHint: 'Lo que persigue en la película',
+      needsHint: 'Lo que de verdad le hace falta',
+      notesHint: 'Pasado, voz, secretos…',
+      inFilm: 'En la película',
+      inScene: 'En esta escena',
+      noRole: 'Sin papel',
+      notYet: 'Aún no aparece en el guion',
+      seeScenes: 'Ver sus escenas',
+      model: 'Modelo actancial',
+      rename: 'Cambiar nombre',
+      join: 'Unir con otro',
+      remove: 'Quitar personaje',
+      removed: (n) => `Has quitado a ${n}`,
+      also: 'También escrito',
+      separate: 'Volver a separar',
+      newName: 'Nombre nuevo',
+      renameLines: (n) => `${n === 1 ? 'Su diálogo cambia' : `Sus ${n} diálogos cambian`} siempre.`,
+      renameHits: 'Marca dónde cambiarlo también en el resto del guion:',
+      renameNone: 'No se le nombra en ningún otro sitio del guion.',
+      renamed: (n) => `Ahora se llama ${n}`,
+      taken: (n) => `Ya hay un personaje que se llama ${n}. Si son la misma persona, usa «Unir con otro».`,
+      all: 'Marcar todos',
+      none: 'Quitar todos',
+      joinNote: (n) => `El que elijas pasa a ser otra forma de escribir ${n}. Se suman sus diálogos y se guarda lo escrito en las dos fichas. El guion no cambia.`,
+      joinPick: '¿Con quién?',
+      joined: (a, b) => `${a} y ${b} son ahora el mismo personaje`,
+      add: 'Personaje nuevo',
+      addHint: 'Puedes crearlo aunque todavía no hable en el guion.',
+      name: 'Nombre',
+      create: 'Crear',
+      empty: 'Aquí salen los personajes que hablan en tu guion. También puedes crear los que aún no aparecen.',
+      list: 'Lista',
+      card: 'Ficha del personaje',
+      nobody: 'Pon el cursor en un personaje o en su diálogo',
+      cast: 'Personajes',
+      castAdd: 'Añadir a quien está sin hablar…',
+      castRemove: (n) => `Quitar a ${n} de la escena`,
+      focus: (n) => `Escenas de ${n}`,
+      focusEnd: 'Ver todas',
+      turn: 'Aquí alguien cambia de función',
+      models: 'Modelos',
+      journey: 'Recorrido',
+      modelNew: 'Modelo nuevo',
+      modelSubject: '¿Quién es el sujeto?',
+      modelSubjectNote: 'El modelo se mira desde ese personaje: qué busca, quién ayuda y quién estorba.',
+      modelName: 'Nombre del modelo',
+      modelEmpty: 'El modelo actancial muestra qué función cumple cada uno: quién busca algo, quién ayuda y quién lo impide. Empieza por tu protagonista.',
+      modelDelete: 'Quitar modelo',
+      modelDeleted: (n) => `Has quitado el modelo ${n}`,
+      modelRename: 'Cambiar el nombre del modelo',
+      film: 'Toda la película',
+      where: 'Dónde',
+      changed: 'Cambia aquí',
+      asFilm: 'Como en la película',
+      allAsFilm: 'Dejar toda la escena como en la película',
+      blank: 'Empezar desde cero',
+      blankOn: 'Esta escena no sigue a la película',
+      follows: 'Esta escena sigue a la película. Lo que cambies aquí solo cambia aquí.',
+      addTo: 'Añadir',
+      pick: 'Personaje o idea',
+      addIdea: (n) => `Añadir la idea «${n}»`,
+      takeOff: (n) => `Quitar ${n}`,
+      pdf: 'Guardar PDF',
+      scene: 'Escena',
+      journeyNote: 'En amarillo, donde cumple otra función que en su escena anterior. Pulsa una casilla para ir a la escena.',
+      journeyEmpty: 'Pon a alguien en el modelo y aquí verás su función escena a escena.',
+      goScene: (n) => `Ir a la escena ${n}`,
+      roles: { sender: 'Destinador', object: 'Objeto', receiver: 'Destinatario', helper: 'Ayudante', subject: 'Sujeto', opponent: 'Oponente' },
+      short: { sender: 'Dr', object: 'Ob', receiver: 'Do', helper: 'Ay', subject: 'S', opponent: 'Op' },
+      help: { sender: 'Quién o qué lo pone en marcha', object: 'Lo que se busca', receiver: 'Quién sale ganando si se consigue', helper: 'Quién o qué ayuda', subject: 'Quien busca', opponent: 'Quién o qué lo impide' },
+    },
     merge: {
       title: 'Elegir versión',
       banner: (n) => n === 1 ? 'Hay 1 decisión pendiente: algo cambió en dos sitios a la vez' : `Hay ${n} decisiones pendientes: algo cambió en dos sitios a la vez`,
@@ -1165,7 +1322,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       projectTitle: 'Título del proyecto',
       category: 'Color de resaltado',
       other: 'Otro dato',
-      fields: { notes: 'Notas', summary: 'Resumen', color: 'Color', status: 'Estado', guionista: 'Guionista', version: 'Versión', fecha: 'Fecha', productora: 'Productora', metraje: 'Tipo de metraje' },
+      fields: { wants: 'Quiere', needs: 'Necesita', name: 'Nombre', notes: 'Notas', summary: 'Resumen', color: 'Color', status: 'Estado', guionista: 'Guionista', version: 'Versión', fecha: 'Fecha', productora: 'Productora', metraje: 'Tipo de metraje' },
       gone: 'Aquí se borró',
       empty: 'Vacío',
       words: (n) => n === 1 ? '1 palabra' : `${n} palabras`,
@@ -1835,6 +1992,84 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       emptyAct: 'Drag a scene here',
       emptyLoose: 'Bring here the scenes you want to set aside, or jot down ideas. They do not appear in the script.',
     },
+    people: {
+      count: (n) => (n === 1 ? '1 character' : `${n} characters`),
+      appears: (s, l, p) => `In ${s} ${s === 1 ? 'scene' : 'scenes'} · ${l} ${l === 1 ? 'line' : 'lines'} of dialogue` + (p ? ` · silent in ${p}` : ''),
+      title: 'Characters',
+      wants: 'Wants',
+      needs: 'Needs',
+      notes: 'Notes',
+      wantsHint: 'What they pursue in the film',
+      needsHint: 'What they truly need',
+      notesHint: 'Past, voice, secrets…',
+      inFilm: 'In the film',
+      inScene: 'In this scene',
+      noRole: 'No role',
+      notYet: 'Not in the script yet',
+      seeScenes: 'See their scenes',
+      model: 'Actantial model',
+      rename: 'Rename',
+      join: 'Join with another',
+      remove: 'Remove character',
+      removed: (n) => `${n} removed`,
+      also: 'Also written as',
+      separate: 'Separate again',
+      newName: 'New name',
+      renameLines: (n) => `${n === 1 ? 'Their dialogue cue always changes' : `Their ${n} dialogue cues always change`}.`,
+      renameHits: 'Tick where else to change it in the script:',
+      renameNone: 'They are not mentioned anywhere else in the script.',
+      renamed: (n) => `Now called ${n}`,
+      taken: (n) => `There is already a character called ${n}. If they are the same person, use “Join with another”.`,
+      all: 'Tick all',
+      none: 'Untick all',
+      joinNote: (n) => `The one you choose becomes another way of writing ${n}. Their dialogue is added up and what you wrote on both cards is kept. The script does not change.`,
+      joinPick: 'With whom?',
+      joined: (a, b) => `${a} and ${b} are now the same character`,
+      add: 'New character',
+      addHint: 'You can create them even if they do not speak in the script yet.',
+      name: 'Name',
+      create: 'Create',
+      empty: 'The characters who speak in your script appear here. You can also create those who are not in it yet.',
+      list: 'List',
+      card: 'Character card',
+      nobody: 'Place the cursor on a character or their dialogue',
+      cast: 'Characters',
+      castAdd: 'Add someone who is there but silent…',
+      castRemove: (n) => `Remove ${n} from the scene`,
+      focus: (n) => `${n}’s scenes`,
+      focusEnd: 'Show all',
+      turn: 'Someone changes function here',
+      models: 'Models',
+      journey: 'Journey',
+      modelNew: 'New model',
+      modelSubject: 'Who is the subject?',
+      modelSubjectNote: 'The model is seen from that character: what they seek, who helps and who stands in the way.',
+      modelName: 'Model name',
+      modelEmpty: 'The actantial model shows what function each one has: who seeks something, who helps and who prevents it. Start with your protagonist.',
+      modelDelete: 'Remove model',
+      modelDeleted: (n) => `Model ${n} removed`,
+      modelRename: 'Rename the model',
+      film: 'The whole film',
+      where: 'Where',
+      changed: 'Changes here',
+      asFilm: 'Same as the film',
+      allAsFilm: 'Make the whole scene follow the film',
+      blank: 'Start from scratch',
+      blankOn: 'This scene does not follow the film',
+      follows: 'This scene follows the film. What you change here only changes here.',
+      addTo: 'Add',
+      pick: 'Character or idea',
+      addIdea: (n) => `Add the idea “${n}”`,
+      takeOff: (n) => `Remove ${n}`,
+      pdf: 'Save PDF',
+      scene: 'Scene',
+      journeyNote: 'In yellow, where they have a different function from their previous scene. Click a cell to go to the scene.',
+      journeyEmpty: 'Put someone in the model and you will see their function here, scene by scene.',
+      goScene: (n) => `Go to scene ${n}`,
+      roles: { sender: 'Sender', object: 'Object', receiver: 'Receiver', helper: 'Helper', subject: 'Subject', opponent: 'Opponent' },
+      short: { sender: 'Se', object: 'Ob', receiver: 'Re', helper: 'He', subject: 'Su', opponent: 'Op' },
+      help: { sender: 'Who or what sets it in motion', object: 'What is sought', receiver: 'Who gains if it is achieved', helper: 'Who or what helps', subject: 'The one who seeks', opponent: 'Who or what prevents it' },
+    },
     merge: {
       title: 'Choose a version',
       banner: (n) => n === 1 ? 'There is 1 pending decision: something changed in two places at once' : `There are ${n} pending decisions: something changed in two places at once`,
@@ -1845,7 +2080,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       projectTitle: 'Project title',
       category: 'Highlight color',
       other: 'Other data',
-      fields: { notes: 'Notes', summary: 'Summary', color: 'Color', status: 'Status', guionista: 'Writer', version: 'Version', fecha: 'Date', productora: 'Production company', metraje: 'Format' },
+      fields: { wants: 'Wants', needs: 'Needs', name: 'Name', notes: 'Notes', summary: 'Summary', color: 'Color', status: 'Status', guionista: 'Writer', version: 'Version', fecha: 'Date', productora: 'Production company', metraje: 'Format' },
       gone: 'Deleted here',
       empty: 'Empty',
       words: (n) => n === 1 ? '1 word' : `${n} words`,
@@ -2513,6 +2748,84 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       emptyAct: 'Glissez une scène ici',
       emptyLoose: 'Mettez ici les scènes à écarter, ou notez des idées. Elles n’apparaissent pas dans le scénario.',
     },
+    people: {
+      count: (n) => (n === 1 ? '1 personnage' : `${n} personnages`),
+      appears: (s, l, p) => `Dans ${s} ${s === 1 ? 'scène' : 'scènes'} · ${l} ${l === 1 ? 'réplique' : 'répliques'}` + (p ? ` · sans parler dans ${p}` : ''),
+      title: 'Personnages',
+      wants: 'Veut',
+      needs: 'A besoin de',
+      notes: 'Notes',
+      wantsHint: 'Ce qu’il ou elle poursuit dans le film',
+      needsHint: 'Ce qui lui manque vraiment',
+      notesHint: 'Passé, voix, secrets…',
+      inFilm: 'Dans le film',
+      inScene: 'Dans cette scène',
+      noRole: 'Sans rôle',
+      notYet: 'Pas encore dans le scénario',
+      seeScenes: 'Voir ses scènes',
+      model: 'Modèle actantiel',
+      rename: 'Renommer',
+      join: 'Réunir avec un autre',
+      remove: 'Retirer le personnage',
+      removed: (n) => `${n} a été retiré`,
+      also: 'Aussi écrit',
+      separate: 'Séparer à nouveau',
+      newName: 'Nouveau nom',
+      renameLines: (n) => `${n === 1 ? 'Sa réplique change' : `Ses ${n} répliques changent`} toujours.`,
+      renameHits: 'Cochez où le changer aussi dans le reste du scénario :',
+      renameNone: 'Ce nom n’apparaît nulle part ailleurs dans le scénario.',
+      renamed: (n) => `S’appelle maintenant ${n}`,
+      taken: (n) => `Un personnage s’appelle déjà ${n}. S’il s’agit de la même personne, utilisez « Réunir avec un autre ».`,
+      all: 'Tout cocher',
+      none: 'Tout décocher',
+      joinNote: (n) => `Celui que vous choisissez devient une autre façon d’écrire ${n}. Leurs répliques s’additionnent et ce qui est écrit sur les deux fiches est gardé. Le scénario ne change pas.`,
+      joinPick: 'Avec qui ?',
+      joined: (a, b) => `${a} et ${b} sont maintenant le même personnage`,
+      add: 'Nouveau personnage',
+      addHint: 'Vous pouvez le créer même s’il ne parle pas encore dans le scénario.',
+      name: 'Nom',
+      create: 'Créer',
+      empty: 'Les personnages qui parlent dans votre scénario apparaissent ici. Vous pouvez aussi créer ceux qui n’y sont pas encore.',
+      list: 'Liste',
+      card: 'Fiche du personnage',
+      nobody: 'Placez le curseur sur un personnage ou sa réplique',
+      cast: 'Personnages',
+      castAdd: 'Ajouter quelqu’un qui est là sans parler…',
+      castRemove: (n) => `Retirer ${n} de la scène`,
+      focus: (n) => `Scènes de ${n}`,
+      focusEnd: 'Tout voir',
+      turn: 'Ici, quelqu’un change de fonction',
+      models: 'Modèles',
+      journey: 'Parcours',
+      modelNew: 'Nouveau modèle',
+      modelSubject: 'Qui est le sujet ?',
+      modelSubjectNote: 'Le modèle se regarde depuis ce personnage : ce qu’il cherche, qui l’aide et qui le gêne.',
+      modelName: 'Nom du modèle',
+      modelEmpty: 'Le modèle actantiel montre la fonction de chacun : qui cherche quelque chose, qui aide et qui empêche. Commencez par votre protagoniste.',
+      modelDelete: 'Retirer le modèle',
+      modelDeleted: (n) => `Modèle ${n} retiré`,
+      modelRename: 'Renommer le modèle',
+      film: 'Tout le film',
+      where: 'Où',
+      changed: 'Change ici',
+      asFilm: 'Comme dans le film',
+      allAsFilm: 'Laisser toute la scène comme dans le film',
+      blank: 'Partir de zéro',
+      blankOn: 'Cette scène ne suit pas le film',
+      follows: 'Cette scène suit le film. Ce que vous changez ici ne change qu’ici.',
+      addTo: 'Ajouter',
+      pick: 'Personnage ou idée',
+      addIdea: (n) => `Ajouter l’idée « ${n} »`,
+      takeOff: (n) => `Retirer ${n}`,
+      pdf: 'Enregistrer en PDF',
+      scene: 'Scène',
+      journeyNote: 'En jaune, là où sa fonction diffère de sa scène précédente. Cliquez sur une case pour aller à la scène.',
+      journeyEmpty: 'Mettez quelqu’un dans le modèle et vous verrez ici sa fonction, scène par scène.',
+      goScene: (n) => `Aller à la scène ${n}`,
+      roles: { sender: 'Destinateur', object: 'Objet', receiver: 'Destinataire', helper: 'Adjuvant', subject: 'Sujet', opponent: 'Opposant' },
+      short: { sender: 'Dr', object: 'Ob', receiver: 'De', helper: 'Ad', subject: 'S', opponent: 'Op' },
+      help: { sender: 'Qui ou quoi met en mouvement', object: 'Ce qui est recherché', receiver: 'Qui y gagne si c’est obtenu', helper: 'Qui ou quoi aide', subject: 'Qui cherche', opponent: 'Qui ou quoi empêche' },
+    },
     merge: {
       title: 'Choisir une version',
       banner: (n) => n === 1 ? 'Il y a 1 décision en attente : quelque chose a changé à deux endroits' : `Il y a ${n} décisions en attente : quelque chose a changé à deux endroits`,
@@ -2523,7 +2836,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       projectTitle: 'Titre du projet',
       category: 'Couleur de surlignage',
       other: 'Autre donnée',
-      fields: { notes: 'Notes', summary: 'Résumé', color: 'Couleur', status: 'État', guionista: 'Scénariste', version: 'Version', fecha: 'Date', productora: 'Production', metraje: 'Format' },
+      fields: { wants: 'Veut', needs: 'A besoin de', name: 'Nom', notes: 'Notes', summary: 'Résumé', color: 'Couleur', status: 'État', guionista: 'Scénariste', version: 'Version', fecha: 'Date', productora: 'Production', metraje: 'Format' },
       gone: 'Supprimée ici',
       empty: 'Vide',
       words: (n) => n === 1 ? '1 mot' : `${n} mots`,
@@ -3193,6 +3506,84 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       emptyAct: 'Arraste uma cena para cá',
       emptyLoose: 'Traga aqui as cenas que quiser separar, ou anote ideias. Não aparecem no roteiro.',
     },
+    people: {
+      count: (n) => (n === 1 ? '1 personagem' : `${n} personagens`),
+      appears: (s, l, p) => `Aparece em ${s} ${s === 1 ? 'cena' : 'cenas'} · ${l} ${l === 1 ? 'fala' : 'falas'}` + (p ? ` · sem falar em ${p}` : ''),
+      title: 'Personagens',
+      wants: 'Quer',
+      needs: 'Precisa',
+      notes: 'Notas',
+      wantsHint: 'O que persegue no filme',
+      needsHint: 'O que realmente lhe faz falta',
+      notesHint: 'Passado, voz, segredos…',
+      inFilm: 'No filme',
+      inScene: 'Nesta cena',
+      noRole: 'Sem papel',
+      notYet: 'Ainda não aparece no roteiro',
+      seeScenes: 'Ver as suas cenas',
+      model: 'Modelo actancial',
+      rename: 'Mudar o nome',
+      join: 'Unir com outro',
+      remove: 'Remover personagem',
+      removed: (n) => `${n} foi removido`,
+      also: 'Também escrito',
+      separate: 'Voltar a separar',
+      newName: 'Novo nome',
+      renameLines: (n) => `${n === 1 ? 'A sua fala muda' : `As suas ${n} falas mudam`} sempre.`,
+      renameHits: 'Marque onde mudar também no resto do roteiro:',
+      renameNone: 'Não é mencionado em nenhum outro lugar do roteiro.',
+      renamed: (n) => `Agora se chama ${n}`,
+      taken: (n) => `Já há um personagem chamado ${n}. Se são a mesma pessoa, use «Unir com outro».`,
+      all: 'Marcar todos',
+      none: 'Desmarcar todos',
+      joinNote: (n) => `Quem você escolher passa a ser outra forma de escrever ${n}. As falas se somam e o que está escrito nas duas fichas é guardado. O roteiro não muda.`,
+      joinPick: 'Com quem?',
+      joined: (a, b) => `${a} e ${b} são agora o mesmo personagem`,
+      add: 'Novo personagem',
+      addHint: 'Você pode criá-lo mesmo que ainda não fale no roteiro.',
+      name: 'Nome',
+      create: 'Criar',
+      empty: 'Aqui aparecem os personagens que falam no seu roteiro. Você também pode criar os que ainda não aparecem.',
+      list: 'Lista',
+      card: 'Ficha do personagem',
+      nobody: 'Coloque o cursor em um personagem ou na sua fala',
+      cast: 'Personagens',
+      castAdd: 'Adicionar quem está sem falar…',
+      castRemove: (n) => `Remover ${n} da cena`,
+      focus: (n) => `Cenas de ${n}`,
+      focusEnd: 'Ver todas',
+      turn: 'Aqui alguém muda de função',
+      models: 'Modelos',
+      journey: 'Percurso',
+      modelNew: 'Novo modelo',
+      modelSubject: 'Quem é o sujeito?',
+      modelSubjectNote: 'O modelo é visto a partir desse personagem: o que busca, quem ajuda e quem atrapalha.',
+      modelName: 'Nome do modelo',
+      modelEmpty: 'O modelo actancial mostra que função cada um cumpre: quem busca algo, quem ajuda e quem impede. Comece pelo seu protagonista.',
+      modelDelete: 'Remover modelo',
+      modelDeleted: (n) => `Modelo ${n} removido`,
+      modelRename: 'Mudar o nome do modelo',
+      film: 'O filme todo',
+      where: 'Onde',
+      changed: 'Muda aqui',
+      asFilm: 'Como no filme',
+      allAsFilm: 'Deixar toda a cena como no filme',
+      blank: 'Começar do zero',
+      blankOn: 'Esta cena não segue o filme',
+      follows: 'Esta cena segue o filme. O que você mudar aqui só muda aqui.',
+      addTo: 'Adicionar',
+      pick: 'Personagem ou ideia',
+      addIdea: (n) => `Adicionar a ideia «${n}»`,
+      takeOff: (n) => `Remover ${n}`,
+      pdf: 'Salvar PDF',
+      scene: 'Cena',
+      journeyNote: 'Em amarelo, onde cumpre outra função que na sua cena anterior. Clique em uma casa para ir à cena.',
+      journeyEmpty: 'Coloque alguém no modelo e aqui verá a sua função cena a cena.',
+      goScene: (n) => `Ir para a cena ${n}`,
+      roles: { sender: 'Destinador', object: 'Objeto', receiver: 'Destinatário', helper: 'Ajudante', subject: 'Sujeito', opponent: 'Oponente' },
+      short: { sender: 'Dr', object: 'Ob', receiver: 'Do', helper: 'Aj', subject: 'S', opponent: 'Op' },
+      help: { sender: 'Quem ou o que põe em marcha', object: 'O que se busca', receiver: 'Quem ganha se for alcançado', helper: 'Quem ou o que ajuda', subject: 'Quem busca', opponent: 'Quem ou o que impede' },
+    },
     merge: {
       title: 'Escolher versão',
       banner: (n) => n === 1 ? 'Há 1 decisão pendente: algo mudou em dois lugares ao mesmo tempo' : `Há ${n} decisões pendentes: algo mudou em dois lugares ao mesmo tempo`,
@@ -3203,7 +3594,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       projectTitle: 'Título do projeto',
       category: 'Cor de realce',
       other: 'Outro dado',
-      fields: { notes: 'Notas', summary: 'Resumo', color: 'Cor', status: 'Estado', guionista: 'Roteirista', version: 'Versão', fecha: 'Data', productora: 'Produtora', metraje: 'Tipo de metragem' },
+      fields: { wants: 'Quer', needs: 'Precisa', name: 'Nome', notes: 'Notas', summary: 'Resumo', color: 'Cor', status: 'Estado', guionista: 'Roteirista', version: 'Versão', fecha: 'Data', productora: 'Produtora', metraje: 'Tipo de metragem' },
       gone: 'Aqui foi apagada',
       empty: 'Vazio',
       words: (n) => n === 1 ? '1 palavra' : `${n} palavras`,

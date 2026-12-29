@@ -796,12 +796,25 @@ html.gs-phone .gs-only-phone {
 /* ── Tablero ── */
 :root {
   --gs-board-ghost: #ffffff;
+  --gs-sticky: #e9e8e3;
 }
 .dark {
   --gs-board-ghost: #3a3834;
+  --gs-sticky: #2a2825;
 }
 .gs-card-dragging,
 .gs-card-dragging * {
   cursor: grabbing !important;
   user-select: none;
+}
+
+/* ── Personajes ── */
+.gs-sheet-up {
+  animation: gs-sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gs-sheet-up {
+  from { transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gs-sheet-up { animation: none; }
 }

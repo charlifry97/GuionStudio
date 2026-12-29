@@ -8,8 +8,8 @@ const SELECTOR = '.gs-glass-popover, [role="menu"]';
 const MARGIN = 8;
 
 function fit(el: HTMLElement) {
-  // Las ventanas y los avisos (aria-live) tienen su propia colocación
-  if (!el.isConnected || el.closest('.gs-modal-backdrop') || el.closest('[aria-live]')) return;
+  // Las ventanas, los cuadros que suben desde abajo y los avisos (aria-live) tienen su propia colocación
+  if (!el.isConnected || el.closest('.gs-modal-backdrop, .gs-sheet-up') || el.closest('[aria-live]')) return;
   // Volver al estado original antes de medir
   const original = el.dataset.gsFitTranslate ?? getComputedStyle(el).translate;
   el.dataset.gsFitTranslate = original;

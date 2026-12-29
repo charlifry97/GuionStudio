@@ -72,6 +72,10 @@ import {
   safeFileStem,
 } from './lib/parser';
 import { exportStoryWord, triggerDownload } from './lib/exporters';
+import { modelList, rolesOf } from './lib/actants';
+import { charactersOf, cleanName, personAt, readCharacters, sceneAt } from './lib/characters';
+import { CharacterBox, type Anchor } from './components/CharacterBox';
+import { CharactersWorkspace, type PeopleView } from './components/CharactersWorkspace';
 import { loadDictionaries, setActiveLanguages } from './lib/spellEngine';
 import { I18nProvider } from './contexts/I18nContext';
 import { UI_DICT, UI_LANGUAGES } from './lib/i18n';
@@ -293,6 +297,12 @@ export default function App() {
       locations: extractLocations(activeDoc.content, classified),
     };
   }, [activeDoc]);
+  // Al escribir se ofrecen también los personajes creados que aún no hablan
+  const names = useMemo(() => {
+    const stored = activeDoc ? Object.values(readCharacters(activeDoc)).map((c) => cleanName(c.name)) : [];
+    return stored.length ? [...new Set([...parsed.characters, ...stored])] : parsed.characters;
+  }, [activeDoc, parsed.characters]);
+  const peopleCount = useMemo(() => (activeDoc?.viewMode === 'story' ? charactersOf(activeDoc).length : 0), [activeDoc]);
 
   // Listen to OS dark mode changes
   useEffect(() => {
@@ -438,6 +448,14 @@ export default function App() {
     if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
     savedTimerRef.current = window.setTimeout(() => setSavedCheck(false), 1800);
   }, []);
+
+  // ── Personajes ──
+  /** El cuadro de un personaje, junto a donde se abrió */
+  const [person, setPerson] = useState<{ docId: string; id: string; anchor: Anchor | null; scene?: string } | null>(null);
+  /** El apartado «Personajes» de Historia, si está abierto */
+  const [people, setPeople] = useState<(PeopleView & { docId: string }) | null>(null);
+  /** De quién se miran las escenas en el Tablero */
+  const [boardFocus, setBoardFocus] = useState<{ docId: string; id: string } | null>(null);
 
   const updateDoc = useCallback((id: string, updater: (doc: ProjectDocument) => ProjectDocument) => {
     setDocs((prev) => prev.map((d) => (d.id === id ? updater(d) : d)));
@@ -1425,6 +1443,7 @@ export default function App() {
             (e) => notify(t.toasts.backupFailed(e instanceof Error ? e.message : String(e)), { duration: 7000 })
           );
         }
+        if (section !== 'Guion') setPeople(null);
         updateDoc(doc.id, (d) => {
           if (section === 'Guion') {
             const next = applyScriptEdit(d, text, { kind: 'replace' });
@@ -1653,6 +1672,24 @@ export default function App() {
     [activeDoc, updateDoc]
   );
 
+  const openPerson = (id: string, anchor: Anchor | null, scene?: string) => {
+    if (activeDoc) setPerson({ docId: activeDoc.id, id, anchor, scene });
+  };
+  /** El modelo actancial, en la película o en una escena */
+  const openModel = (scene?: string, who?: string) => {
+    if (!activeDoc) return;
+    // Mejor el modelo donde esa persona tiene un papel
+    const model = who ? modelList(activeDoc).find((m) => Object.values(rolesOf(activeDoc, m.id, scene)).some((r) => r.includes(`c:${who}`)))?.id : undefined;
+    setPerson(null);
+    setPeople((v) => ({ docId: activeDoc.id, tab: 'models', model: model ?? (v?.docId === activeDoc.id ? v.model : undefined), scene, subject: who }));
+    updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'story' }));
+  };
+  const openSceneAt = (offset: number) => {
+    if (!activeDoc) return;
+    updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'script', highlightFilter: null }));
+    setScriptJump({ start: 0, end: 0, line: activeDoc.content.slice(0, offset).split('\n').length, token: Date.now() });
+  };
+
   const handleSearchJump = useCallback(
     (match: SearchMatch) => {
       if (!activeDoc) return;
@@ -1660,6 +1697,7 @@ export default function App() {
         updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'script', highlightFilter: null }));
         setScriptJump({ start: match.start, end: match.end, token: Date.now() });
       } else {
+        setPeople(null);
         updateDoc(activeDoc.id, (d) => ({
           ...d,
           viewMode: 'story',
@@ -1989,6 +2027,10 @@ export default function App() {
                 onReorderOutlineItem={handleReorderOutlineItem}
                 onRenumber={handleRenumberOutline}
                 onJumpToTerm={handleJumpToTerm}
+                onOpenPerson={(name, anchor) => {
+                  const id = charactersOf(activeDoc).find((c) => c.name === cleanName(name) || c.aliases.includes(cleanName(name)))?.id;
+                  if (id) openPerson(id, anchor);
+                }}
               />
             </div>
             <ScriptEditor
@@ -1996,7 +2038,7 @@ export default function App() {
               highlights={activeDoc.highlights}
               activeHighlight={activeDoc.activeHighlight}
               highlightFilter={activeDoc.highlightFilter}
-              characters={parsed.characters}
+              characters={names}
               locations={parsed.locations}
               canUndo={activeDoc.undoStack.length > 0}
               canRedo={activeDoc.redoStack.length > 0}
@@ -2044,6 +2086,11 @@ export default function App() {
               }
               onOpenManageHighlights={() => setModal({ type: 'highlights' })}
               onNotify={notify}
+              onOpenPerson={(position, anchor, speaking) => {
+                const id = personAt(activeDoc, position, speaking);
+                if (id) openPerson(id, anchor, sceneAt(activeDoc, position));
+                return id !== null;
+              }}
             />
             {/* La Carpeta madre también desde Guion (recogida al principio) */}
             <MotherFolder
@@ -2063,10 +2110,11 @@ export default function App() {
             <BoardWorkspace
               doc={activeDoc}
               onUpdate={(change) => updateDoc(activeDoc.id, change)}
-              onOpenScene={(offset) => {
-                updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'script', highlightFilter: null }));
-                setScriptJump({ start: 0, end: 0, line: activeDoc.content.slice(0, offset).split('\n').length, token: Date.now() });
-              }}
+              onOpenScene={openSceneAt}
+              focus={boardFocus?.docId === activeDoc.id ? boardFocus.id : null}
+              onFocusEnd={() => setBoardFocus(null)}
+              onOpenPerson={openPerson}
+              onOpenModel={(scene) => openModel(scene)}
               onUndo={handleUndoScript}
               onRedo={handleRedoScript}
               canNumber={staleNumbers}
@@ -2145,8 +2193,24 @@ export default function App() {
               onOpenSpellcheck={() => setModal({ type: 'spellcheck' })}
               pendingJump={storyJump}
               onJumpConsumed={() => setStoryJump(null)}
-              onSelectSection={(sec) =>
-                updateDoc(activeDoc.id, (d) => ({ ...d, activeStorySection: sec }))
+              onSelectSection={(sec) => {
+                setPeople(null);
+                updateDoc(activeDoc.id, (d) => ({ ...d, activeStorySection: sec }));
+              }}
+              peopleCount={peopleCount}
+              onShowPeople={() => setPeople((v) => (v?.docId === activeDoc.id ? v : { docId: activeDoc.id, tab: 'list' }))}
+              people={
+                people?.docId === activeDoc.id && (
+                  <CharactersWorkspace
+                    doc={activeDoc}
+                    view={people}
+                    onView={(view) => setPeople({ ...view, docId: activeDoc.id })}
+                    onUpdate={(change) => updateDoc(activeDoc.id, change)}
+                    onOpenPerson={openPerson}
+                    onOpenScene={openSceneAt}
+                    notify={notify}
+                  />
+                )
               }
               onChangeSectionText={handleChangeStoryText}
               onUndo={handleUndoStory}
@@ -2156,6 +2220,26 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {person && activeDoc && person.docId === activeDoc.id && (
+        <CharacterBox
+          key={`${person.id}:${person.scene ?? ''}`}
+          doc={activeDoc}
+          id={person.id}
+          scene={person.scene}
+          anchor={person.anchor}
+          onUpdate={(change) => updateDoc(activeDoc.id, change)}
+          onUndoScript={handleUndoScript}
+          onShowScenes={() => {
+            setBoardFocus({ docId: activeDoc.id, id: person.id });
+            setPerson(null);
+            updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'board' }));
+          }}
+          onOpenModel={() => openModel(person.scene, person.id)}
+          notify={notify}
+          onClose={() => setPerson(null)}
+        />
+      )}
 
       {/* Modals */}
       {modal.type === 'metadata' && activeDoc && (

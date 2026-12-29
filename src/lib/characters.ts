@@ -200,6 +200,16 @@ export interface NameHit {
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
 const wordRe = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, 'giu');
 
+/** Unas palabras a cada lado, enteras */
+function around(line: string, from: number, to: number): { before: string; after: string } {
+  const cut = from > 44 ? line.indexOf(' ', from - 44) : -1;
+  const end = line.length > to + 44 ? line.lastIndexOf(' ', to + 44) : -1;
+  return {
+    before: cut >= 0 && cut < from ? `…${line.slice(cut + 1, from)}` : line.slice(0, from).trimStart(),
+    after: end > to ? `${line.slice(to, end)}…` : line.slice(to).trimEnd(),
+  };
+}
+
 /** Dónde se nombra fuera de sus diálogos: hay que confirmarlo, puede ser otra cosa */
 export function nameHits(doc: ProjectDocument, id: string): NameHit[] {
   const all = charactersOf(doc);
@@ -219,7 +229,7 @@ export function nameHits(doc: ProjectDocument, id: string): NameHit[] {
     for (const m of line.matchAll(wordRe(me.name))) {
       const [from, to] = [m.index, m.index + m[0].length];
       if (covered.some(([x, y]) => from >= x && to <= y)) continue;
-      hits.push({ start: row.start + from, end: row.start + to, before: line.slice(Math.max(0, from - 40), from).trimStart(), after: line.slice(to, to + 40).trimEnd() });
+      hits.push({ start: row.start + from, end: row.start + to, ...around(line, from, to) });
     }
   }
   return hits;
@@ -249,4 +259,40 @@ export function applyRename(doc: ProjectDocument, id: string, name: string, hits
   // Si estaba entre las otras formas de su nombre, deja de estarlo
   const base = editCharacter(doc, id, { name: next, aliases: me.aliases.filter((a) => a !== next) });
   return replaceMany(base, edits, { [id]: me.name });
+}
+
+// ── En el guion ──
+
+/** La escena de esa posición del guion */
+export const sceneAt = (doc: ProjectDocument, pos: number): string | undefined =>
+  doc.cards.placed.reduce<string | undefined>((found, c) => (c.offset <= pos ? c.id : found), undefined);
+
+/** El personaje que está escrito ahí; con `speaking`, también quien dice ese diálogo */
+export function personAt(doc: ProjectDocument, pos: number, speaking = false): string | null {
+  const all = charactersOf(doc);
+  const byName = (name: string) => all.find((c) => c.name === cleanName(name) || c.aliases.includes(cleanName(name)))?.id ?? null;
+  const rows = classify(doc.content);
+  let at = rows.findIndex((r) => pos >= r.start && pos <= r.end);
+  if (at < 0) return null;
+  const lineOf = (i: number) => doc.content.slice(rows[i].start, rows[i].end);
+  if (rows[at].cls === 'CHARACTER') return byName(characterName(lineOf(at)));
+  const names = all.flatMap((c) => [c.name, ...c.aliases].map((name) => ({ id: c.id, name }))).sort((a, b) => b.name.length - a.name.length);
+  for (const { id, name } of names)
+    for (const m of lineOf(at).matchAll(wordRe(name))) if (pos >= rows[at].start + m.index && pos <= rows[at].start + m.index + m[0].length) return id;
+  if (!speaking) return null;
+  while (at >= 0 && (rows[at].cls === 'DIALOGUE' || rows[at].cls === 'PARENTHETICAL')) at--;
+  return at >= 0 && rows[at].cls === 'CHARACTER' ? byName(characterName(lineOf(at))) : null;
+}
+
+/** Devuelve las fichas, los modelos y las presencias que había en `before`, sin tocar lo demás */
+export function restorePeople(doc: ProjectDocument, before: ProjectDocument): ProjectDocument {
+  const data = { ...doc.cards.data };
+  for (const id of new Set([...Object.keys(data), ...Object.keys(before.cards.data)])) {
+    const { cast: _cast, roles: _roles, ...rest } = data[id] ?? {};
+    const was = before.cards.data[id];
+    data[id] = { ...rest, ...(was?.cast ? { cast: was.cast } : {}), ...(was?.roles ? { roles: was.roles } : {}) };
+  }
+  let next: ProjectDocument = { ...doc, cards: { ...doc.cards, data } };
+  for (const key of ['characters', 'models']) next = putExtra(next, key, isRecord(before.extra[key]) ? before.extra[key] : {});
+  return next;
 }

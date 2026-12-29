@@ -605,6 +605,121 @@ export function storyPdf(
   return pdf.finish({ title: title || heading, author: metadata.guionista ?? '', subject: subjectOf({ ...metadata, titulo: title }) });
 }
 
+// ── Personajes: el modelo actancial y el recorrido ──
+
+const SIDE = PT * 0.75;
+const SHEET = PAGE.width * PT - SIDE * 2;
+
+function peopleSheet(project: string, heading: string, note: string): PdfPages {
+  const pdf = new PdfPages(SIDE, SIDE);
+  for (const [s, e] of wrap(heading, (SHEET * 1000) / 22, helvWidth)) {
+    pdf.text(SIDE, pdf.y - 18, 'F6', 20, TEXT_COLOR, heading.slice(s, e));
+    pdf.y -= 26;
+  }
+  const line = [project, note].filter(Boolean).join(' · ');
+  for (const [s, e] of wrap(line, (SHEET * 1000) / 9, helvWidth)) {
+    pdf.text(SIDE, pdf.y - 9, 'F5', 9, '6B6B6B', line.slice(s, e));
+    pdf.y -= 13;
+  }
+  pdf.y -= 16;
+  return pdf;
+}
+
+/** Los seis papeles, en este orden: destinador, objeto, destinatario; ayudante, sujeto, oponente */
+export function modelPdf(project: string, heading: string, note: string, boxes: { label: string; names: string[] }[]): Uint8Array {
+  const pdf = peopleSheet(project, heading, note);
+  const gap = 34;
+  const w = (SHEET - gap * 2) / 3;
+  const lh = 15;
+  const lines = boxes.map((b) => b.names.flatMap((n) => wrap(n, ((w - 20) * 1000) / 11, helvWidth).map(([s, e]) => n.slice(s, e))));
+  const arrow = (x: number, y: number, dx: number, dy: number) => {
+    const [tx, ty] = [x + dx, y + dy];
+    const [ux, uy] = [Math.sign(dx), Math.sign(dy)];
+    pdf.ops.push(
+      `${rgb('6B6B6B')} RG 1 w ${x.toFixed(2)} ${y.toFixed(2)} m ${tx.toFixed(2)} ${ty.toFixed(2)} l S`,
+      `${rgb('6B6B6B')} rg ${tx.toFixed(2)} ${ty.toFixed(2)} m ${(tx - ux * 6 - uy * 3).toFixed(2)} ${(ty - uy * 6 - ux * 3).toFixed(2)} l ${(tx - ux * 6 + uy * 3).toFixed(2)} ${(ty - uy * 6 + ux * 3).toFixed(2)} l f`
+    );
+  };
+  // Lo que no cabe en su recuadro sigue debajo, con el nombre del papel
+  const MAX = 14;
+  const rest: { label: string; lines: string[] }[] = [];
+  [0, 3].forEach((from) => {
+    const row = lines.slice(from, from + 3);
+    const h = 40 + Math.max(1, ...row.map((l) => Math.min(l.length, MAX))) * lh;
+    pdf.ensure(h);
+    const top = pdf.y;
+    row.forEach((list, i) => {
+      const x = SIDE + i * (w + gap);
+      pdf.rect(x, top - h, w, h, from + i === 4 ? 'EFE9DC' : 'F6F4EF');
+      pdf.text(x + 10, top - 18, 'F7', 9, '6B6B6B', boxes[from + i].label);
+      list.slice(0, MAX).forEach((s, n) => pdf.text(x + 10, top - 36 - n * lh, from + i === 4 ? 'F7' : 'F5', 11, TEXT_COLOR, s));
+      if (list.length > MAX) rest.push({ label: boxes[from + i].label, lines: list.slice(MAX) });
+    });
+    const middle = top - h / 2;
+    arrow(SIDE + w + 6, middle, gap - 12, 0);
+    if (from === 0) arrow(SIDE + w * 2 + gap + 6, middle, gap - 12, 0);
+    else {
+      arrow(SIDE + w * 2 + gap * 2 - 6, middle, 12 - gap, 0);
+      arrow(SIDE + w * 1.5 + gap, top + 5, 0, gap - 10);
+    }
+    pdf.y = top - h - gap;
+  });
+  for (const { label, lines: more } of rest) {
+    pdf.ensure(lh * 2);
+    pdf.text(SIDE, pdf.y - 10, 'F7', 9, '6B6B6B', label);
+    pdf.y -= lh;
+    for (const s of more) {
+      pdf.ensure(lh);
+      pdf.text(SIDE, pdf.y - 11, 'F5', 11, TEXT_COLOR, s);
+      pdf.y -= lh;
+    }
+  }
+  return pdf.finish({ title: heading, author: '', subject: project });
+}
+
+/** Una fila por personaje y una columna por escena; lo que no cabe a lo ancho sigue debajo */
+export function journeyPdf(
+  project: string,
+  heading: string,
+  corner: string,
+  rows: { name: string; cells: { number: number; text: string; turn: boolean }[] }[],
+  legend: [string, string][]
+): Uint8Array {
+  const pdf = peopleSheet(project, heading, legend.map(([short, long]) => `${short}: ${long}`).join(' · '));
+  const nameW = 112;
+  const longest = Math.max(2, ...rows.flatMap((r) => r.cells.map((c) => c.text.length)));
+  const cw = Math.max(24, longest * 5 + 8);
+  const per = Math.floor((SHEET - nameW) / cw);
+  const lh = 18;
+  const total = rows[0]?.cells.length ?? 0;
+  for (let from = 0; from < total; from += per) {
+    const header = () => {
+      pdf.text(SIDE, pdf.y - 11, 'F7', 8, '6B6B6B', corner);
+      rows[0].cells.slice(from, from + per).forEach((c, i) => pdf.text(SIDE + nameW + i * cw + 4, pdf.y - 11, 'F7', 8, '6B6B6B', String(c.number)));
+      pdf.y -= lh;
+      pdf.rule(SIDE, SIDE + SHEET, pdf.y + 2, 'D9D6CF', 0.5);
+    };
+    pdf.ensure(lh * Math.min(rows.length + 1, 6));
+    header();
+    for (const row of rows) {
+      if (pdf.y - lh < pdf.bottom) {
+        pdf.newPage();
+        header();
+      }
+      const [s, e] = wrap(row.name, ((nameW - 8) * 1000) / 9, helvWidth)[0] ?? [0, 0];
+      pdf.text(SIDE, pdf.y - 12, 'F7', 9, TEXT_COLOR, row.name.slice(s, e) + (e < row.name.length ? '…' : ''));
+      row.cells.slice(from, from + per).forEach((c, i) => {
+        const x = SIDE + nameW + i * cw;
+        if (c.turn) pdf.rect(x + 1, pdf.y - lh + 1, cw - 2, lh - 2, 'F5D409');
+        pdf.text(x + 4, pdf.y - 12, c.turn ? 'F7' : 'F5', 8.5, TEXT_COLOR, c.text);
+      });
+      pdf.y -= lh;
+    }
+    pdf.y -= 16;
+  }
+  return pdf.finish({ title: heading, author: '', subject: project });
+}
+
 // ═════════════════════════════ HTML ═════════════════════════════
 
 const FONT_LINK =

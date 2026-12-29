@@ -33,9 +33,9 @@ const SLOP = 10; // px antes de decidir si el gesto es horizontal o vertical
 
 /** Lo que, al tocarlo dentro del panel izquierdo, lleva al texto: el panel se aparta */
 const NAVIGATES = '[title^="Clic: ir a"], [title^="Ir a"]';
-const STORY_SECTION = /^(Argumento|Sinopsis|Storyline|Logline)/;
+const STORY_SECTION = /^(Argumento|Sinopsis|Storyline|Logline|Personajes)/;
 /** Zonas con su propio deslizamiento horizontal (visor de Medias) */
-const OWN_SWIPE = '.group\\/visor, .gs-board';
+const OWN_SWIPE = '.group\\/visor, .gs-board, .gs-own-swipe';
 
 const press = (selector: string) => (document.querySelector(selector) as HTMLElement | null)?.click();
 const openPanel = (d: Drawer) => document.querySelector<HTMLElement>(d.open);

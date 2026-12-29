@@ -76,6 +76,10 @@ interface StoryWorkspaceProps {
   onUndo: () => void;
   onRedo: () => void;
   onExportWord: () => void;
+  /** El apartado «Personajes», cuando está abierto */
+  people: React.ReactNode;
+  peopleCount: number;
+  onShowPeople: () => void;
 }
 
 export function StoryWorkspace({
@@ -110,6 +114,9 @@ export function StoryWorkspace({
   onUndo,
   onRedo,
   onExportWord,
+  people,
+  peopleCount,
+  onShowPeople,
 }: StoryWorkspaceProps) {
   const { t } = useI18n();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -345,7 +352,7 @@ export function StoryWorkspace({
           <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
             {STORY_SECTION_META.map(({ key }) => {
               const count = wordCount(sections[key]);
-              const active = key === activeSection;
+              const active = key === activeSection && !people;
               return (
                 <button
                   key={key}
@@ -364,6 +371,16 @@ export function StoryWorkspace({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={onShowPeople}
+              className={`gs-press text-left rounded-lg px-3 py-2.5 mt-2 flex flex-col gap-0.5 cursor-pointer text-[var(--gs-text)] ${
+                people ? 'bg-black/10 dark:bg-white/14 translate-x-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)]' : 'hover:bg-black/5 dark:hover:bg-white/8 hover:translate-x-1'
+              }`}
+            >
+              <span className="text-sm font-semibold">{t.people.title}</span>
+              <span className="text-xs text-[var(--gs-muted)] tabular-nums">{t.people.count(peopleCount)}</span>
+            </button>
           </div>
 
           <div className="p-3 border-t border-[var(--gs-border)] flex flex-col gap-3">
@@ -383,6 +400,7 @@ export function StoryWorkspace({
         </aside>
       </div>
 
+      {people || (
       <div className="flex-1 min-w-0 flex flex-col h-full min-h-0">
         {/* Subtle toolbar */}
         <div className="gs-glass-toolbar border-b px-3 py-1.5 flex items-center gap-1 shrink-0">
@@ -500,8 +518,9 @@ export function StoryWorkspace({
           </span>
         </div>
       </div>
+      )}
 
-      {spellHover.target && (
+      {!people && spellHover.target && (
         <SpellHoverMenu
           error={spellHover.target.error}
           anchorRect={spellHover.target.rect}

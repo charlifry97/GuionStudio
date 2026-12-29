@@ -1,7 +1,7 @@
 // El Tablero: una columna por acto, las secuencias como apartados y «Sin colocar» al lado.
 // En «Orden actual» mover una tarjeta mueve el guion; en una prueba, solo la tarjeta.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, CopyPlus, Pencil, Plus, Redo2, Trash2, Undo2 } from 'lucide-react';
+import { Check, CopyPlus, Pencil, Plus, Redo2, Shuffle, Trash2, Undo2 } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import {
   START,
@@ -26,10 +26,14 @@ import {
   setTrialOrder,
   type BoardCard,
 } from '../lib/board';
+import { turnsOf } from '../lib/actants';
+import { charactersOf, cleanName, setPresent } from '../lib/characters';
 import { newId } from '../lib/sceneCards';
 import { isPhone } from '../lib/device';
 import type { ProjectDocument, ToastMessage } from '../types/guion';
 import { ModalFrame, btnPrimary, btnSecondary } from './Modals';
+import type { Anchor } from './CharacterBox';
+import { rectOf } from './RolesEditor';
 import { SceneCardDialog } from './SceneCardDialog';
 
 const LOOSE = 'loose';
@@ -54,14 +58,30 @@ const dotColor = (name: string) => {
   return `hsl(${h} 55% 45%)`;
 };
 
+interface Person {
+  id: string;
+  name: string;
+}
+const NOBODY: Person[] = [];
+
 const Card = memo(function Card({
   card,
+  people,
+  dim,
+  turn,
+  onPerson,
   dragging,
   onDown,
   onOpen,
   onGo,
 }: {
   card: BoardCard;
+  people: Person[];
+  /** Fuera de lo que se está mirando */
+  dim: boolean;
+  /** Aquí alguien cambia de función en el modelo */
+  turn: boolean;
+  onPerson: (id: string, anchor: Anchor, scene: string) => void;
   dragging: boolean;
   onDown: (e: React.PointerEvent, drag: Drag) => void;
   onOpen: (id: string) => void;
@@ -87,7 +107,7 @@ const Card = memo(function Card({
       }}
       onContextMenu={(e) => isPhone() && e.preventDefault()}
       style={{ borderLeftColor: color }}
-      className={`rounded-lg border-l-4 bg-white dark:bg-white/8 shadow-sm px-3 py-2 cursor-grab select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 ${dragging ? 'opacity-35' : ''}`}
+      className={`rounded-lg border-l-4 bg-white dark:bg-white/8 shadow-sm px-3 py-2 cursor-grab select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 ${dragging || dim ? 'opacity-30' : ''}`}
     >
       <p className="text-xs font-semibold leading-snug break-words">
         {card.number !== undefined && <span className="tabular-nums text-[var(--gs-muted)] font-medium">{card.number} </span>}
@@ -95,13 +115,28 @@ const Card = memo(function Card({
       </p>
       {card.summary && <p className="mt-1 text-xs leading-relaxed line-clamp-3 break-words">{card.summary}</p>}
       <p className="mt-1.5 flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[11px] text-[var(--gs-muted)]">
-        {card.characters.slice(0, 4).map((name) => (
-          <span key={name} className="inline-flex items-center gap-1 capitalize">
+        {people.slice(0, 4).map(({ id, name }) => (
+          <span
+            key={id}
+            // En el móvil el nombre es muy pequeño para tocarlo: se abre desde la ficha
+            onClick={(e) => {
+              if (isPhone()) return;
+              e.stopPropagation();
+              onPerson(id, rectOf(e.currentTarget), card.id);
+            }}
+            className="inline-flex items-center gap-1 capitalize cursor-pointer hover:underline"
+          >
             <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: dotColor(name) }} />
             {name.toLowerCase()}
           </span>
         ))}
-        {card.characters.length > 4 && <span>+{card.characters.length - 4}</span>}
+        {people.length > 4 && <span>+{people.length - 4}</span>}
+        {turn && (
+          <span title={t.people.turn} className="inline-flex items-center gap-1 rounded px-1 bg-[rgb(245,212,9)] text-neutral-900">
+            <Shuffle aria-hidden="true" className="w-3 h-3" />
+            <span className="sr-only">{t.people.turn}</span>
+          </span>
+        )}
         {card.data.status && <span className="font-medium">{t.board.statuses[card.data.status] ?? ''}</span>}
         {card.data.notes?.trim() && <span>{t.board.hasNotes}</span>}
         {!(card.loose && card.loose.origin === 'idea') && <span className="ml-auto tabular-nums">{t.board.pages(card.pages)}</span>}
@@ -121,6 +156,10 @@ export function BoardWorkspace({
   canNumber,
   onNumber,
   notify,
+  focus,
+  onFocusEnd,
+  onOpenPerson,
+  onOpenModel,
 }: {
   doc: ProjectDocument;
   onUpdate: (change: (doc: ProjectDocument) => ProjectDocument) => void;
@@ -131,6 +170,11 @@ export function BoardWorkspace({
   canNumber: (content: string) => boolean;
   onNumber: () => void;
   notify: (message: string, opts?: Omit<ToastMessage, 'id' | 'message'>) => void;
+  /** Personaje cuyas escenas se miran: las demás se atenúan */
+  focus: string | null;
+  onFocusEnd: () => void;
+  onOpenPerson: (id: string, anchor: Anchor, scene?: string) => void;
+  onOpenModel: (scene: string) => void;
 }) {
   const { t } = useI18n();
   const b = t.board;
@@ -155,6 +199,23 @@ export function BoardWorkspace({
   const cards = useMemo(() => boardOf(doc), [doc.content, doc.cards]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const columns = useMemo(() => columnsOf(doc, order), [doc.content, doc.cards, order]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const people = useMemo(() => charactersOf(doc), [doc.content, doc.cards, doc.extra]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const turns = useMemo(() => turnsOf(doc), [doc.content, doc.cards, doc.extra]);
+  /** Quién está en cada tarjeta: los que hablan y, detrás, los apuntados a mano */
+  const inCard = useMemo(() => {
+    const names = new Map(people.flatMap((c) => [c.name, ...c.aliases].map((n) => [n, c] as const)));
+    const byId = new Map(people.map((c) => [c.id, c]));
+    return new Map(
+      [...cards].map(([id, c]) => {
+        const speak = c.characters.map((n) => names.get(cleanName(n))).filter((x) => x !== undefined);
+        const cast = (Array.isArray(c.data.cast) ? c.data.cast : []).map((x) => byId.get(x)).filter((x) => x !== undefined);
+        return [id, [...new Set([...speak, ...cast])] as Person[]];
+      })
+    );
+  }, [cards, people]);
+  const focused = people.find((c) => c.id === focus);
   const looseIds = useMemo(() => {
     const shown = new Set(order);
     const out = trial ? trial.out.filter((k) => cards.has(k) && !cards.get(k)!.loose) : [];
@@ -397,6 +458,12 @@ export function BoardWorkspace({
   };
   const goTo = useCallback((id: string) => goRef.current(id), []);
 
+  const personRef = useRef(onOpenPerson);
+  personRef.current = onOpenPerson;
+  const openPerson = useCallback((id: string, anchor: Anchor, scene: string) => {
+    if (!dropped.current) personRef.current(id, anchor, scene);
+  }, []);
+
   const newIdea = () => {
     const id = newId();
     onUpdate((d) => addIdea(d, id, ''));
@@ -453,7 +520,8 @@ export function BoardWorkspace({
   const barAt = (col: string, after: string) => target?.column === col && target.after === after && <Bar />;
   const cardOf = (id: string) => {
     const c = cards.get(id);
-    return c ? <Card card={c} dragging={drag?.key === id} onDown={onDown} onOpen={openCard} onGo={goTo} /> : null;
+    const who = inCard.get(id) ?? NOBODY;
+    return c ? <Card card={c} people={who} dim={Boolean(focused) && !who.some((x) => x.id === focus)} turn={turns.has(id)} onPerson={openPerson} dragging={drag?.key === id} onDown={onDown} onOpen={openCard} onGo={goTo} /> : null;
   };
   const scenesOf = (list: { scenes: string[] }[]) => list.reduce((n, g) => n + g.scenes.length, 0);
 
@@ -504,6 +572,12 @@ export function BoardWorkspace({
         )}
       </div>
 
+      {focused && (
+        <div className="shrink-0 px-3 py-1.5 flex items-center gap-3 border-b border-[var(--gs-border)] bg-[rgb(245,212,9)]/15 text-sm">
+          <p className="min-w-0 font-semibold break-words" role="status">{t.people.focus(focused.name)}</p>
+          <button type="button" className={`${btnSecondary} !h-8 ml-auto`} onClick={onFocusEnd}>{t.people.focusEnd}</button>
+        </div>
+      )}
       <div ref={boardRef} className="gs-board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden flex gap-3 p-3">
         {columns.map((c) => (
           <div key={c.key ?? START} className={column}>
@@ -569,6 +643,10 @@ export function BoardWorkspace({
           onText={card.loose?.origin === 'idea' ? (text) => onUpdate((d) => editLoose(d, card.id, { text })) : undefined}
           onMove={(to) => moveToEnd(card.id, to)}
           onOpenScene={card.loose ? undefined : () => goTo(card.id)}
+          people={people}
+          onPresent={(id, on) => onUpdate((d) => setPresent(d, card.id, id, on))}
+          onOpenPerson={(id, anchor) => onOpenPerson(id, anchor, card.id)}
+          onOpenModel={card.loose ? undefined : () => onOpenModel(card.id)}
           onDelete={
             card.loose
               ? () => {
