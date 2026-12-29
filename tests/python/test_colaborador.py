@@ -75,6 +75,10 @@ class Colaborador(unittest.TestCase):
         code, body = self.raw("GET", "/gs-sync/hola")
         self.assertEqual((code, set(json.loads(body))), (200, {"app", "id", "name"}))
 
+    def test_solo_atiende_a_la_red_local(self):
+        self.assertTrue(all(core._is_local(ip) for ip in ("192.168.1.9", "10.0.0.2", "172.16.4.4", "127.0.0.1")))
+        self.assertFalse(any(core._is_local(ip) for ip in ("8.8.8.8", "172.32.0.1", "93.184.216.34")))
+
     def test_no_acepta_mas_de_lo_razonable(self):
         self.assertEqual(self.raw("POST", "/gs-colab/cambio", {"X-GS-Token": ANA, "Content-Length": str(10**9)}, b"{}")[0], 413)
         for bad in [b"[]", b"no", b'{"send":[{"id":1}]}', b'{"send":5}']:

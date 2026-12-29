@@ -106,6 +106,12 @@ interface Letter {
   name: string;
   title?: string;
   raw?: string;
+  /** Conexión entre dos dispositivos de la misma persona, para llevar su firma */
+  own?: boolean;
+}
+/** `own`: código nuevo cada vez, y ni se usan ni se guardan las personas de la colaboración */
+export interface WifiOptions {
+  own?: boolean;
 }
 const seal = async (l: Letter, key: string) => toBase64((await sealWithKey(JSON.stringify(l), key)).bytes);
 async function unseal(data: string, key: string, side: Letter['side'], id?: string): Promise<Letter | null> {
@@ -163,12 +169,14 @@ export interface HostWire {
   stop: () => Promise<unknown>;
 }
 
-export async function hostSession(wire: HostWire, me: string): Promise<WifiSession> {
+export async function hostSession(wire: HostWire, me: string, { own = false }: WifiOptions = {}): Promise<WifiSession> {
   const state: WifiState = { code: newCode(), addresses: [], people: [], incoming: [], sent: {} };
   let fresh = await doorOf(state.code);
-  const known = () => loadPartners().filter((p) => !isHost(p));
+  let mine: Partner[] = [];
+  const known = () => (own ? mine : loadPartners().filter((p) => !isHost(p)));
+  const remember = (p: Partner) => (own ? void (mine = [p, ...mine.filter((x) => x.token !== p.token)]) : rememberPartner(p));
   const seen = new Set<string>();
-  const doors = () => Promise.all([...known(), fresh].map(async (d) => ({ token: d.token, hello: await seal({ side: 'host', name: me }, d.key) })));
+  const doors = () => Promise.all([...known(), fresh].map(async (d) => ({ token: d.token, hello: await seal({ side: 'host', name: me, own }, d.key) })));
   await wire.start(await doors());
 
   const poll = async () => {
@@ -180,9 +188,9 @@ export async function hostSession(wire: HostWire, me: string): Promise<WifiSessi
       if (!d.hello) continue;
       const partner = people.find((p) => p.token === d.token) ?? (d.token === fresh.token ? fresh : null);
       const hi = partner && (await unseal(d.hello, partner.key, 'guest'));
-      if (!hi) continue;
+      if (!hi || Boolean(hi.own) !== own) continue;
       if (partner === fresh) used = true;
-      if (partner === fresh || (partner as Partner).name !== hi.name) rememberPartner({ token: partner.token, key: partner.key, name: hi.name });
+      if (partner === fresh || (partner as Partner).name !== hi.name) remember({ token: partner.token, key: partner.key, name: hi.name });
     }
     if (used) {
       // El código ya es de esa persona: la siguiente tendrá el suyo
@@ -242,15 +250,20 @@ export interface Reply {
 }
 export type GuestWire = (ip: string, token: string, body: Exchange) => Promise<{ status: number; reply: Reply | null }>;
 
-/** Errores: `bad-code` (no es ese código o esa persona ya no te espera) o el de la red */
-export async function guestSession(wire: GuestWire, host: { ip: string; id: string }, me: string, how: { code: string } | { partner: Partner }): Promise<WifiSession> {
+/** ¿Es una dirección de la red de casa? */
+const isLocal = (ip: string) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.)\d+(\.\d+)+$/.test(ip.trim());
+/** Errores: `not-lan`, `bad-code` (no es ese código o esa persona ya no te espera), `other-door` (espera para otra cosa) o el de la red */
+export async function guestSession(wire: GuestWire, host: { ip: string; id: string }, me: string, how: { code: string } | { partner: Partner }, { own = false }: WifiOptions = {}): Promise<WifiSession> {
+  if (own && !isLocal(host.ip)) throw new Error('not-lan');
   const code = 'code' in how ? normalCode(how.code) : null;
   if ('code' in how && !code) throw new Error('bad-code');
   const door: Door = 'partner' in how ? how.partner : await doorOf(code!);
-  const first = await wire(host.ip, door.token, { hello: await seal({ side: 'guest', name: me }, door.key) });
+  const first = await wire(host.ip, door.token, { hello: await seal({ side: 'guest', name: me, own }, door.key) });
   const hi = first.reply && (await unseal(first.reply.hello, door.key, 'host'));
   if (first.status === 401 || !hi) throw new Error('bad-code');
-  rememberPartner({ token: door.token, key: door.key, name: hi.name, host: host.id });
+  // Cada cosa por su sitio: una firma nunca llega a quien solo colabora
+  if (Boolean(hi.own) !== own) throw new Error('other-door');
+  if (!own) rememberPartner({ token: door.token, key: door.key, name: hi.name, host: host.id });
   const state: WifiState = { code: '', addresses: [], people: [{ token: door.token, name: hi.name, here: true }], incoming: [], sent: {} };
   const outbox = new Map<string, string>();
   const have: string[] = [];

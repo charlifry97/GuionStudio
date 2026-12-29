@@ -5,6 +5,8 @@ export interface Collaborator {
   name: string;
   role?: string;
   contact?: string;
+  /** Su número de escritor */
+  number?: string;
 }
 const KEY = 'guionstudio.people.v1';
 const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
@@ -28,7 +30,7 @@ const save = (list: Collaborator[]): Collaborator[] => {
 /** La última persona a la que se envía queda la primera */
 export const rememberCollaborator = (p: Collaborator): Collaborator[] =>
   p.name.trim()
-    ? save([{ name: p.name.trim(), role: p.role?.trim() ?? '', contact: p.contact?.trim() ?? '' }, ...loadCollaborators().filter((x) => !same(x.name, p.name))].slice(0, 50))
+    ? save([{ name: p.name.trim(), role: p.role?.trim() ?? '', contact: p.contact?.trim() ?? '', ...(p.number ? { number: p.number } : {}) }, ...loadCollaborators().filter((x) => !same(x.name, p.name))].slice(0, 50))
     : loadCollaborators();
 export const forgetCollaborator = (name: string): Collaborator[] => save(loadCollaborators().filter((x) => !same(x.name, name)));
 

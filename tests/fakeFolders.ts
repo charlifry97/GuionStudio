@@ -6,6 +6,8 @@ export interface FakeFolders {
   calls: string[];
   /** Acciones que fallan */
   fail: Set<string>;
+  /** perfil.json */
+  profile?: string;
 }
 
 let clock = 1000;
@@ -16,6 +18,10 @@ export function fakeFolders(): FakeFolders {
     disk.calls.push(r.action);
     if (disk.fail.has(r.action)) throw new Error('Disco lleno');
     const extra: Record<string, unknown> = {};
+    if (r.action.startsWith('profile-')) {
+      if (r.action === 'profile-write') disk.profile = r.text;
+      return { root: '', entries: [], notice: '', text: disk.profile ?? '' };
+    }
     if (r.action === 'read' || r.action === 'overwrite') {
       const file = disk.files.get(r.path);
       if (r.action === 'overwrite') {

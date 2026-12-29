@@ -35,6 +35,8 @@ const LABELS: Record<string, keyof ProjectMetadata> = {
   fecha: 'fecha',
   productora: 'productora',
   'tipo de metraje': 'tipo de metraje',
+  'número de escritor': 'numero',
+  contacto: 'contacto',
 };
 
 const SCENE_NUMBER = /^(\s*)\d+[A-Z]?\.\s+(?=(?:INT|EXT|I\/E|EST|INTERIOR|EXTERIOR)\b)/i;

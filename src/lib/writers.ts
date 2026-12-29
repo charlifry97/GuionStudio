@@ -29,6 +29,8 @@ const LABELS: Array<[keyof ProjectMetadata, string]> = [
   ['fecha', 'Fecha'],
   ['productora', 'Productora'],
   ['tipo de metraje', 'Tipo de metraje'],
+  ['numero', 'Número de escritor'],
+  ['contacto', 'Contacto'],
 ];
 
 export function metadataRows(title: string, metadata?: Partial<ProjectMetadata>): string[] {

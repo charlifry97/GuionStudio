@@ -7,7 +7,8 @@ import { loadIdentity } from './lanBase';
 import { mergeProjects, projectHash, sameId, sameProject, sameWork, type MergeResult } from './merge';
 import { safeFileStem } from './parser';
 import { followEdit, hasData, hasUserWork, readCards } from './sceneCards';
-import { parseImportedFile } from './storage';
+import { signOwn } from './profile';
+import { parseImportedFile, plainProject } from './storage';
 
 export const projectFileName = (title: string) => `${safeFileStem(title) || 'Proyecto'}.guion`;
 
@@ -145,7 +146,7 @@ async function join(
   if (changed(project) && changed(theirs)) await saveBackup(title, { kind: 'mezcla', from: me, project });
   let raw = disk.raw;
   if (!sameProject(result.project, theirs)) {
-    raw = JSON.stringify(result.project, null, 2);
+    raw = JSON.stringify(await signOwn(result.project), null, 2);
     await folderRequest(title, 'overwrite', { path, data: toBase64(raw), mtime: String(disk.mtime) });
   }
   const ids = [...new Set([id, result.project.project_id ?? id])];
@@ -165,8 +166,8 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
   const mine = known.get(keyOf(id, title));
   const disk = await readDisk(title, path);
   if (disk && options.onlyNew) return { state: 'same', created: false, replaced: false };
-  if (disk?.raw === text) {
-    rememberProjectFile(id, title, text, !mine);
+  if (disk && plainProject(disk.raw) === text) {
+    rememberProjectFile(id, title, disk.raw, !mine);
     return { state: 'same', created: false, replaced: false };
   }
   const theirs = disk && readProject(disk.raw, path);
@@ -203,12 +204,13 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
   // Se deshizo una mezcla: lo juntado sigue en su copia aunque el archivo vuelva atrás
   if (disk && !foreign && shared && project.undone_merge && project.undone_merge !== shared.undone_merge)
     await saveBackup(title, { kind: 'mezcla', from: loadIdentity().device || 'Este equipo', project: shared });
+  const raw = JSON.stringify(await signOwn(project), null, 2);
   await folderRequest(title, 'overwrite', {
     path,
-    data: toBase64(text),
+    data: toBase64(raw),
     ...(disk ? { mtime: String(disk.mtime) } : { create: '1' }),
   });
-  rememberProjectFile(id, title, text);
+  rememberProjectFile(id, title, raw);
   if (worked(project)) {
     // El proyecto ya está guardado: esta copia es una red más y su fallo no lo invalida
     await saveBackup(title, { kind: 'fichas', from: '', project }).catch((e) => console.info('Sin copia de fichas:', e));
@@ -221,7 +223,7 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
  * se leyó (`last`)? `null`: no. `other`: ahora hay otra cosa, y no se debe pisar.
  */
 export function joinOpened(last: string | undefined, disk: string, project: GuionProjectFile, name: string): MergeResult | 'other' | null {
-  if (last === undefined || disk === last || disk === JSON.stringify(project, null, 2)) return null;
+  if (last === undefined || disk === last || plainProject(disk) === JSON.stringify(project, null, 2)) return null;
   const [theirs, base] = [readProject(disk, name), readProject(last, name)];
   if (!theirs || !(sameId(theirs, project) || (!theirs.project_id && sameWork(theirs, project)))) return 'other';
   // Guardado de otra forma, pero dice lo mismo

@@ -1,3 +1,4 @@
+import { PROFILE_DICT } from '../lib/i18nProfile';
 import { foldersBridge } from '../lib/folderBridge';
 import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, PAPER_PRESETS } from '../lib/constants';
 import { useI18n } from '../contexts/I18nContext';
@@ -149,7 +150,7 @@ export function MainMenuPopover({
   inScript: boolean;
   onAction: (id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   let seq = 0;
   const item = (label: string, actionId: string, disabled = false, shortcut?: string) => {
     const delay = Math.min(seq++ * 18, 220);
@@ -202,6 +203,7 @@ export function MainMenuPopover({
       {foldersBridge() && item(t.menu.backups, 'backups', !hasDoc)}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
+      {item(PROFILE_DICT[lang].menu, 'profile')}
       {item(t.menu.update, 'update')}
       {item(t.menu.about, 'about')}
     </div>

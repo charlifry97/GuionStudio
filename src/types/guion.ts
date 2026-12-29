@@ -48,6 +48,9 @@ export interface ProjectMetadata {
   productora: string;
   'tipo de metraje': string;
   titulo?: string;
+  /** Solo al exportar: número del escritor y su contacto */
+  numero?: string;
+  contacto?: string;
 }
 
 // ── Fichas de escena ──

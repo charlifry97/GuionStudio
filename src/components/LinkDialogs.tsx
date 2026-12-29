@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Copy, Mail, MessageCircle } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { contactLink } from '../lib/collaborators';
+import { PROFILE_DICT } from '../lib/i18nProfile';
 import { REVIEW_DICT } from '../lib/i18nReview';
 import { LINK_DAYS, cancelLink, cleanBox, collectReturns, fetchPack, loadLinks, mailbox, parseLink, saveMailbox, type OpenLink, type Returned, type SentLink } from '../lib/mailbox';
 import { readPack } from '../lib/review';
@@ -14,7 +15,7 @@ const box = 'rounded-xl border border-[var(--gs-border)] p-3 flex flex-col gap-2
 /** El texto de un fallo del buzón en el idioma de la persona */
 export const useLinkErrors = () => {
   const { lang } = useI18n();
-  const { errors } = REVIEW_DICT[lang].link;
+  const errors = { ...PROFILE_DICT[lang].errors, ...REVIEW_DICT[lang].link.errors };
   return (e: unknown): string => errors[(e as Error)?.message as keyof typeof errors] ?? errors.failed;
 };
 const Copier = ({ text, main }: { text: string; main?: boolean }) => {

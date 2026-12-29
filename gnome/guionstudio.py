@@ -1612,6 +1612,9 @@ class _CollabHandler(http.server.BaseHTTPRequestHandler):
         if self.path != "/gs-colab/cambio":
             self._json(404, {"error": "No hay nada aquí"})
             return
+        if not _is_local(self.client_address[0]):
+            self._json(403, {"error": "Solo desde la misma red"})
+            return
         door = self.collab.door(self.headers.get("X-GS-Token", ""))
         if door is None:
             self._json(401, {"error": "Código incorrecto"})
@@ -1631,6 +1634,13 @@ class _CollabHandler(http.server.BaseHTTPRequestHandler):
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *_args):
         return None
+
+
+def _is_local(ip: str) -> bool:
+    """¿Llama alguien de la red local, y no de internet?"""
+    import ipaddress
+
+    return ipaddress.ip_address(ip).is_private
 
 
 def _collab_candidates() -> list[str]:

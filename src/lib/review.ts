@@ -30,6 +30,14 @@ interface Common {
   mode: ReviewMode;
   at: number;
   project: GuionProjectFile;
+  /** Al recibirlo: quién lo firma, ya comprobado. Nunca se lee del paquete */
+  by?: Sender;
+  /** Al recibirlo: se cambió después de firmarlo */
+  tampered?: boolean;
+}
+export interface Sender {
+  number: string;
+  name: string;
 }
 export interface SendPack extends Common {
   kind: 'send';
@@ -139,6 +147,8 @@ export interface Reviewing {
   at: number;
   sent: string[];
   base: GuionProjectFile;
+  /** El escritor que lo envió, si iba firmado: se le puede devolver a su número */
+  by?: Sender;
 }
 export function reviewingOf(doc: ProjectDocument): Reviewing | null {
   const r = doc.extra.reviewing;
@@ -146,6 +156,7 @@ export function reviewingOf(doc: ProjectDocument): Reviewing | null {
   return {
     id: str(r.id), from: str(r.from), me: str(r.me), reader: str(r.reader), mode: r.mode === 'edit' ? 'edit' : 'comment',
     message: str(r.message, 5000), at: Number(r.at) || 0, sent: strings(r.sent), base: r.base as unknown as GuionProjectFile,
+    ...(isRecord(r.by) && str(r.by.number) ? { by: { number: str(r.by.number), name: str(r.by.name) } } : {}),
   };
 }
 export const signReview = (doc: ProjectDocument, me: string): ProjectDocument =>
@@ -160,6 +171,7 @@ export function openPack(pack: SendPack, me: string): ProjectDocument {
     sent: Object.keys(readComments(doc)),
     // Con las fichas ya identificadas, para que lo devuelto hable de las mismas escenas
     base: bare({ ...pack.project, cards: doc.cards }),
+    ...(pack.by ? { by: pack.by } : {}),
   };
   return { ...doc, extra: { ...doc.extra, reviewing } };
 }

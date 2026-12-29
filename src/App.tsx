@@ -97,6 +97,7 @@ import {
   loadUILanguage,
   loadZoom,
   parseImportedFile,
+  plainProject,
   removeRecentProject,
   removeRecoverySession,
   restoreRecentProject,
@@ -132,6 +133,15 @@ import { collectReturns, loadLinks, markTaken, openedLink, rememberOpened, type 
 import { ReviewView } from './components/ReviewView';
 import { btnPrimary, btnSecondary } from './components/Modals';
 import { loadMyName } from './lib/collaborators';
+import { DEVICE_SIGN, DeviceSignDialog } from './components/DeviceSignDialog';
+import { InboxDialog } from './components/InboxDialog';
+import { ProfileDialog } from './components/ProfileDialog';
+import { PROFILE_DICT } from './lib/i18nProfile';
+import { checkInbox, finishLetter } from './lib/inbox';
+import type { Letter } from './lib/post';
+import { askLater, askedLater, fileVerdict, loadProfile, myself, penName, publishIfNeeded, signOwn, useMyself, useProfileState } from './lib/profile';
+import { showNumber, type Verdict } from './lib/writerId';
+import { rememberWriter } from './lib/writersBook';
 import { findSpot, readComments } from './lib/comments';
 import { REVIEW_DICT } from './lib/i18nReview';
 import { PACK_EXT, adoptReturn, importReturn, openPack, placesFor, readPack, reviewingOf, signReview, waitingOf, type ReturnPack, type SendPack } from './lib/review';
@@ -177,8 +187,11 @@ type ActiveModal =
   | { type: 'quit-unsaved' }
   | { type: 'pack'; docId: string }
   | { type: 'give-back'; docId: string }
-  | { type: 'unpack'; raw: string; link?: OpenLink; returned?: Returned; /** De los guardados al llegar por wifi */ received?: string }
+  | { type: 'unpack'; raw: string; link?: OpenLink; returned?: Returned; /** De los guardados al llegar por wifi */ received?: string; /** Del buzón del número de escritor */ letter?: Letter }
   | { type: 'links' }
+  | { type: 'inbox' }
+  | { type: 'device-sign' }
+  | { type: 'profile'; first?: boolean }
   | { type: 'collaborator' }
   | { type: 'wifi'; me: string; sending: ToSend | null; join?: boolean }
   | { type: 'templates' };
@@ -229,6 +242,11 @@ export default function App() {
   const [uiLang, setUiLang] = useState<UILanguage>(() => loadUILanguage());
   const t = UI_DICT[uiLang];
   const rt = REVIEW_DICT[uiLang];
+  const pt = PROFILE_DICT[uiLang];
+  const own = useMyself();
+  const profileState = useProfileState();
+  /** La firma de cada archivo abierto, tal como estaba en disco */
+  const signatures = useRef(new Map<string, Verdict>());
   const [shortcuts, setShortcuts] = useState<Record<string, string>>(() => loadShortcuts());
   const [spellEnabled, setSpellEnabled] = useState<boolean>(() => loadSpellEnabled());
   const [spellLang, setSpellLang] = useState<SpellLanguage>(() => loadSpellLanguage());
@@ -559,6 +577,8 @@ export default function App() {
     const saved = recents.find((e) => (e.project.reviewing as { id?: string } | undefined)?.id === pack.id);
     if (saved) return handleOpenRecent(saved);
     const doc = openPack(pack, me);
+    if (pack.tampered) notify(pt.tampered, { duration: 12000 });
+    if (pack.by) rememberWriter(pack.by);
     // Título aparte: ni su carpeta ni sus copias se confunden con las de un proyecto propio
     const title = `${doc.projectTitle || t.common.untitled} (${pack.from || rt.someone})`;
     const mine = { ...doc, projectTitle: title };
@@ -604,6 +624,62 @@ export default function App() {
     }, 0);
   };
 
+  // Perfil: se lee al abrir y, si no hay, se ofrece una vez cuando no hay nada más en pantalla
+  useEffect(() => {
+    void loadProfile();
+  }, []);
+  // Desde Sincronización LAN, que se abre en dos sitios
+  useEffect(() => {
+    const open = () => setModal({ type: 'device-sign' });
+    window.addEventListener(DEVICE_SIGN, open);
+    return () => window.removeEventListener(DEVICE_SIGN, open);
+  }, []);
+  const offered = useRef(false);
+  useEffect(() => {
+    if (offered.current || profileState === 'loading' || modal.type !== 'none') return;
+    if (profileState === 'ok' || activeTabId !== 'home' || (profileState === 'none' && askedLater())) return void (offered.current = true);
+    const timer = window.setTimeout(() => {
+      offered.current = true;
+      setModal((m) => (m.type === 'none' ? { type: 'profile', first: true } : m));
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [profileState, modal.type, activeTabId]);
+  useEffect(() => {
+    if (profileState !== 'ok' || !myself()?.data.online) return;
+    const timer = window.setTimeout(() => {
+      void publishIfNeeded()
+        .then(() => checkInbox())
+        .then((list) => list.length && notify(pt.waiting(list.length), { actionLabel: pt.see, onAction: () => setModal({ type: 'inbox' }), duration: 20000 }))
+        .catch((e) => console.info('No se ha podido mirar el buzón:', e));
+    }, 3500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileState]);
+
+  /** Lo del buzón se borra de allí cuando ya está abierto aquí; quien lo manda queda en la agenda */
+  const settle = (pack: SendPack | ReturnPack) => {
+    if (modal.type !== 'unpack') return;
+    if (modal.received) dropReceived(modal.received);
+    // Por wifi se ha escrito el código de esa persona: su número queda comprobado
+    if (pack.by) rememberWriter({ ...pack.by, ...(modal.received ? { confirmed: true } : {}) });
+    if (modal.letter) void finishLetter(modal.letter.id).catch((e) => console.info('Sigue en el buzón:', e));
+  };
+  const readSignature = useCallback(
+    async (docId: string, raw: string) => {
+      const v = await fileVerdict(raw);
+      signatures.current.set(docId, v);
+      if (v.state === 'changed') notify(pt.changed, { duration: 10000 });
+    },
+    [notify, pt]
+  );
+  const signatureLine = (docId: string): string => {
+    const v = signatures.current.get(docId);
+    if (v?.state === 'changed') return pt.changed;
+    if (v?.state !== 'ok') return own ? pt.unsigned : pt.unsignedNo;
+    const day = new Date(v.by.at).toLocaleString(uiLang, { dateStyle: 'long', timeStyle: 'short' });
+    return v.by.number === own?.me.number ? pt.mine(day) : pt.other(v.by.name, showNumber(v.by.number), day);
+  };
+
   // Al abrir el programa se mira si ha vuelto alguna revisión; sin enlaces enviados no se usa internet
   useEffect(() => {
     if (!loadLinks().length) return;
@@ -631,7 +707,9 @@ export default function App() {
         sourceEl,
         template.storyExample || copy.name
       );
-      const doc = createDocFromTemplate(template);
+      const blank = createDocFromTemplate(template);
+      const mine = myself();
+      const doc = mine && !blank.metadata.guionista ? { ...blank, metadata: { ...blank.metadata, guionista: penName(mine.data) } } : blank;
       launchEnvelope({
         origin,
         title: doc.projectTitle || copy.name,
@@ -679,7 +757,7 @@ export default function App() {
       const same =
         !project.project_id ||
         raw === knownRaw(open.projectId, open.projectTitle) ||
-        raw === JSON.stringify(serializeProject(open), null, 2);
+        plainProject(raw) === JSON.stringify(serializeProject(open), null, 2);
       if (same) notify(t.toasts.alreadyOpen(name));
       else
         notify(t.toasts.alreadyOpenOther(name), {
@@ -744,6 +822,7 @@ export default function App() {
           modified: false,
           raw: isProject ? raw : null,
         });
+        if (isProject) void readSignature(doc.id, raw);
         setDocs((prev) => [...prev, doc]);
         setActiveTabId(doc.id);
 
@@ -861,6 +940,7 @@ export default function App() {
           modified: false,
           raw: isProject ? payload.raw : null,
         });
+        if (isProject) void readSignature(doc.id, payload.raw);
         if (isProject && isProjectPath(payload.path, doc.projectTitle))
           rememberProjectFile(doc.projectId, doc.projectTitle, payload.raw, true);
         onDisk.current.set(payload.path, payload.raw);
@@ -1036,7 +1116,7 @@ export default function App() {
       const targetName =
         forceRename || !doc.fileName ? `${stem}.guion` : doc.fileName;
       let project = serializeProject(doc);
-      let jsonContent = JSON.stringify(project, null, 2);
+      let jsonContent = JSON.stringify(await signOwn(project), null, 2);
 
       let savedDirectly = false;
       if (localNative && doc.filePath && !forceRename) {
@@ -1056,7 +1136,7 @@ export default function App() {
             await saveBackup(project.title, { kind: 'mezcla', from: loadIdentity().device || 'Este equipo', project }).catch((e) => console.info('Sin copia de la mezcla:', e));
             await adoptMergeRef.current(doc.id, project, { ...joined, turn: doc.mergeTurn ?? 0 });
             project = joined.project;
-            jsonContent = JSON.stringify(project, null, 2);
+            jsonContent = JSON.stringify(await signOwn(project), null, 2);
           }
           const res = written ? { ok: true } : await fetch('/api/local/save', {
             method: 'POST',
@@ -1089,6 +1169,7 @@ export default function App() {
         project,
       });
       setRecents(nextRecents);
+      signatures.current.set(doc.id, await fileVerdict(jsonContent));
       removeRecoverySession(doc.autosaveId);
       setRecoveryEntries((prev) => prev.filter((e) => e.id !== doc.autosaveId));
 
@@ -1969,6 +2050,12 @@ export default function App() {
         case 'give-back':
           if (activeDoc) setModal({ type: 'give-back', docId: activeDoc.id });
           break;
+        case 'inbox':
+          setModal({ type: 'inbox' });
+          break;
+        case 'profile':
+          setModal({ type: 'profile' });
+          break;
         case 'links':
           setModal({ type: 'links' });
           break;
@@ -2479,6 +2566,7 @@ export default function App() {
       {modal.type === 'metadata' && activeDoc && (
         <MetadataModal
           metadata={activeDoc.metadata}
+          signature={signatureLine(activeDoc.id)}
           onSave={(next: ProjectMetadata) =>
             updateDoc(activeDoc.id, (d) => ({ ...d, metadata: next, modified: true }))
           }
@@ -2760,6 +2848,24 @@ export default function App() {
           onClose={() => setModal({ type: 'none' })}
         />
       )}
+      {modal.type === 'device-sign' && <DeviceSignDialog onClose={() => setModal({ type: 'none' })} />}
+      {modal.type === 'inbox' && (
+        <InboxDialog
+          onOpen={(letter) => setModal({ type: 'unpack', raw: letter.text, letter })}
+          onProfile={() => setModal({ type: 'profile' })}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+      {modal.type === 'profile' && (
+        <ProfileDialog
+          first={modal.first}
+          onDevice={() => setModal({ type: 'device-sign' })}
+          onClose={() => {
+            if (modal.first && !myself()) askLater();
+            setModal({ type: 'none' });
+          }}
+        />
+      )}
       {modal.type === 'collaborator' && (
         <CollaboratorDialog
           onOpen={(pack, me, link) => {
@@ -2779,7 +2885,7 @@ export default function App() {
         <WifiDialog me={modal.me} sending={modal.sending} join={modal.join} onReceive={(raw, received) => setModal({ type: 'unpack', raw, received })} onClose={() => setModal({ type: 'none' })} />
       )}
       {modal.type === 'unpack' && (
-        <UnpackDialog raw={modal.raw} find={findReturned} onOpen={(pack, me) => { if (modal.received) dropReceived(modal.received); if (modal.link) rememberOpened(pack.id, modal.link); startReview(pack, me); }} onImport={(pack, place) => { if (modal.received) dropReceived(modal.received); if (modal.returned) markTaken(modal.returned); bringReturn(pack, place); }} onClose={() => setModal({ type: 'none' })} />
+        <UnpackDialog raw={modal.raw} find={findReturned} onOpen={(pack, me) => { settle(pack); if (modal.link) rememberOpened(pack.id, modal.link); startReview(pack, me); }} onImport={(pack, place) => { settle(pack); if (modal.returned) markTaken(modal.returned); bringReturn(pack, place); }} onClose={() => setModal({ type: 'none' })} />
       )}
 
       {modal.type === 'templates' && (

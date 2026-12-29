@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Check, FileText, Folder, Laptop, Loader2, Pencil, RefreshCw, Smartphone, UserRound, X } from 'lucide-react';
+import { AlertTriangle, Check, FileText, Folder, Laptop, Loader2, Pencil, PenLine, RefreshCw, Smartphone, UserRound, X } from 'lucide-react';
 import { androidLan, isAndroidApp, isIOSApp, type LanHost } from '../lib/androidBridge';
 import { baseIsEmpty, identityLabel, loadIdentity, sameAuthor, saveIdentity, type Identity } from '../lib/lanBase';
 import { useI18n } from '../contexts/I18nContext';
+import { DEVICE_SIGN } from './DeviceSignDialog';
+import { PROFILE_DICT } from '../lib/i18nProfile';
 import { openProjects } from '../lib/projectFile';
 import { when } from './BackupsDialog';
 import {
@@ -357,6 +359,7 @@ export function LanSyncDialog({
   anchor: HTMLElement | null;
   onClose: () => void;
 }) {
+  const { lang } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' });
 
@@ -415,6 +418,14 @@ export function LanSyncDialog({
         <PhoneSide project={project} onClose={onClose} />
       ) : (
         <DesktopSide />
+      )}
+      {(!isIOSApp() || androidLan()) && (
+        <div className="pt-3 border-t border-[var(--gs-border)] flex flex-col gap-1.5">
+          <button type="button" className={`${btn} self-start`} onClick={() => { onClose(); window.dispatchEvent(new Event(DEVICE_SIGN)); }}>
+            <PenLine className="w-3.5 h-3.5" /> {PROFILE_DICT[lang].device.menu}
+          </button>
+          <p className="text-[11px] text-[var(--gs-muted)]">{PROFILE_DICT[lang].device.lanHint}</p>
+        </div>
       )}
     </div>,
     document.body

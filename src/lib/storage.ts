@@ -89,6 +89,19 @@ export function serializeProject(doc: ProjectDocument): GuionProjectFile {
   };
 }
 
+/** El texto de un .guion sin su firma, para compararlo con el de un proyecto abierto */
+export function plainProject(raw: string): string {
+  if (!raw.includes('"signed"')) return raw;
+  try {
+    const o = JSON.parse(raw) as Record<string, unknown>;
+    if (!('signed' in o)) return raw;
+    delete o.signed;
+    return JSON.stringify(o, null, 2);
+  } catch {
+    return raw;
+  }
+}
+
 export function parseImportedFile(
   raw: string,
   fileName: string
@@ -202,8 +215,10 @@ export function parseImportedFile(
       ? (obj.metadata as Record<string, unknown>)
       : {};
 
-  const { recovery: _recovery, project_id, cards, ...unknown } = obj;
+  // La firma es del archivo tal como se guardó: no forma parte del proyecto
+  const { recovery: _recovery, signed: _signed, project_id, cards, ...unknown } = obj;
   void _recovery;
+  void _signed;
   return {
     project: {
       ...unknown,

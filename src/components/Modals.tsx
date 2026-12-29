@@ -50,6 +50,9 @@ import {
   loadDictionary,
 } from '../lib/spellEngine';
 import { UI_LANGUAGES } from '../lib/i18n';
+import { PROFILE_DICT } from '../lib/i18nProfile';
+import { credited, namesLeft, type Credit } from '../lib/credit';
+import { useMyself } from '../lib/profile';
 import { RoleTag } from './ProjectRole';
 import { useI18n } from '../contexts/I18nContext';
 import { useHeroMotion } from '../lib/heroMotion';
@@ -153,10 +156,13 @@ export const btnPrimary =
 
 export function MetadataModal({
   metadata,
+  signature,
   onSave,
   onClose,
 }: {
   metadata: ProjectMetadata;
+  /** Quién firma el archivo */
+  signature: string;
   onSave: (next: ProjectMetadata) => void;
   onClose: () => void;
 }) {
@@ -200,6 +206,7 @@ export function MetadataModal({
             />
           </label>
         ))}
+        <p className="text-xs text-[var(--gs-muted)] break-words">{signature}</p>
 
         <div className="mt-2 pt-3 border-t border-[var(--gs-border)] flex justify-end gap-2">
           <button type="button" onClick={onClose} className={btnSecondary}>
@@ -646,6 +653,31 @@ function FormatRadioList({
   );
 }
 
+/** Qué se dice de quien escribe en lo exportado */
+function CreditOptions({ project, value, onChange }: { project: GuionProjectFile; value: Credit; onChange: (next: Credit) => void }) {
+  const { lang } = useI18n();
+  const p = PROFILE_DICT[lang];
+  const own = useMyself();
+  const left = value.anonymous ? namesLeft(project) : [];
+  // Solo si el contacto llegaría a salir: el guion lo firma esta persona
+  const canContact = own && Boolean(credited(project, { contact: true }).metadata.contacto);
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      <label className="flex items-start gap-2 cursor-pointer">
+        <input type="checkbox" className="mt-0.5" checked={Boolean(value.anonymous)} onChange={(e) => onChange({ anonymous: e.target.checked })} />
+        <span><span className="font-medium">{p.anonymous}</span><span className="block text-[var(--gs-muted)]">{p.anonymousHint}</span></span>
+      </label>
+      {left.length > 0 && <p role="alert" className="font-medium text-red-700 dark:text-red-300">{p.namesLeft(left.join(', '))}</p>}
+      {canContact && !value.anonymous && (
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={Boolean(value.contact)} onChange={(e) => onChange({ contact: e.target.checked })} />
+          <span className="font-medium">{p.contact}</span>
+        </label>
+      )}
+    </div>
+  );
+}
+
 export function ExportScriptModal({
   project,
   onDone,
@@ -660,11 +692,12 @@ export function ExportScriptModal({
   const { t } = useI18n();
   const [fmt, setFmt] = useState<ExportFormat>('pdf');
   const [busy, setBusy] = useState(false);
+  const [credit, setCredit] = useState<Credit>({});
 
   const handleExport = async () => {
     setBusy(true);
     try {
-      const fileName = await exportSingleSection(project, 'Guion', fmt);
+      const fileName = await exportSingleSection(credited(project, credit), 'Guion', fmt);
       onDone(fileName);
       onClose();
     } catch (err) {
@@ -682,6 +715,7 @@ export function ExportScriptModal({
     >
       <div className="flex flex-col gap-4">
         <FormatRadioList value={fmt} onChange={setFmt} />
+        <CreditOptions project={project} value={credit} onChange={setCredit} />
         <div className="pt-3 border-t border-[var(--gs-border)] flex justify-end gap-2">
           <button type="button" onClick={onClose} className={btnSecondary}>
             {t.common.cancel}
@@ -714,11 +748,12 @@ export function ExportPartialModal({
   });
   const [fmt, setFmt] = useState<ExportFormat>('docx');
   const [busy, setBusy] = useState(false);
+  const [credit, setCredit] = useState<Credit>({});
 
   const handleExport = async () => {
     setBusy(true);
     try {
-      const fileName = await exportSingleSection(project, section, fmt);
+      const fileName = await exportSingleSection(credited(project, credit), section, fmt);
       onDone(fileName);
       onClose();
     } catch (err) {
@@ -770,6 +805,7 @@ export function ExportPartialModal({
             {t.modals.exportPartial.formatLabel}
           </span>
           <FormatRadioList value={fmt} onChange={setFmt} />
+        <CreditOptions project={project} value={credit} onChange={setCredit} />
         </div>
 
         <div className="pt-3 border-t border-[var(--gs-border)] flex justify-end gap-2">
@@ -811,11 +847,12 @@ export function ExportCompleteModal({
     saveCompleteFormat(next);
   };
   const [busy, setBusy] = useState(false);
+  const [credit, setCredit] = useState<Credit>({});
 
   const handleExport = async () => {
     setBusy(true);
     try {
-      const zipName = await exportCompletePackageZip(project, fmt, onSaveProject);
+      const zipName = await exportCompletePackageZip(credited(project, credit), fmt, onSaveProject);
       onDone(zipName);
       onClose();
     } catch (err) {
@@ -837,6 +874,7 @@ export function ExportCompleteModal({
     >
       <div className="flex flex-col gap-4">
         <FormatRadioList value={fmt} onChange={setFmt} />
+        <CreditOptions project={project} value={credit} onChange={setCredit} />
         <div className="pt-3 border-t border-[var(--gs-border)] flex justify-end gap-2">
           <button type="button" onClick={onClose} className={btnSecondary}>
             {t.common.cancel}
