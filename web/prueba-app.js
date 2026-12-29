@@ -19,6 +19,8 @@
   for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { value: memory(), configurable: true });
   sessionStorage.setItem('guionstudio.host', 'pywebview');
   localStorage.setItem('guionstudio.ui.lang.v1', JSON.stringify('es'));
+  // El perfil de escritor se puede probar desde el menú, pero aquí no se pide al empezar
+  localStorage.setItem('guionstudio.profile.later.v1', '1');
   localStorage.setItem('guionstudio.lan.identity.v1', JSON.stringify({ device: movil ? 'Móvil de Lucía' : 'PC de Lucía', author: 'Lucía Vega' }));
 
   // 2. Escritorio o teléfono, sea cual sea la pantalla real
@@ -59,6 +61,11 @@
     const [, id, returns, one] = url.pathname.match(/^\/p\/([\w-]{22})(?:\/(r)(?:\/([\w-]{22}))?)?$/) ?? [];
     const reply = (status, body = null) => new Response(body, { status });
     const method = o.method ?? 'GET', pack = box.get(id);
+    // Números de escritor: aquí solo existe el de quien prueba, y nadie le escribe
+    if (url.pathname.startsWith('/n/')) {
+      if (method === 'PUT') { tell('Es una prueba: este número solo existe en esta página.'); return reply(201); }
+      return method === 'GET' && url.pathname.endsWith('/c') ? reply(200, '[]') : reply(method === 'DELETE' ? 204 : 404);
+    }
     const body = async () => new Uint8Array(await new Response(o.body).arrayBuffer());
     if (!id) return reply(404);
     if (method === 'PUT') {
@@ -176,8 +183,11 @@
   };
 
   const backups = new Map();
+  let profile = '';
   const answer = async (r) => {
     const action = r.action ?? 'list';
+    if (action === 'profile-write') profile = r.text ?? '';
+    if (action.startsWith('profile-')) return { text: profile, root: '', entries: [], notice: '' };
     if (action === 'lan-take-base') return { base: '' };
     if (action.startsWith('lan-')) return LAN;
     if (action === 'colab-scan') return { hosts: [] };

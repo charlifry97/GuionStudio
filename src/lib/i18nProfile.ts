@@ -20,7 +20,7 @@ const es = {
   created: 'Perfil creado. Guarda ahora una copia: sin ella, si pierdes este equipo pierdes tu número.',
   saved: 'Perfil guardado.',
   save: 'Guardar cambios',
-  number: 'Tu número de escritor',
+  number: 'Tu número de guionista',
   numberHint: 'Dáselo a quien quiera mandarte un guion. No es secreto.',
   copy: 'Copiar número',
   copied: 'Copiado',
@@ -47,7 +47,7 @@ const es = {
   back: 'Atrás',
   close: 'Cerrar',
   // Enviar y recibir
-  toNumber: 'Número de escritor',
+  toNumber: 'Número de guionista',
   toNumberHint: 'GS y 20 cifras',
   badNumber: 'Ese número no está bien escrito. Revisa las cifras.',
   ownNumber: 'Ese es tu propio número.',
@@ -95,7 +95,7 @@ const es = {
   device: {
     title: 'Tu firma en otro dispositivo',
     menu: 'Usar mi firma en otro dispositivo…',
-    lanHint: 'El mismo número de escritor en todos tus equipos. Solo por la red local, cifrada.',
+    lanHint: 'El mismo número de guionista en todos tus equipos. Solo por la red local, cifrada.',
     intro: 'Para usar el mismo número en tu ordenador, tu móvil o tu tablet. Pasa cifrada por tu red local, sin internet.',
     waitHint: 'Este equipo muestra un código y el otro se conecta.',
     joinHint: 'Escribe el código que ves en la pantalla del otro dispositivo.',

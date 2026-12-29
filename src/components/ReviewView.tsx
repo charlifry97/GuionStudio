@@ -18,6 +18,7 @@ import { scenesOf } from '../lib/sceneCards';
 import { diffWords } from '../lib/textDiff';
 import type { PaperPreset, ProjectDocument, ScriptElementType } from '../types/guion';
 import { btnPrimary, btnSecondary } from './Modals';
+import { WriterNumber } from './WriterNumber';
 
 type Update = (change: (doc: ProjectDocument) => ProjectDocument) => void;
 type Notify = (message: string, options?: { actionLabel?: string; onAction?: () => void; duration?: number }) => void;
@@ -313,6 +314,7 @@ export function ReviewView({
               <div>
                 <h2 id="gs-reviews" className="text-lg font-semibold">{r.space}</h2>
                 <p className="mt-0.5 text-sm text-[var(--gs-muted)]">{r.spaceHint}</p>
+                <div className="mt-1.5"><WriterNumber /></div>
               </div>
               {tools}
             </section>

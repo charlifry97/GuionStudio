@@ -35,7 +35,7 @@ const LABELS: Record<string, keyof ProjectMetadata> = {
   fecha: 'fecha',
   productora: 'productora',
   'tipo de metraje': 'tipo de metraje',
-  'número de escritor': 'numero',
+  'número de guionista': 'numero',
   contacto: 'contacto',
 };
 

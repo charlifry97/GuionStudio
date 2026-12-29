@@ -1,10 +1,11 @@
+import JSZip from 'jszip';
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker from '../buzon/worker.js';
 import { fakeKV } from './fakeBox';
 import { fakeFolders, type FakeFolders } from './fakeFolders';
 import { createDocFromProject } from '../src/lib/documents';
 import { credited } from '../src/lib/credit';
-import { buildSectionBytes } from '../src/lib/exporters';
+import { buildSectionBytes, exportCompletePackageZip } from '../src/lib/exporters';
 import { fromBase64, toBase64 } from '../src/lib/folderBridge';
 import { checkInbox, describeLetter } from '../src/lib/inbox';
 import { loadIdentity, saveIdentity } from '../src/lib/lanBase';
@@ -198,6 +199,24 @@ describe('exportar', () => {
     const p = credited(project(), { anonymous: true });
     expect(JSON.stringify(p)).not.toMatch(/Ana Pérez|Cine Ana|Luis|project_id|GS /);
     for (const f of ['pdf', 'txt', 'fountain', 'fdx', 'rtf', 'html'] as const) expect(text(await buildSectionBytes(p, 'Guion', f))).not.toMatch(/Pérez|P\\'e9rez|Cine Ana|GS \d/);
+  });
+  it('el .guion del paquete va firmado, y sin autor no', async () => {
+    await createProfile(DATA);
+    const inner = async (p: Parameters<typeof exportCompletePackageZip>[0]) => {
+      const kept: Blob[] = [];
+      const g = globalThis as { webkit?: unknown; document?: unknown };
+      const { webkit, document } = g;
+      delete g.webkit;
+      g.document = { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } };
+      URL.createObjectURL = (b) => (kept.push(b as Blob), 'blob:x');
+      URL.revokeObjectURL = () => undefined;
+      await exportCompletePackageZip(p, 'txt');
+      Object.assign(g, { webkit, document });
+      const zip = await JSZip.loadAsync(await kept[0].arrayBuffer());
+      return zip.file(/\.guion$/)[0].async('string');
+    };
+    expect(await fileVerdict(await inner(credited(project(), {})))).toMatchObject({ state: 'ok', by: { number: myself()!.me.number } });
+    expect(await inner(credited(project(), { anonymous: true }))).not.toContain('signed');
   });
   it('lo exportado con número se vuelve a leer sin que el número acabe en el guion', async () => {
     await createProfile(DATA);

@@ -29,7 +29,7 @@ const LABELS: Array<[keyof ProjectMetadata, string]> = [
   ['fecha', 'Fecha'],
   ['productora', 'Productora'],
   ['tipo de metraje', 'Tipo de metraje'],
-  ['numero', 'Número de escritor'],
+  ['numero', 'Número de guionista'],
   ['contacto', 'Contacto'],
 ];
 

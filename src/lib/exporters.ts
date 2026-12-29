@@ -1,3 +1,4 @@
+import { signOwn } from './profile';
 import JSZip from 'jszip';
 import { foldersBridge, toBase64 } from './folderBridge';
 export { foldersBridge };
@@ -216,7 +217,8 @@ export async function exportCompletePackageZip(
 
   const folders = foldersBridge();
   // El paquete que se descarga lleva el .guion; en la app instalada se guarda aparte, sin versiones
-  if (!folders || !saveProject) root.file(`${titleStem}.guion`, JSON.stringify(project, null, 2));
+  // Sin autor (sin `project_id`) tampoco se firma
+  if (!folders || !saveProject) root.file(`${titleStem}.guion`, JSON.stringify(project.project_id ? await signOwn(project) : project, null, 2));
 
   // Consistent metadata.json matching fixed project_exports.py
   const metadataJson = {

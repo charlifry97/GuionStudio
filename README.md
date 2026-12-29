@@ -61,6 +61,7 @@ La misma app, pensada para el dedo: paneles que se abren deslizando desde el bor
 - **Sincronización LAN total**: proyectos, borradores, diccionario y ajustes; los cambios hechos en los dos lados se juntan escena por escena y, si coinciden en la misma, eliges tú; puedes elegir qué carpetas se trasladan (por ejemplo, dejar fuera Referencias).
 - **Tablero**: escenas en tarjetas que reordenan el guion, con resumen, color y estado, y «Sin colocar» para las ideas sueltas.
 - **Personajes**: ficha de cada uno, a un clic desde su nombre en el guion, y uno o varios **modelos actanciales**.
+- **Perfil de escritor**: un número único para ti, tus guiones firmados y envíos directos al número de otra persona. La misma firma puede estar en varios dispositivos tuyos, y solo se pasa por la red local, cifrada. También puedes exportar sin autor, para concursos.
 - **Colaboración**: comentarios, propuestas de cambio y devolución de la revisión, por enlace, archivo (con contraseña si quieres) o wifi. Con el botón **Colaborador** de Inicio se abre lo que te envían.
 - **Copias de seguridad** automáticas antes de cada cambio delicado.
 - **Importar / exportar**: Final Draft, Word, PDF, HTML, RTF, Fountain, texto y proyecto completo en ZIP.

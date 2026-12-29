@@ -12,6 +12,7 @@ import {
   Folder,
 } from 'lucide-react';
 import { REVIEW_DICT } from '../lib/i18nReview';
+import { WriterNumber } from './WriterNumber';
 import { ProjectIcon, RoleTag } from './ProjectRole';
 import { useI18n } from '../contexts/I18nContext';
 import { useHeroMotion } from '../lib/heroMotion';
@@ -174,13 +175,14 @@ export function HomeView({
 
         {/* Proyectos recientes */}
         <section className="gs-enter" style={{ animationDelay: '70ms' }}>
-          <div className="flex items-baseline justify-between mb-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
             <h2 className="text-lg font-semibold text-[var(--gs-text)]">{t.home.recentTitle}</h2>
             {recents.length > 0 && (
               <span className="text-xs text-[var(--gs-muted)] tabular-nums">
                 {recents.length} {recents.length === 1 ? t.common.project : t.common.projects}
               </span>
             )}
+            <div className="sm:ml-auto max-w-full"><WriterNumber name /></div>
           </div>
 
           {recents.length === 0 ? (
