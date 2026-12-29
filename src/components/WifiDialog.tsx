@@ -12,6 +12,8 @@ export interface ToSend {
   title: string;
 }
 const EVERY = 1200;
+/** Cierre pendiente de la ventana anterior: no debe apagar una nueva */
+let closing = 0;
 const problem = 'text-xs font-medium text-red-700 dark:text-red-300';
 const box = 'rounded-xl border border-[var(--gs-border)] p-3 flex flex-col gap-2';
 
@@ -74,6 +76,7 @@ export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; se
   }, [session]);
 
   const host = async () => {
+    window.clearTimeout(closing);
     setSide('host');
     setError('');
     try {
@@ -129,7 +132,7 @@ export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; se
     if (side === 'host') {
       // Se espera a que la otra persona sepa que se ha abierto, antes de cerrar la puerta
       current.current = null;
-      window.setTimeout(() => void session.close(), 4000);
+      closing = window.setTimeout(() => void session.close(), 4000);
     }
     onReceive(raw);
   };
