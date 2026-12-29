@@ -3,8 +3,8 @@
 import { toBase64, fromBase64 } from './folderBridge';
 import { openWithKey, sealWithKey } from './seal';
 
-/** El buzón de GuionStudio. Vacío: todavía no está publicado y no se ofrece el enlace */
-const DEFAULT_BOX = '';
+/** El buzón de GuionStudio (carpeta buzon/). Vacío: no se ofrece el enlace */
+const DEFAULT_BOX = 'https://guionstudio-buzon.guionstudio.workers.dev';
 const PAGE = 'https://charlifry97.github.io/GuionStudio/revisar.html';
 export const LINK_DAYS = 14;
 const MAX = 5 * 1024 * 1024;

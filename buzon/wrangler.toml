@@ -8,7 +8,7 @@ enabled = false
 
 [[kv_namespaces]]
 binding = "PAQUETES"
-id = "PON_AQUI_EL_ID"
+id = "6a4278abf0cd4700925d57771696fdc4"
 
 # Freno por dirección: 20 envíos por minuto (wrangler 4.36 o posterior)
 [[ratelimits]]

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Ejecutar en la carpeta del proyecto: ./crear-deb.sh
+# De prueba: ./crear-deb.sh '~prueba1' (la definitiva, sin sufijo, se instala encima)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -12,7 +13,7 @@ for par in es_ES:es es_MX:es-mx es_AR:es-ar en_US:en en_GB:en-gb fr_FR:fr pt_BR:
 done
 npm run build
 
-ver=$(sed -n "s/.*version: '\([0-9.]*\)'.*/\1/p" meson.build | head -1)
+ver=$(sed -n "s/.*version: '\([0-9.]*\)'.*/\1/p" meson.build | head -1)${1:-}
 R=$(mktemp -d); trap 'rm -rf "$R"' EXIT; chmod 755 "$R"
 install -Dm755 gnome/guionstudio.py "$R/usr/bin/guionstudio"
 mkdir -p "$R/usr/share/guionstudio" "$R/DEBIAN"
