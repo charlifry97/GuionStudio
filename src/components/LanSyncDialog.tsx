@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, FileText, Folder, Laptop, Loader2, Pencil, RefreshCw, Smartphone, UserRound, X } from 'lucide-react';
 import { androidLan, isAndroidApp, isIOSApp, type LanHost } from '../lib/androidBridge';
 import { baseIsEmpty, identityLabel, loadIdentity, sameAuthor, saveIdentity, type Identity } from '../lib/lanBase';
+import { useI18n } from '../contexts/I18nContext';
 import { openProjects } from '../lib/projectFile';
+import { when } from './BackupsDialog';
 import {
   allProjectPairs,
   checkLink,
@@ -24,6 +26,8 @@ import {
   saveSyncFolders,
   scanForPcs,
   type Direction,
+  type FileChoice,
+  type FileConflict,
   type FullPlan,
   type LanEvent,
   type LanStatus,
@@ -470,6 +474,7 @@ function IdentityEditor({ identity, onChange }: { identity: Identity; onChange: 
 
 // ── PC: el servidor está abierto mientras el menú lo está ──
 function DesktopSide() {
+  const { t } = useI18n();
   const [status, setStatus] = useState<LanStatus | null>(null);
   const [events, setEvents] = useState<LanEvent[]>([]);
   const [error, setError] = useState('');
@@ -484,6 +489,7 @@ function DesktopSide() {
   const [transfer, setTransfer] = useState<Transfer | null>(null);
   const last = useRef(0);
   const taking = useRef(false);
+  const [oldPhone, setOldPhone] = useState(false);
 
   const add = useCallback(
     (s: LanStatus) => {
@@ -500,6 +506,7 @@ function DesktopSide() {
           setPhone(`${e.device}${e.author ? ` · ${e.author}` : ''}`);
           setPhase((p) => (p === 'search' ? 'found' : p));
         }
+        if (e.kind === 'old') setOldPhone(true);
         if (e.kind === 'start') {
           reset();
           setFlow({ to: e.to ?? 'pc', done: 0, total: e.total ?? 0, file: '', summary: '' });
@@ -538,6 +545,7 @@ function DesktopSide() {
     setError('');
     setPhase('search');
     setPhone('');
+    setOldPhone(false);
     reset();
     last.current = 0;
     // Primero se escribe lo que esté abierto: el móvil compara con lo que hay en disco
@@ -611,6 +619,7 @@ function DesktopSide() {
         />
       )}
       {error && <p className="text-sm text-red-600 break-words">{error}</p>}
+      {oldPhone && <Warning>{t.lanMerge.oldPhone}</Warning>}
       <IdentityEditor identity={identity} onChange={changeIdentity} />
       {received !== null ? (
         <div className="gs-lan-rise rounded-lg border border-[var(--gs-border)] p-3 flex flex-col gap-2">
@@ -676,10 +685,79 @@ function DesktopSide() {
   );
 }
 
+const Warning = ({ children }: { children: string }) => (
+  <p className="flex gap-2 text-xs" role="status">
+    <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
+    <span>{children}</span>
+  </p>
+);
+
+const CHOICES: FileChoice[] = ['pc', 'movil', 'los-dos', 'despues'];
+
+/** Archivos distintos en los dos equipos: con cuál quedarse */
+function ConflictList({
+  conflicts,
+  choices,
+  onChange,
+}: {
+  conflicts: FileConflict[];
+  choices: Record<string, FileChoice>;
+  onChange: (next: Record<string, FileChoice>) => void;
+}) {
+  const { t, lang } = useI18n();
+  const pick = (keys: string[], choice: FileChoice) => onChange({ ...choices, ...Object.fromEntries(keys.map((k) => [k, choice])) });
+  const row = (keys: string[], label: string, current?: FileChoice) => (
+    <div role="group" aria-label={label} className="grid grid-cols-4 gap-1">
+      {CHOICES.map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-pressed={current === c}
+          onClick={() => pick(keys, c)}
+          className={`gs-press min-h-8 px-1 rounded-md border text-[11px] cursor-pointer ${
+            current === c ? 'border-transparent bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-semibold' : 'border-[var(--gs-border)]'
+          }`}
+        >
+          {t.lanMerge.choices[c]}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <section className="rounded-lg border border-[var(--gs-border)] p-2.5 flex flex-col gap-2.5">
+      <div>
+        <p className="text-xs font-semibold">{t.lanMerge.differ(conflicts.length)}</p>
+        <p className="text-[11px] text-[var(--gs-muted)]">{t.lanMerge.differNote}</p>
+      </div>
+      <ul className="max-h-56 overflow-y-auto flex flex-col gap-2.5">
+        {conflicts.map((c) => (
+          <li key={c.key} className="flex flex-col gap-1">
+            <span className="text-xs break-all">{c.key}</span>
+            <span className="text-[11px] text-[var(--gs-muted)]">
+              {t.lanMerge.choices.pc}: {when(c.pc.mtime, lang)}, {formatSize(c.pc.size)} · {t.lanMerge.choices.movil}: {when(c.phone.mtime, lang)},{' '}
+              {formatSize(c.phone.size)}
+              {c.reason ? ` · ${t.lanMerge.reasons[c.reason]}` : ''}
+            </span>
+            {row([c.key], c.key, choices[c.key] ?? 'despues')}
+          </li>
+        ))}
+      </ul>
+      {conflicts.length > 1 && (
+        <div className="pt-2 border-t border-[var(--gs-border)] flex flex-col gap-1">
+          <span className="text-[11px] text-[var(--gs-muted)]">{t.lanMerge.all}</span>
+          {row(conflicts.map((c) => c.key), t.lanMerge.all)}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // ── Móvil: busca el PC, se empareja y sincroniza ──
 type Step = 'find' | 'author' | 'pair' | 'setup' | 'review' | 'run' | 'done';
 
 function PhoneSide({ project, onClose }: { project: string; onClose: () => void }) {
+  const { t } = useI18n();
+  const [choices, setChoices] = useState<Record<string, FileChoice>>({});
   const [identity, setIdentity] = useState<Identity>(() => loadIdentity());
   const [step, setStep] = useState<Step>('find');
   const [busy, setBusy] = useState(false);
@@ -708,7 +786,7 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
   const [plan, setPlan] = useState<FullPlan | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0, path: '' });
   const [transfer, setTransfer] = useState<Transfer | null>(null);
-  const [result, setResult] = useState<{ summary: string; baseApplied: boolean } | null>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof runAll>> | null>(null);
   const { folders, bump, reset } = useFolderBumps();
 
   // Primera vez: el nombre del dispositivo es el del móvil
@@ -806,6 +884,9 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
   const compare = () =>
     guard(async () => {
       if (!link) return;
+      // Se compara con lo que hay en disco: antes se escribe lo que esté abierto
+      await openProjects.flush();
+      setChoices({});
       const pairs =
         scope === 'todos'
           ? await allProjectPairs(link, direction)
@@ -829,7 +910,8 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
               setProgress({ done, total, path });
               if (rel) bump(rel);
             },
-            setTransfer
+            setTransfer,
+            choices
           )
         );
         setStep('done');
@@ -843,7 +925,10 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
   const total = direction === 'total';
   const target = toPc ? 'el PC' : 'el móvil';
   const fileCount = (plan?.projects ?? []).reduce((n, p) => n + p.copy.length + p.mkdirs.length + p.remove.length, 0);
-  const nothing = plan && !fileCount && (!plan.base || baseIsEmpty(plan.base));
+  const conflicts = (plan?.projects ?? []).flatMap((p) => p.conflicts ?? []);
+  const merges = (plan?.projects ?? []).flatMap((p) => (p.merges ?? []).map((m) => ({ project: p.localProject, ...m })));
+  const others = (plan?.projects ?? []).reduce((n, p) => n + (p.merges?.length ?? 0) + (p.renames?.length ?? 0) + (p.conflicts?.length ?? 0), 0);
+  const nothing = plan && !fileCount && !others && (!plan.base || baseIsEmpty(plan.base));
   const stagePhase: StagePhase =
     step === 'run' ? 'transfer' : step === 'done' ? 'done' : step === 'setup' || step === 'review' ? 'found' : 'search';
 
@@ -1021,7 +1106,7 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
             <span className="flex items-center gap-1 font-semibold">
               <Smartphone className="w-4 h-4" />⇄<Laptop className="w-4 h-4" /> Sincronización total
             </span>
-            <span className="text-[var(--gs-muted)]">Los dos quedan iguales: gana lo más reciente</span>
+            <span className="text-[var(--gs-muted)]">{t.lanMerge.totalNote}</span>
           </button>
           <div className="grid grid-cols-2 gap-2">
             {(['movil-pc', 'pc-movil'] as const).map((d) => (
@@ -1102,6 +1187,22 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
             {new Set(plan.projects.map((p) => p.remoteProject)).size === 1 ? 'Carpeta madre' : 'Carpetas madre'}
             {plan.base ? ' + base' : ''}
           </p>
+          {plan.oldPc && <Warning>{t.lanMerge.oldPc}</Warning>}
+          {merges.length > 0 && (
+            <ul className="rounded-lg border border-[var(--gs-border)] p-2.5 text-xs flex flex-col gap-1">
+              {merges.map((m) => (
+                <li key={`${m.project}/${m.path}`}>
+                  <span className="font-semibold break-words">
+                    {t.lanMerge.joins}: {m.project}
+                  </span>
+                  <span className="block text-[11px] text-[var(--gs-muted)]">
+                    {t.lanMerge.joinsLine(m.result.fromA, m.result.fromB, m.result.project.pending?.length ?? 0)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {conflicts.length > 0 && <ConflictList conflicts={conflicts} choices={choices} onChange={setChoices} />}
           {!nothing && (
             <p className="text-[11px] text-[var(--gs-muted)] flex flex-wrap gap-x-3 gap-y-0.5">
               {Object.entries(
@@ -1125,7 +1226,7 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
             <p className="text-xs">
               Todo está ya igual en los dos dispositivos{syncFolders.length < SYNC_FOLDERS.length + 1 ? ' (en las carpetas elegidas)' : ''}.
             </p>
-          ) : (
+          ) : !fileCount && !plan.projects.some((p) => p.remade?.length || p.renames?.length) && (!plan.base || baseIsEmpty(plan.base)) ? null : (
             <ul className="max-h-56 overflow-y-auto rounded-lg border border-[var(--gs-border)] p-2 text-[11px] flex flex-col gap-0.5 select-text">
               {plan.base && !baseIsEmpty(plan.base) && (
                 <>
@@ -1163,7 +1264,7 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
                 </>
               )}
               {plan.projects
-                .filter((p) => p.copy.length || p.mkdirs.length || p.remove.length)
+                .filter((p) => p.copy.length || p.mkdirs.length || p.remove.length || p.remade?.length || p.renames?.length)
                 .map((p) => (
                   <li key={`${p.remoteProject}-${p.direction}`} className="flex flex-col gap-0.5">
                     <span className="font-semibold pt-1">
@@ -1174,10 +1275,19 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
                     {p.copy.slice(0, 200).map((f) => (
                       <span key={f.path} className="flex gap-2">
                         <span className={`shrink-0 w-16 ${f.isNew ? '' : 'text-amber-600 font-semibold'}`}>
-                          {f.isNew ? 'nuevo' : total ? 'más reciente' : 'sobrescribe'}
+                          {f.isNew ? 'nuevo' : total ? t.lanMerge.changed : 'sobrescribe'}
                         </span>
                         <span className="flex-1 break-all">{f.path}</span>
                         <span className="shrink-0 text-[var(--gs-muted)]">{formatSize(f.size)}</span>
+                      </span>
+                    ))}
+                    {[
+                      ...(p.remade ?? []).map((x) => [t.lanMerge.remade, x.path]),
+                      ...(p.renames ?? []).map((x) => [t.lanMerge.renamed, `${x.from} → ${x.to}`]),
+                    ].map(([what, path]) => (
+                      <span key={`${what}-${path}`} className="flex gap-2">
+                        <span className="shrink-0 w-16">{what}</span>
+                        <span className="flex-1 break-all">{path}</span>
                       </span>
                     ))}
                     {p.mkdirs.slice(0, 50).map((d) => (
@@ -1224,6 +1334,18 @@ function PhoneSide({ project, onClose }: { project: string; onClose: () => void 
 
       {step === 'done' && result && (
         <>
+          {result.merged.length > 0 && (
+            <ul className="rounded-lg border border-[var(--gs-border)] p-2.5 text-xs flex flex-col gap-1">
+              {result.merged.map((m) => (
+                <li key={m.project}>
+                  <span className="font-semibold break-words">{m.project}</span>
+                  <span className="block text-[11px] text-[var(--gs-muted)]">{t.lanMerge.joinsLine(m.fromPhone, m.fromPc, m.pending)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {result.merged.some((m) => m.pending) && <Warning>{t.lanMerge.decide}</Warning>}
+          {result.later > 0 && <p className="text-xs">{t.lanMerge.later(result.later)}</p>}
           {result.baseApplied && !toPc && <p className="text-xs">Recarga para ver los proyectos recibidos en Inicio.</p>}
           {result.baseApplied && (toPc || total) && <p className="text-xs">En el PC aparecerá «Recargar ahora».</p>}
           <div className="flex gap-2 justify-end flex-wrap">

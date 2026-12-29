@@ -456,6 +456,23 @@ export interface Translations {
     otherProgram: string;
     fileChanged: (name: string) => string;
   };
+  lanMerge: {
+    totalNote: string;
+    oldPc: string;
+    oldPhone: string;
+    joins: string;
+    joinsLine: (phone: number, pc: number, pending: number) => string;
+    differ: (n: number) => string;
+    differNote: string;
+    reasons: Record<'otro-proyecto' | 'danado', string>;
+    choices: Record<'pc' | 'movil' | 'los-dos' | 'despues', string>;
+    all: string;
+    changed: string;
+    remade: string;
+    renamed: string;
+    later: (n: number) => string;
+    decide: string;
+  };
   toasts: {
     welcomeOpened: string;
     templateOpened: (name: string, story?: string) => string;
@@ -1052,6 +1069,23 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       folder: 'Carpeta madre',
       otherProgram: 'Otro programa',
       fileChanged: (name) => `«${name}» ha cambiado con otro programa.`,
+    },
+    lanMerge: {
+      totalNote: 'Junta lo que ha cambiado en los dos; lo dudoso te lo pregunta',
+      oldPc: 'Este PC tiene una versión anterior a la 4.0. Se puede sincronizar, pero no abras y guardes allí el proyecto: se perderían las fichas.',
+      oldPhone: 'Este móvil tiene una versión anterior a la 4.0: se copiará sin juntar los cambios. Lo que se sustituya se guarda antes.',
+      joins: 'Se juntan',
+      joinsLine: (phone, pc, pending) => `Del móvil: ${phone} · del PC: ${pc}${pending ? ` · por decidir: ${pending}` : ''}`,
+      differ: (n) => n === 1 ? '1 archivo es distinto en los dos equipos' : `${n} archivos son distintos en los dos equipos`,
+      differNote: 'Elige con cuál te quedas. Sin elegir, no se toca ninguno.',
+      reasons: { 'otro-proyecto': 'son proyectos distintos con el mismo nombre', danado: 'uno de los dos no se puede leer' },
+      choices: { pc: 'PC', movil: 'Móvil', 'los-dos': 'Los dos', despues: 'Después' },
+      all: 'Para todos:',
+      changed: 'ha cambiado',
+      remade: 'se rehace',
+      renamed: 'cambia de nombre',
+      later: (n) => n === 1 ? 'Queda 1 archivo por elegir: se preguntará la próxima vez.' : `Quedan ${n} archivos por elegir: se preguntará la próxima vez.`,
+      decide: 'Abre el proyecto y pulsa «Decidir» para elegir lo que falta, en este equipo o en el otro.',
     },
     toasts: {
       welcomeOpened: 'Se abrió el ejemplo de Shrek con 3 actos y las 12 etapas del viaje del héroe.',
@@ -1651,6 +1685,23 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       otherProgram: 'Another program',
       fileChanged: (name) => `“${name}” was changed by another program.`,
     },
+    lanMerge: {
+      totalNote: 'Merges what changed on both; asks you when in doubt',
+      oldPc: 'This PC has a version older than 4.0. You can sync, but do not open and save the project there: the scene cards would be lost.',
+      oldPhone: 'This phone has a version older than 4.0: files will be copied without merging changes. Anything replaced is saved first.',
+      joins: 'Merging',
+      joinsLine: (phone, pc, pending) => `From phone: ${phone} · from PC: ${pc}${pending ? ` · to decide: ${pending}` : ''}`,
+      differ: (n) => n === 1 ? '1 file is different on each device' : `${n} files are different on each device`,
+      differNote: 'Choose which one to keep. If you do not choose, neither is touched.',
+      reasons: { 'otro-proyecto': 'they are different projects with the same name', danado: 'one of them cannot be read' },
+      choices: { pc: 'PC', movil: 'Phone', 'los-dos': 'Both', despues: 'Later' },
+      all: 'For all:',
+      changed: 'changed',
+      remade: 'rebuilt',
+      renamed: 'renamed',
+      later: (n) => n === 1 ? '1 file left to choose: you will be asked next time.' : `${n} files left to choose: you will be asked next time.`,
+      decide: 'Open the project and press “Decide” to choose what is left, on this device or the other.',
+    },
     toasts: {
       welcomeOpened: 'Opened the Shrek example with 3 acts and all 12 Hero’s Journey stages.',
       templateOpened: (name, story) =>
@@ -2246,6 +2297,23 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       folder: 'Dossier principal',
       otherProgram: 'Un autre programme',
       fileChanged: (name) => `« ${name} » a été modifié par un autre programme.`,
+    },
+    lanMerge: {
+      totalNote: 'Réunit ce qui a changé des deux côtés ; demande en cas de doute',
+      oldPc: 'Ce PC a une version antérieure à la 4.0. Vous pouvez synchroniser, mais n’y ouvrez et n’y enregistrez pas le projet : les fiches seraient perdues.',
+      oldPhone: 'Ce mobile a une version antérieure à la 4.0 : la copie se fera sans réunir les changements. Ce qui est remplacé est d’abord sauvegardé.',
+      joins: 'Fusion',
+      joinsLine: (phone, pc, pending) => `Du mobile : ${phone} · du PC : ${pc}${pending ? ` · à décider : ${pending}` : ''}`,
+      differ: (n) => n === 1 ? '1 fichier est différent sur les deux appareils' : `${n} fichiers sont différents sur les deux appareils`,
+      differNote: 'Choisissez lequel garder. Sans choix, aucun n’est modifié.',
+      reasons: { 'otro-proyecto': 'ce sont deux projets différents du même nom', danado: 'l’un des deux est illisible' },
+      choices: { pc: 'PC', movil: 'Mobile', 'los-dos': 'Les deux', despues: 'Plus tard' },
+      all: 'Pour tous :',
+      changed: 'modifié',
+      remade: 'refait',
+      renamed: 'renommé',
+      later: (n) => n === 1 ? 'Il reste 1 fichier à choisir : la question reviendra.' : `Il reste ${n} fichiers à choisir : la question reviendra.`,
+      decide: 'Ouvrez le projet et appuyez sur « Décider » pour choisir ce qui reste, sur cet appareil ou sur l’autre.',
     },
     toasts: {
       welcomeOpened: 'Exemple de Shrek ouvert avec 3 actes et les 12 étapes du voyage du héros.',
@@ -2844,6 +2912,23 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       folder: 'Pasta principal',
       otherProgram: 'Outro programa',
       fileChanged: (name) => `«${name}» mudou com outro programa.`,
+    },
+    lanMerge: {
+      totalNote: 'Junta o que mudou nos dois; em caso de dúvida, pergunta',
+      oldPc: 'Este PC tem uma versão anterior à 4.0. Pode sincronizar, mas não abra nem guarde lá o projeto: perder-se-iam as fichas.',
+      oldPhone: 'Este telemóvel tem uma versão anterior à 4.0: será copiado sem juntar as alterações. O que for substituído é guardado antes.',
+      joins: 'Juntam-se',
+      joinsLine: (phone, pc, pending) => `Do telemóvel: ${phone} · do PC: ${pc}${pending ? ` · por decidir: ${pending}` : ''}`,
+      differ: (n) => n === 1 ? '1 ficheiro é diferente nos dois dispositivos' : `${n} ficheiros são diferentes nos dois dispositivos`,
+      differNote: 'Escolha com qual fica. Sem escolher, nenhum é alterado.',
+      reasons: { 'otro-proyecto': 'são projetos diferentes com o mesmo nome', danado: 'um dos dois não se consegue ler' },
+      choices: { pc: 'PC', movil: 'Telemóvel', 'los-dos': 'Os dois', despues: 'Depois' },
+      all: 'Para todos:',
+      changed: 'mudou',
+      remade: 'é refeito',
+      renamed: 'muda de nome',
+      later: (n) => n === 1 ? 'Falta escolher 1 ficheiro: será perguntado da próxima vez.' : `Faltam escolher ${n} ficheiros: será perguntado da próxima vez.`,
+      decide: 'Abra o projeto e prima «Decidir» para escolher o que falta, neste dispositivo ou no outro.',
     },
     toasts: {
       welcomeOpened: 'Exemplo do Shrek aberto com 3 atos e as 12 etapas da jornada do herói.',
