@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, FileText, Folder, Laptop, Loader2, Pencil, RefreshCw, Smartphone, UserRound, X } from 'lucide-react';
 import { androidLan, isAndroidApp, isIOSApp, type LanHost } from '../lib/androidBridge';
 import { baseIsEmpty, identityLabel, loadIdentity, sameAuthor, saveIdentity, type Identity } from '../lib/lanBase';
+import { openProjects } from '../lib/projectFile';
 import {
   allProjectPairs,
   checkLink,
@@ -539,7 +540,10 @@ function DesktopSide() {
     setPhone('');
     reset();
     last.current = 0;
-    desktopLan('lan-start', 0, loadIdentity())
+    // Primero se escribe lo que esté abierto: el móvil compara con lo que hay en disco
+    openProjects
+      .flush()
+      .then(() => desktopLan('lan-start', 0, loadIdentity()))
       .then((s) => {
         add(s);
         // Primera vez: el nombre del dispositivo es el del equipo

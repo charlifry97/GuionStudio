@@ -2127,7 +2127,8 @@ def main() -> int:
                 def changed() -> None:
                     GLib.idle_add(
                         lambda: self.webview.evaluate_javascript(
-                            "window.dispatchEvent(new Event('gs-refresh'))", -1, None, None, None, None, None
+                            "window.dispatchEvent(new Event('gs-refresh'));"
+                            "window.dispatchEvent(new Event('gs-synced'))", -1, None, None, None, None, None
                         ) and False
                     )
 

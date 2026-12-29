@@ -312,6 +312,7 @@ export function ScriptEditor({
   // Posición del cursor (en el texto) que debe quedar tras el próximo cambio
   const pendingCaretRef = useRef<[number, number] | null>(null);
   const composingRef = useRef(false);
+  const shownTextRef = useRef(text);
   const backKeyRef = useRef(false);
   // El textarea no es controlado: su valor se pone aquí, para no pisar lo que el
   // teclado del móvil está componiendo (las palabras con sugerencias, los acentos)
@@ -325,7 +326,17 @@ export function ScriptEditor({
     if (composingRef.current) return;
     if (ta.value !== layout.display) {
       const focused = document.activeElement === ta;
-      const sel = pendingCaretRef.current ?? (prev && focused ? [prev.toText[ta.selectionStart] ?? 0, prev.toText[ta.selectionEnd] ?? 0] : null);
+      // El texto ha cambiado sin teclear (mezcla, deshacer): el cursor sigue en su palabra
+      const follow = (pos: number) => {
+        const old = shownTextRef.current;
+        let same = 0;
+        while (same < pos && old.charCodeAt(same) === text.charCodeAt(same)) same++;
+        if (same === pos) return pos;
+        let tail = 0;
+        while (tail < old.length - pos && old.charCodeAt(old.length - 1 - tail) === text.charCodeAt(text.length - 1 - tail)) tail++;
+        return tail === old.length - pos ? Math.max(0, pos + text.length - old.length) : pos;
+      };
+      const sel = pendingCaretRef.current ?? (prev && focused ? [follow(prev.toText[ta.selectionStart] ?? 0), follow(prev.toText[ta.selectionEnd] ?? 0)] : null);
       const dir = ta.selectionDirection;
       ta.value = layout.display;
       layoutRef.current = layout;
@@ -334,6 +345,7 @@ export function ScriptEditor({
       layoutRef.current = layout;
     }
     pendingCaretRef.current = null;
+    shownTextRef.current = text;
   }, [layout, text]);
 
   /** Aplica al guion lo que se escribió o borró en pantalla. */

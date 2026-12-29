@@ -56,7 +56,7 @@ describe('escribir el proyecto', () => {
     await write(d);
     disk.calls.length = 0;
     expect((await write(d, true)).state).toBe('same');
-    expect(disk.calls).toEqual([]);
+    expect(disk.calls).toEqual(['read']);
   });
 
   it('si ya estaba igual en disco, solo lo enlaza', async () => {
@@ -91,9 +91,11 @@ describe('escribir el proyecto', () => {
     put(other);
     await write(applyScriptEdit(d, `${d.content} Más.`), true);
     const [copy] = await listBackups(T);
-    expect(copy.kind).toBe('version');
-    expect((await readBackup(T, copy.name)).project.content).toBe('Otro guion');
+    expect(copy.kind).toBe('mezcla');
+    expect((await readBackup(T, copy.name)).project.content).toContain('Más.');
+    // Y lo de fuera tampoco se pierde: se pregunta por cada escena
     expect(onDisk()).toContain('Más.');
+    expect(onDisk()).toContain('Otro guion');
   });
 
   it('un archivo ilegible también se copia', async () => {
@@ -217,12 +219,59 @@ describe('no se pierde la versión buena', () => {
     expect(await kinds()).toEqual(['version']);
   });
 
-  it('avisa cuando sustituye algo que llegó de fuera', async () => {
+  it('lo que llega de fuera se junta con lo que está abierto', async () => {
     const d = newDoc();
     await write(d);
-    put(raw({ ...d, content: 'Del móvil' }));
-    expect(await write(applyScriptEdit(d, A), true)).toMatchObject({ state: 'saved', replaced: true });
-    expect(await write(applyScriptEdit(d, B), true)).toMatchObject({ state: 'saved', replaced: false });
+    const outside = { ...d, storySections: { ...d.storySections, Sinopsis: 'Del móvil' } };
+    put(raw(outside));
+    const r = await write(applyScriptEdit(d, `${d.content} Más.`), true);
+    if (r.state !== 'merged') throw new Error(r.state);
+    expect(r.project.content).toBe(`${d.content} Más.`);
+    expect(r.project.story_sections.Sinopsis).toBe('Del móvil');
+    expect(onDisk()).toBe(JSON.stringify(r.project, null, 2));
+    expect(await kinds()).toEqual(['mezcla']);
+    // Ya es lo conocido: el siguiente guardado no vuelve a juntar nada
+    expect((await writeProjectFile(r.project)).state).toBe('same');
+  });
+
+  it('dice de quién viene lo que trajo la sincronización', async () => {
+    const d = newDoc();
+    await write(d);
+    const theirs = applyScriptEdit(d, d.content.replace(/\.$/, ' uno.'));
+    put(raw({ ...theirs, extra: { last_merge: { at: 1, a: { from: 'Móvil de Ana', count: 1 }, b: { from: 'Este equipo', count: 0 } } } }));
+    const r = await write(applyScriptEdit(d, d.content.replace(/\.$/, ' dos.')), true);
+    if (r.state !== 'merged') throw new Error(r.state);
+    expect(r.decisions).toMatchObject([{ a: { from: 'Este equipo' }, b: { from: 'Móvil de Ana' } }]);
+  });
+
+  it('si aquí no se ha cambiado nada, llega tal cual y sin copias', async () => {
+    const d = newDoc();
+    await write(d);
+    const outside = raw(applyScriptEdit(d, `${d.content} Del móvil.`));
+    put(outside);
+    const r = await write(d, true);
+    expect(r.state).toBe('merged');
+    expect(onDisk()).toBe(outside);
+    expect(await kinds()).toEqual([]);
+  });
+
+  it('si la 3.3 guardó el archivo de disco, las fichas se conservan', async () => {
+    const d = noted(newDoc());
+    await write(d);
+    const { cards: _c, project_id: _i, ...old } = JSON.parse(raw(applyScriptEdit(d, `${d.content} De la 3.3.`)));
+    put(JSON.stringify(old));
+    const r = await write(d, true);
+    if (r.state !== 'merged') throw new Error(r.state);
+    expect(r.project.content).toContain('De la 3.3.');
+    expect(r.project.cards!.data).toEqual(serializeProject(d).cards!.data);
+  });
+
+  it('un archivo de disco dañado no se junta: se copia y se sustituye', async () => {
+    const d = newDoc();
+    await write(d);
+    put('{"content": "a medi');
+    expect(await write(applyScriptEdit(d, `${d.content} x`), true)).toMatchObject({ state: 'saved' });
+    expect(await kinds()).toEqual(['original']);
   });
 
   it('guardar a mano en el mismo archivo no gasta copias', async () => {

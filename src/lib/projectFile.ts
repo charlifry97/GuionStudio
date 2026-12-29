@@ -3,6 +3,8 @@
 import type { GuionProjectFile, PlacedCard, ProjectDocument, SceneCards, UnplacedCard } from '../types/guion';
 import { listBackups, readBackup, saveBackup, type BackupResult } from './backups';
 import { folderRequest, fromBase64, toBase64 } from './folderBridge';
+import { loadIdentity } from './lanBase';
+import { mergeProjects, sameProject, type MergeResult } from './merge';
 import { safeFileStem } from './parser';
 import { followEdit, hasData, hasUserWork, readCards } from './sceneCards';
 import { parseImportedFile } from './storage';
@@ -34,13 +36,15 @@ export function forgetProjectFiles(): void {
 export type WriteResult =
   /** `replaced`: había otra versión, llegada de fuera, y se ha guardado una copia de ella */
   | { state: 'same' | 'saved'; created: boolean; replaced: boolean }
+  /** El archivo había cambiado fuera: `project` es lo de los dos, y ya está en disco */
+  | ({ state: 'merged' } & MergeResult)
   /** En disco hay fichas con trabajo y aquí no: no se ha escrito nada */
   | { state: 'lost-cards'; previous: GuionProjectFile };
 
 const cardsOf = (p: GuionProjectFile): SceneCards => readCards(p.cards, p.content);
 const worked = (p: GuionProjectFile) => hasUserWork(cardsOf(p));
 
-function readProject(raw: string, name: string): GuionProjectFile | null {
+export function readProject(raw: string, name: string): GuionProjectFile | null {
   try {
     const { project, isProject } = parseImportedFile(raw, name);
     return isProject ? project : null;
@@ -69,14 +73,38 @@ export interface WriteOptions {
   onlyNew?: boolean;
 }
 
+/** Junta lo abierto con lo que ha llegado al disco, y lo guarda */
+async function join(
+  project: GuionProjectFile,
+  base: GuionProjectFile | null,
+  theirs: GuionProjectFile,
+  disk: { raw: string; mtime: number }
+): Promise<WriteResult> {
+  const { title } = project;
+  const id = project.project_id ?? '';
+  const path = projectFileName(title);
+  const me = loadIdentity().device || 'Este equipo';
+  // Si lo trajo una sincronización, el archivo dice de quién
+  const { last_merge: last } = theirs;
+  const news = last && JSON.stringify(last) !== JSON.stringify(base?.last_merge);
+  const who = (news && [last.a.from, last.b.from].find((x) => x !== me)) || 'Carpeta madre';
+  const result = mergeProjects(base, project, theirs, { a: { from: me, at: Date.now() }, b: { from: who, at: disk.mtime } });
+  if (!base || !sameProject(base, project)) await saveBackup(title, { kind: 'mezcla', from: me, project });
+  let raw = disk.raw;
+  if (!sameProject(result.project, theirs)) {
+    raw = JSON.stringify(result.project, null, 2);
+    await folderRequest(title, 'overwrite', { path, data: toBase64(raw), mtime: String(disk.mtime) });
+  }
+  rememberProjectFile(id, title, raw);
+  return { state: 'merged', ...result };
+}
+
 async function write(project: GuionProjectFile, options: WriteOptions): Promise<WriteResult> {
   const title = project.title;
   const id = project.project_id ?? '';
   const path = projectFileName(title);
   const text = JSON.stringify(project, null, 2);
   const mine = known.get(keyOf(id, title));
-  if (mine?.raw === text) return { state: 'same', created: false, replaced: false };
-
   const disk = await readDisk(title, path);
   if (disk && options.onlyNew) return { state: 'same', created: false, replaced: false };
   if (disk?.raw === text) {
@@ -84,6 +112,13 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
     return { state: 'same', created: false, replaced: false };
   }
   const foreign = disk !== null && disk.raw !== mine?.raw;
+  const shared = mine ? readProject(mine.raw, path) : null;
+  if (disk && !foreign && shared && sameProject(shared, project)) return { state: 'same', created: false, replaced: false };
+  if (disk && foreign && !options.withoutCards) {
+    const theirs = readProject(disk.raw, path);
+    // Lo guardó la 3.3 si no lleva identificador: es el mismo si ya lo conocíamos
+    if (theirs && (theirs.project_id === id || (!theirs.project_id && shared))) return join(project, shared, theirs, disk);
+  }
   let replaced = false;
   // Se copia lo que no ha escrito este programa y, una vez por sesión, lo que se abrió
   if (disk && (foreign || mine?.fresh)) {
@@ -111,6 +146,9 @@ async function write(project: GuionProjectFile, options: WriteOptions): Promise<
   }
   return { state: 'saved', created: !disk, replaced };
 }
+
+/** La app guarda aquí cómo escribir ya lo que esté abierto: se usa antes de sincronizar */
+export const openProjects = { flush: async (): Promise<void> => undefined };
 
 let queue: Promise<unknown> = Promise.resolve();
 

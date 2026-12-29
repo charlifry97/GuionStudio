@@ -4,12 +4,17 @@ import { buildWorkspaceFile, sectionForPath, type Workspace } from './lib/export
 import { isSmallChange } from './lib/similarity';
 import { createDocFromProject, createDocFromTemplate, makeId } from './lib/documents';
 import { rememberTitle, saveBackup, titlesOf } from './lib/backups';
+import { adopt, decide, decideAll, type Choice } from './lib/decisions';
+import { hashOf } from './lib/hash';
+import { loadIdentity } from './lib/lanBase';
+import { mergeProjects, sameProject, sameText, type MergeResult } from './lib/merge';
 import {
   backupOriginal,
   findLostCards,
   isLinked,
   isProjectPath,
   knownRaw,
+  openProjects,
   projectFileName,
   recoverCards,
   rememberProjectFile,
@@ -102,6 +107,7 @@ import {
 import { applyStructureWidth } from './components/PanelResizer';
 import { ReferencesWorkspace } from './components/ReferencesWorkspace';
 import { BackupsDialog } from './components/BackupsDialog';
+import { MergeDialog, PendingBanner } from './components/MergeDialog';
 import { LanSyncDialog } from './components/LanSyncDialog';
 import { MotherFolder } from './components/MotherFolder';
 
@@ -109,6 +115,7 @@ import { MotherFolder } from './components/MotherFolder';
 applyStructureWidth();
 import type {
   GuionProjectFile,
+  Decision,
   HighlightCategories,
   HighlightRange,
   LocalProjectSummary,
@@ -141,6 +148,7 @@ type ActiveModal =
   | { type: 'about' }
   | { type: 'update' }
   | { type: 'backups'; titles: string[] }
+  | { type: 'merge'; docId: string }
   | { type: 'quit-unsaved' }
   | { type: 'templates' };
 
@@ -988,7 +996,7 @@ export default function App() {
     async (
       doc: ProjectDocument,
       section: Workspace,
-      opts: { update: boolean; quiet?: boolean; text?: string; rebase?: boolean }
+      opts: { update: boolean; quiet?: boolean; text?: string; rebase?: boolean; force?: boolean }
     ) => {
       const current = syncedRef.current[doc.id]?.[section];
       const file = current?.path.split('/').pop() ?? '';
@@ -1023,8 +1031,27 @@ export default function App() {
             });
           } catch (e) {
             // Cambió fuera (otra app, la sincronización) o ya no existe: versión nueva
-            changedOutside = true;
-            console.info('No se actualiza el archivo:', e);
+            const disk = await folderRequest(doc.projectTitle, 'read', { path: current.path }).catch(() => null);
+            if (disk) {
+              const { text: theirs } = await readDocument(fromBase64(disk.data ?? ''), file, section === 'Guion' ? 'script' : 'story', disk.text);
+              if (opts.force || sameText(theirs, current.text) || sameText(theirs, text)) {
+                // Solo ha cambiado la fecha, o ya se ha decidido: se escribe encima
+                reply = await folderRequest(doc.projectTitle, 'overwrite', { path: current.path, data, mtime: String(disk.mtime ?? 0) });
+              } else {
+                const key = JSON.stringify([section, current.path]);
+                const decision: Decision = {
+                  id: hashOf(key + theirs),
+                  kind: 'file',
+                  key,
+                  label: file,
+                  a: { from: loadIdentity().device || 'Este equipo', at: Date.now(), text },
+                  b: { from: 'Otro programa', at: disk.mtime ?? 0, text: theirs },
+                };
+                updateDoc(doc.id, (d) => ({ ...d, pending: [...d.pending.filter((p) => p.key !== key), decision] }));
+                return true;
+              }
+            } else changedOutside = true;
+            console.info('El archivo había cambiado:', e);
           }
         }
         const updated = Boolean(reply);
@@ -1054,7 +1081,7 @@ export default function App() {
         return false;
       }
     },
-    [notify]
+    [notify, updateDoc]
   );
 
   /** Texto del archivo de partida de un elemento */
@@ -1104,6 +1131,76 @@ export default function App() {
   const docsRef = useRef(docs);
   docsRef.current = docs;
 
+  // Mientras el teclado compone una letra (acentos, sugerencias) no se cambia el texto por debajo
+  const composing = useRef(false);
+  useEffect(() => {
+    const set = (e: Event) => void (composing.current = e.type === 'compositionstart');
+    window.addEventListener('compositionstart', set, true);
+    window.addEventListener('compositionend', set, true);
+    return () => {
+      window.removeEventListener('compositionstart', set, true);
+      window.removeEventListener('compositionend', set, true);
+    };
+  }, []);
+
+  /** Ha llegado otra versión del proyecto: entra en el documento abierto, con lo escrito mientras tanto */
+  const adoptMerge = useCallback(
+    async (docId: string, sent: GuionProjectFile, result: MergeResult) => {
+      while (composing.current) await new Promise((resolve) => window.setTimeout(resolve, 200));
+      const doc = docsRef.current.find((d) => d.id === docId);
+      if (!doc) return;
+      const join = (d: ProjectDocument): ProjectDocument => {
+        const now = serializeProject(d);
+        const project = sameProject(now, sent)
+          ? result.project
+          : mergeProjects(sent, now, result.project, {
+              a: { from: loadIdentity().device || 'Este equipo', at: Date.now() },
+              b: { from: 'Carpeta madre', at: Date.now() },
+            }).project;
+        // Si se abrió desde ese mismo archivo, ya está guardado
+        const saved = !d.modified && Boolean(d.filePath && isProjectPath(d.filePath, d.projectTitle));
+        return { ...adopt(d, project), modified: !saved };
+      };
+      updateDoc(docId, join);
+      // Lo que llega no cuenta como «has cambiado bastante»: los archivos abiertos se ponen al día
+      for (const key of Object.keys(syncedRef.current[docId] ?? {}))
+        versionSessions.current[`${docId}:${key}`] = { base: workspaceText(join(doc), key as Workspace) };
+      const { last_merge: last } = result.project;
+      const fresh = last && JSON.stringify(last) !== JSON.stringify(sent.last_merge);
+      const me = loadIdentity().device || 'Este equipo';
+      const who = (fresh ? [last.a.from, last.b.from] : ['Carpeta madre']).filter((x) => x !== me);
+      const from = who.map((x) => (x === 'Carpeta madre' ? t.merge.folder : x)).join(', ');
+      const left = result.project.pending?.length ?? 0;
+      const after = result.project;
+      const undo = () => {
+        const now = docsRef.current.find((d) => d.id === docId);
+        if (!now) return;
+        if (sameProject(serializeProject(now), after)) {
+          updateDoc(docId, (d) => adopt(d, sent));
+          notify(t.merge.undone);
+        } else {
+          notify(t.merge.cannotUndo, {
+            actionLabel: t.toasts.seeBackups,
+            onAction: () => setModal({ type: 'backups', titles: titlesOf(now.projectId, now.projectTitle) }),
+            duration: 9000,
+          });
+        }
+      };
+      notify([t.merge.joined(from || t.merge.folder), left ? t.merge.left(left) : ''].filter(Boolean).join(' '), {
+        ...(left
+          ? {
+              actionLabel: t.merge.decide,
+              onAction: () => setModal({ type: 'merge', docId }),
+              secondaryLabel: t.common.undo,
+              onSecondary: undo,
+            }
+          : { actionLabel: t.common.undo, onAction: undo }),
+        duration: 15000,
+      });
+    },
+    [updateDoc, notify, t]
+  );
+
   // El proyecto completo, con sus fichas, en la raíz de la Carpeta madre. A diferencia de
   // los archivos de arriba es siempre el mismo: ni pregunta ni crea versiones.
   const saveProjectFile = useCallback(
@@ -1120,6 +1217,10 @@ export default function App() {
           if (mayWarn(`${doc.id}:cards`, 3)) askLostCards(doc.id, result.previous, t.toasts.cardsLostOnSave);
           return;
         }
+        if (result.state === 'merged') {
+          await adoptMerge(doc.id, serializeProject(doc), result);
+          return;
+        }
         if (result.created) window.dispatchEvent(new Event('gs-refresh'));
         if (result.replaced) {
           notify(t.toasts.projectReplaced, {
@@ -1133,7 +1234,7 @@ export default function App() {
         if (mayWarn(`${doc.id}:${reason}`)) notify(t.toasts.projectFileFailed(reason), { duration: 7000 });
       }
     },
-    [keepOriginal, askLostCards, notify, t.toasts]
+    [keepOriginal, askLostCards, adoptMerge, notify, t.toasts]
   );
 
   /** Se ha elegido cerrar el programa sin guardar */
@@ -1164,6 +1265,8 @@ export default function App() {
           if (!current) continue;
           const text = workspaceText(doc, section);
           if (text === current.text) continue;
+          // Está por decidir con qué versión del archivo se queda
+          if (doc.pending.some((p) => p.kind === 'file' && p.key === JSON.stringify([section, current.path]))) continue;
           const id = `${doc.id}:${section}`;
           const session = (versionSessions.current[id] ??= { base: current.text });
           if (isSmallChange(session.base, text)) {
@@ -1220,6 +1323,17 @@ export default function App() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onHide);
     };
+  }, [checkFolderFiles]);
+
+  useEffect(() => {
+    // La sincronización ha escrito en la Carpeta madre: entra en lo que está abierto
+    const arrived = () => checkFolderFiles();
+    window.addEventListener('gs-synced', arrived);
+    openProjects.flush = async () => {
+      checkFolderFilesRef.current();
+      await Promise.allSettled([...writing.current]);
+    };
+    return () => window.removeEventListener('gs-synced', arrived);
   }, [checkFolderFiles]);
 
   // Un doble clic no abre el mismo archivo dos veces a la vez
@@ -1312,6 +1426,28 @@ export default function App() {
     },
     [activeDoc, writeWorkspace, updateDoc, notify, showIfOpen, t.toasts]
   );
+
+  // Decisiones: cada una se puede deshacer mientras no se escriba otra cosa
+  const [decided, setDecided] = useState<{ docId: string; before: ProjectDocument; after: ProjectDocument }[]>([]);
+  const [hiddenPending, setHiddenPending] = useState<Record<string, number>>({});
+  const applyDecision = (doc: ProjectDocument, after: ProjectDocument, solved: Decision[], choice: (d: Decision) => Choice) => {
+    updateDoc(doc.id, () => after);
+    setDecided((prev) => [...prev, { docId: doc.id, before: doc, after }]);
+    // Archivos de la Carpeta madre que había cambiado otro programa
+    for (const d of solved) {
+      if (d.kind !== 'file') continue;
+      const [section, path] = JSON.parse(d.key) as [Workspace, string];
+      const pick = choice(d);
+      if (pick === 'b') {
+        setSynced((prev) => ({ ...prev, [doc.id]: { ...prev[doc.id], [section]: { text: d.b.text, path, mtime: d.b.at } } }));
+        versionSessions.current[`${doc.id}:${section}`] = { base: d.b.text };
+      } else void writeWorkspace(after, section, { update: pick === 'a', force: pick === 'a' });
+    }
+  };
+  const lastDecision = (docId: string) => {
+    const last = decided[decided.length - 1];
+    return last?.docId === docId && docs.find((d) => d.id === docId) === last.after && !last.before.pending.some((p) => p.kind === 'file') ? last : null;
+  };
 
   const handleRenamedFile = useCallback((oldPath: string, newPath: string) => {
     setSynced((prev) =>
@@ -1576,6 +1712,9 @@ export default function App() {
         case 'backups':
           if (activeDoc) setModal({ type: 'backups', titles: titlesOf(activeDoc.projectId, activeDoc.projectTitle) });
           break;
+        case 'merge':
+          if (activeDoc) setModal({ type: 'merge', docId: activeDoc.id });
+          break;
         case 'lan-sync':
           setLanSyncOpen(true);
           break;
@@ -1762,6 +1901,14 @@ export default function App() {
         onSelectDoc={setActiveTabId}
         onCloseDoc={handleCloseDoc}
       />
+
+      {activeDoc && activeDoc.pending.length > 0 && hiddenPending[activeDoc.id] !== activeDoc.pending.length && (
+        <PendingBanner
+          count={activeDoc.pending.length}
+          onDecide={() => setModal({ type: 'merge', docId: activeDoc.id })}
+          onHide={() => setHiddenPending((prev) => ({ ...prev, [activeDoc.id]: activeDoc.pending.length }))}
+        />
+      )}
 
       <main
         className="flex-1 min-h-0 flex overflow-hidden transition-opacity duration-150"
@@ -2149,6 +2296,32 @@ export default function App() {
           onClose={() => setModal({ type: 'none' })}
         />
       )}
+      {(() => {
+        const doc = modal.type === 'merge' ? docs.find((d) => d.id === modal.docId) : undefined;
+        if (!doc) return null;
+        return (
+          <MergeDialog
+            pending={doc.pending}
+            canUndo={lastDecision(doc.id) !== null}
+            onDecide={(id, choice) => applyDecision(doc, decide(doc, id, choice), doc.pending.filter((p) => p.id === id), () => choice)}
+            onDecideAll={(from) =>
+              applyDecision(
+                doc,
+                decideAll(doc, from),
+                doc.pending.filter((p) => p.a.from === from || p.b.from === from),
+                (p) => (p.b.from === from ? 'b' : 'a')
+              )
+            }
+            onUndo={() => {
+              const last = lastDecision(doc.id);
+              if (!last) return;
+              updateDoc(doc.id, () => last.before);
+              setDecided((prev) => prev.slice(0, -1));
+            }}
+            onClose={() => setModal({ type: 'none' })}
+          />
+        );
+      })()}
       {modal.type === 'update' && <UpdateModal onClose={() => setModal({ type: 'none' })} />}
       {modal.type === 'quit-unsaved' && (
         <QuitUnsavedModal

@@ -5,6 +5,7 @@
 import { readPending } from './pending';
 import { adjustHighlightRangesForEdit, classify, extractOutline, mergeRanges } from './parser';
 import { hashOf } from './hash';
+import { matches } from './textDiff';
 import { cardsForSaving, followEdit, hasData, newId, readCards } from './sceneCards';
 import type {
   Decision,
@@ -202,32 +203,6 @@ function mergeOrder(base: string[] | null, a: string[], b: string[]): { order: s
 }
 
 // ── Textos largos: por líneas ──
-
-/** Parejas de líneas iguales, en orden */
-function matches(a: string[], b: string[]): Map<number, number> {
-  const out = new Map<number, number>();
-  let from = 0;
-  while (from < a.length && from < b.length && a[from] === b[from]) out.set(from, from++);
-  let tail = 0;
-  while (tail < Math.min(a.length, b.length) - from && a[a.length - 1 - tail] === b[b.length - 1 - tail]) {
-    tail++;
-    out.set(a.length - tail, b.length - tail);
-  }
-  const n = a.length - tail - from;
-  const m = b.length - tail - from;
-  if (n * m > 4_000_000) return out;
-  const w = m + 1;
-  const best = new Uint32Array((n + 1) * w);
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--)
-      best[i * w + j] = a[from + i] === b[from + j] ? best[(i + 1) * w + j + 1] + 1 : Math.max(best[(i + 1) * w + j], best[i * w + j + 1]);
-  for (let i = 0, j = 0; i < n && j < m; ) {
-    if (a[from + i] === b[from + j]) out.set(from + i++, from + j++);
-    else if (best[(i + 1) * w + j] >= best[i * w + j + 1]) i++;
-    else j++;
-  }
-  return out;
-}
 
 /** Junta dos textos por líneas. Si los dos cambian lo mismo, devuelve las dos opciones */
 export function mergeLines(base: string, a: string, b: string): { a: string; b: string; conflict: boolean } {

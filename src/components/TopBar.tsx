@@ -311,6 +311,7 @@ export function TopBar({
           {openPopover === 'menu' && (
             <MainMenuPopover
               hasDoc={Boolean(activeDoc)}
+              hasPending={Boolean(activeDoc?.pending.length)}
               inScript={Boolean(activeDoc && activeDoc.viewMode === 'script')}
               onAction={(id) => {
                 onSetPopover(null);

@@ -139,10 +139,13 @@ function ThemeSegment({
 
 export function MainMenuPopover({
   hasDoc,
+  hasPending,
   inScript,
   onAction,
 }: {
   hasDoc: boolean;
+  /** Queda algo por decidir en el proyecto */
+  hasPending: boolean;
   inScript: boolean;
   onAction: (id: string) => void;
 }) {
@@ -194,6 +197,7 @@ export function MainMenuPopover({
       {!isPhone() && item(t.menu.shortcuts, 'shortcuts')}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
+      {hasPending && item(t.merge.title, 'merge')}
       {item(t.menu.lanSync, 'lan-sync')}
       {foldersBridge() && item(t.menu.backups, 'backups', !hasDoc)}
 

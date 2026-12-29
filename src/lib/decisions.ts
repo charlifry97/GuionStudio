@@ -121,8 +121,10 @@ export function decide(doc: ProjectDocument, id: string, choice: Choice): Projec
     if (d.kind === 'scene') next = keepAside(doc, d, d.b);
     else if (d.kind === 'field') next = useField(doc, d, both(d.a, d.b));
   }
-  if (d.kind === 'story' && choice !== 'a') {
-    const key = d.key as StorySectionKey;
+  const [section] = d.kind === 'file' ? (JSON.parse(d.key) as string[]) : [];
+  if (section === 'Guion' && choice === 'b') next = applyScriptEdit(doc, d.b.text, { kind: 'replace' });
+  else if ((section && choice === 'b') || (d.kind === 'story' && choice !== 'a')) {
+    const key = (section ?? d.key) as StorySectionKey;
     const now = doc.storySections[key] ?? '';
     next = {
       ...doc,

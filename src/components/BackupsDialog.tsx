@@ -4,7 +4,7 @@ import { useI18n } from '../contexts/I18nContext';
 import { deleteBackup, listAllBackups, readBackup, type Backup, type BackupInfo } from '../lib/backups';
 import { ModalFrame, btnSecondary } from './Modals';
 
-function when(at: number, lang: string): string {
+export function when(at: number, lang: string): string {
   const date = new Date(at);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(date) - midnight(new Date())) / 86_400_000);

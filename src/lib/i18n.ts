@@ -422,6 +422,40 @@ export interface Translations {
     note: string;
     copyTitle: (title: string) => string;
   };
+  merge: {
+    title: string;
+    banner: (n: number) => string;
+    decide: string;
+    hide: string;
+    progress: (i: number, n: number) => string;
+    order: string;
+    projectTitle: string;
+    category: string;
+    other: string;
+    fields: Record<string, string>;
+    gone: string;
+    empty: string;
+    words: (n: number) => string;
+    keep: string;
+    accept: string;
+    both: string;
+    bothScene: string;
+    bothFile: string;
+    later: string;
+    forRest: string;
+    always: (name: string) => string;
+    confirmAlways: (name: string, n: number, changes: number) => string;
+    undo: string;
+    done: string;
+    joined: (who: string) => string;
+    left: (n: number) => string;
+    undone: string;
+    cannotUndo: string;
+    thisDevice: string;
+    folder: string;
+    otherProgram: string;
+    fileChanged: (name: string) => string;
+  };
   toasts: {
     welcomeOpened: string;
     templateOpened: (name: string, story?: string) => string;
@@ -984,6 +1018,40 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       empty: 'Todavía no hay copias de este proyecto',
       note: 'Se guardan las 5 últimas y el original. No se sincronizan.',
       copyTitle: (title) => `${title} (copia)`,
+    },
+    merge: {
+      title: 'Elegir versión',
+      banner: (n) => n === 1 ? 'Hay 1 decisión pendiente: algo cambió en dos sitios a la vez' : `Hay ${n} decisiones pendientes: algo cambió en dos sitios a la vez`,
+      decide: 'Decidir',
+      hide: 'Ahora no',
+      progress: (i, n) => `${i} de ${n}`,
+      order: 'Orden de las escenas',
+      projectTitle: 'Título del proyecto',
+      category: 'Color de resaltado',
+      other: 'Otro dato',
+      fields: { notes: 'Notas', summary: 'Resumen', color: 'Color', status: 'Estado', guionista: 'Guionista', version: 'Versión', fecha: 'Fecha', productora: 'Productora', metraje: 'Tipo de metraje' },
+      gone: 'Aquí se borró',
+      empty: 'Vacío',
+      words: (n) => n === 1 ? '1 palabra' : `${n} palabras`,
+      keep: 'Quedarme con esta',
+      accept: 'Dejarla borrada',
+      both: 'Quedarme con las dos',
+      bothScene: 'La segunda se guarda en «Sin colocar», fuera del guion.',
+      bothFile: 'Se guardará lo tuyo en un archivo nuevo.',
+      later: 'Decidir después',
+      forRest: 'Para todo lo que falta:',
+      always: (name) => `Siempre ${name}`,
+      confirmAlways: (name, n, changes) => `${name}: ${n === 1 ? '1 decisión' : `${n} decisiones`}, ${changes === 1 ? '1 cambia' : `${changes} cambian`} lo que hay ahora. ¿Seguir?`,
+      undo: 'Deshacer la última',
+      done: 'No queda nada por decidir.',
+      joined: (who) => `Se han juntado los cambios de ${who}.`,
+      left: (n) => n === 1 ? 'Queda 1 por decidir.' : `Quedan ${n} por decidir.`,
+      undone: 'Se ha deshecho la mezcla.',
+      cannotUndo: 'Has seguido escribiendo: la versión de antes está en «Copias de seguridad».',
+      thisDevice: 'Este equipo',
+      folder: 'Carpeta madre',
+      otherProgram: 'Otro programa',
+      fileChanged: (name) => `«${name}» ha cambiado con otro programa.`,
     },
     toasts: {
       welcomeOpened: 'Se abrió el ejemplo de Shrek con 3 actos y las 12 etapas del viaje del héroe.',
@@ -1549,6 +1617,40 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       note: 'The 5 most recent copies and the original are kept. They are not synced.',
       copyTitle: (title) => `${title} (copy)`,
     },
+    merge: {
+      title: 'Choose a version',
+      banner: (n) => n === 1 ? 'There is 1 pending decision: something changed in two places at once' : `There are ${n} pending decisions: something changed in two places at once`,
+      decide: 'Decide',
+      hide: 'Not now',
+      progress: (i, n) => `${i} of ${n}`,
+      order: 'Scene order',
+      projectTitle: 'Project title',
+      category: 'Highlight color',
+      other: 'Other data',
+      fields: { notes: 'Notes', summary: 'Summary', color: 'Color', status: 'Status', guionista: 'Writer', version: 'Version', fecha: 'Date', productora: 'Production company', metraje: 'Format' },
+      gone: 'Deleted here',
+      empty: 'Empty',
+      words: (n) => n === 1 ? '1 word' : `${n} words`,
+      keep: 'Keep this one',
+      accept: 'Leave it deleted',
+      both: 'Keep both',
+      bothScene: 'The second one goes to “Unplaced”, outside the script.',
+      bothFile: 'Yours will be saved as a new file.',
+      later: 'Decide later',
+      forRest: 'For everything left:',
+      always: (name) => `Always ${name}`,
+      confirmAlways: (name, n, changes) => `${name}: ${n === 1 ? '1 decision' : `${n} decisions`}, ${changes === 1 ? '1 changes' : `${changes} change`} what is there now. Continue?`,
+      undo: 'Undo last',
+      done: 'Nothing left to decide.',
+      joined: (who) => `Changes from ${who} have been merged.`,
+      left: (n) => n === 1 ? '1 left to decide.' : `${n} left to decide.`,
+      undone: 'The merge has been undone.',
+      cannotUndo: 'You kept writing: the earlier version is in “Backup copies”.',
+      thisDevice: 'This device',
+      folder: 'Main folder',
+      otherProgram: 'Another program',
+      fileChanged: (name) => `“${name}” was changed by another program.`,
+    },
     toasts: {
       welcomeOpened: 'Opened the Shrek example with 3 acts and all 12 Hero’s Journey stages.',
       templateOpened: (name, story) =>
@@ -2110,6 +2212,40 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       empty: 'Aucune copie de ce projet pour l’instant',
       note: 'Les 5 dernières copies et l’original sont conservés. Ils ne sont pas synchronisés.',
       copyTitle: (title) => `${title} (copie)`,
+    },
+    merge: {
+      title: 'Choisir une version',
+      banner: (n) => n === 1 ? 'Il y a 1 décision en attente : quelque chose a changé à deux endroits' : `Il y a ${n} décisions en attente : quelque chose a changé à deux endroits`,
+      decide: 'Décider',
+      hide: 'Pas maintenant',
+      progress: (i, n) => `${i} sur ${n}`,
+      order: 'Ordre des scènes',
+      projectTitle: 'Titre du projet',
+      category: 'Couleur de surlignage',
+      other: 'Autre donnée',
+      fields: { notes: 'Notes', summary: 'Résumé', color: 'Couleur', status: 'État', guionista: 'Scénariste', version: 'Version', fecha: 'Date', productora: 'Production', metraje: 'Format' },
+      gone: 'Supprimée ici',
+      empty: 'Vide',
+      words: (n) => n === 1 ? '1 mot' : `${n} mots`,
+      keep: 'Garder celle-ci',
+      accept: 'La laisser supprimée',
+      both: 'Garder les deux',
+      bothScene: 'La seconde va dans « Non placées », hors du scénario.',
+      bothFile: 'La vôtre sera enregistrée dans un nouveau fichier.',
+      later: 'Décider plus tard',
+      forRest: 'Pour tout ce qui reste :',
+      always: (name) => `Toujours ${name}`,
+      confirmAlways: (name, n, changes) => `${name} : ${n === 1 ? '1 décision' : `${n} décisions`}, dont ${changes} qui ${changes === 1 ? 'change' : 'changent'} l’état actuel. Continuer ?`,
+      undo: 'Annuler la dernière',
+      done: 'Il ne reste rien à décider.',
+      joined: (who) => `Les changements de ${who} ont été réunis.`,
+      left: (n) => n === 1 ? 'Il reste 1 décision.' : `Il reste ${n} décisions.`,
+      undone: 'La fusion a été annulée.',
+      cannotUndo: 'Vous avez continué à écrire : la version précédente est dans « Copies de sauvegarde ».',
+      thisDevice: 'Cet appareil',
+      folder: 'Dossier principal',
+      otherProgram: 'Un autre programme',
+      fileChanged: (name) => `« ${name} » a été modifié par un autre programme.`,
     },
     toasts: {
       welcomeOpened: 'Exemple de Shrek ouvert avec 3 actes et les 12 étapes du voyage du héros.',
@@ -2674,6 +2810,40 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       empty: 'Ainda não há cópias deste projeto',
       note: 'Guardam-se as 5 últimas e o original. Não são sincronizadas.',
       copyTitle: (title) => `${title} (cópia)`,
+    },
+    merge: {
+      title: 'Escolher versão',
+      banner: (n) => n === 1 ? 'Há 1 decisão pendente: algo mudou em dois lugares ao mesmo tempo' : `Há ${n} decisões pendentes: algo mudou em dois lugares ao mesmo tempo`,
+      decide: 'Decidir',
+      hide: 'Agora não',
+      progress: (i, n) => `${i} de ${n}`,
+      order: 'Ordem das cenas',
+      projectTitle: 'Título do projeto',
+      category: 'Cor de realce',
+      other: 'Outro dado',
+      fields: { notes: 'Notas', summary: 'Resumo', color: 'Cor', status: 'Estado', guionista: 'Roteirista', version: 'Versão', fecha: 'Data', productora: 'Produtora', metraje: 'Tipo de metragem' },
+      gone: 'Aqui foi apagada',
+      empty: 'Vazio',
+      words: (n) => n === 1 ? '1 palavra' : `${n} palavras`,
+      keep: 'Ficar com esta',
+      accept: 'Deixar apagada',
+      both: 'Ficar com as duas',
+      bothScene: 'A segunda vai para «Por colocar», fora do roteiro.',
+      bothFile: 'A sua será guardada num ficheiro novo.',
+      later: 'Decidir depois',
+      forRest: 'Para tudo o que falta:',
+      always: (name) => `Sempre ${name}`,
+      confirmAlways: (name, n, changes) => `${name}: ${n === 1 ? '1 decisão' : `${n} decisões`}, ${changes === 1 ? '1 muda' : `${changes} mudam`} o que há agora. Continuar?`,
+      undo: 'Desfazer a última',
+      done: 'Não falta decidir nada.',
+      joined: (who) => `As alterações de ${who} foram reunidas.`,
+      left: (n) => n === 1 ? 'Falta decidir 1.' : `Faltam decidir ${n}.`,
+      undone: 'A mistura foi desfeita.',
+      cannotUndo: 'Continuou a escrever: a versão anterior está em «Cópias de segurança».',
+      thisDevice: 'Este dispositivo',
+      folder: 'Pasta principal',
+      otherProgram: 'Outro programa',
+      fileChanged: (name) => `«${name}» mudou com outro programa.`,
     },
     toasts: {
       welcomeOpened: 'Exemplo do Shrek aberto com 3 atos e as 12 etapas da jornada do herói.',
