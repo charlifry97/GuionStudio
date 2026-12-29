@@ -73,7 +73,7 @@ export function CharactersWorkspace({
     const roles = rolesOf(doc, model.id, scene?.id);
     const boxes = ROLES.map((r) => ({ label: p.roles[r], names: roles[r].flatMap((ref) => refName(ref, people) ?? []) }));
     const where = scene ? `${p.scene} ${scene.number} · ${scene.heading}` : p.film;
-    save(modelPdf(doc.projectTitle, `${p.model}: ${model.name}`, where, boxes), `${p.model} ${model.name}${scene ? ` ${p.scene} ${scene.number}` : ''}`);
+    save(modelPdf(doc.projectTitle, `${p.model}: ${model.name}`, where, boxes, p.axes), `${p.model} ${model.name}${scene ? ` ${p.scene} ${scene.number}` : ''}`);
   };
   const saveJourney = () => {
     if (!model) return;

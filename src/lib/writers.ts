@@ -625,48 +625,80 @@ function peopleSheet(project: string, heading: string, note: string): PdfPages {
   return pdf;
 }
 
-/** Los seis papeles, en este orden: destinador, objeto, destinatario; ayudante, sujeto, oponente */
-export function modelPdf(project: string, heading: string, note: string, boxes: { label: string; names: string[] }[]): Uint8Array {
+/**
+ * El esquema clásico: destinador → objeto → destinatario arriba, ayudante → sujeto ← oponente
+ * abajo (en ese orden en `boxes`), con los ejes del saber, del deseo y del poder.
+ */
+export function modelPdf(
+  project: string,
+  heading: string,
+  note: string,
+  boxes: { label: string; names: string[] }[],
+  axes: [string, string, string]
+): Uint8Array {
   const pdf = peopleSheet(project, heading, note);
-  const gap = 34;
+  const gap = 44;
   const w = (SHEET - gap * 2) / 3;
   const lh = 15;
-  const lines = boxes.map((b) => b.names.flatMap((n) => wrap(n, ((w - 20) * 1000) / 11, helvWidth).map(([s, e]) => n.slice(s, e))));
+  const GREY = '6B6B6B';
+  const lines = boxes.map((b) => b.names.flatMap((n) => wrap(n, (w * 1000) / 11, helvWidth).map(([s, e]) => n.slice(s, e))));
+  const widthOf = (s: string, size: number) => ([...s].reduce((n, c) => n + helvWidth(c), 0) * size) / 1000;
+  const centre = (s: string, x: number, y: number, font: FontKey, size: number, color: string) => pdf.text(x - widthOf(s, size) / 2, y, font, size, color, s);
   const arrow = (x: number, y: number, dx: number, dy: number) => {
     const [tx, ty] = [x + dx, y + dy];
     const [ux, uy] = [Math.sign(dx), Math.sign(dy)];
+    const at = (back: number, side: number) => `${(tx - ux * back - uy * side).toFixed(2)} ${(ty - uy * back - ux * side).toFixed(2)}`;
     pdf.ops.push(
-      `${rgb('6B6B6B')} RG 1 w ${x.toFixed(2)} ${y.toFixed(2)} m ${tx.toFixed(2)} ${ty.toFixed(2)} l S`,
-      `${rgb('6B6B6B')} rg ${tx.toFixed(2)} ${ty.toFixed(2)} m ${(tx - ux * 6 - uy * 3).toFixed(2)} ${(ty - uy * 6 - ux * 3).toFixed(2)} l ${(tx - ux * 6 + uy * 3).toFixed(2)} ${(ty - uy * 6 + ux * 3).toFixed(2)} l f`
+      `${rgb(TEXT_COLOR)} RG 1.4 w ${x.toFixed(2)} ${y.toFixed(2)} m ${at(9, 0)} l S`,
+      `${rgb(TEXT_COLOR)} rg ${tx.toFixed(2)} ${ty.toFixed(2)} m ${at(11, 4.5)} l ${at(11, -4.5)} l f`
     );
   };
-  // Lo que no cabe en su recuadro sigue debajo, con el nombre del papel
+  const axis = (label: string, above: boolean) => {
+    if (above) {
+      centre(label, SIDE + SHEET / 2, pdf.y - 10, 'F5', 10, GREY);
+      pdf.y -= 16;
+    }
+    pdf.rule(SIDE + w * 0.5, SIDE + SHEET - w * 0.5, pdf.y, TEXT_COLOR, 1);
+    if (!above) centre(label, SIDE + SHEET / 2, pdf.y - 14, 'F5', 10, GREY);
+    pdf.y -= above ? 24 : 34;
+  };
+  // Lo que no cabe en su sitio sigue debajo, con el nombre del papel
   const MAX = 14;
   const rest: { label: string; lines: string[] }[] = [];
-  [0, 3].forEach((from) => {
-    const row = lines.slice(from, from + 3);
-    const h = 40 + Math.max(1, ...row.map((l) => Math.min(l.length, MAX))) * lh;
-    pdf.ensure(h);
+  /** Dibuja una fila de tres papeles y devuelve la altura de sus títulos */
+  const row = (from: number): number => {
+    const three = lines.slice(from, from + 3);
+    pdf.ensure(30 + Math.max(...three.map((l) => Math.min(l.length, MAX))) * lh);
     const top = pdf.y;
-    row.forEach((list, i) => {
-      const x = SIDE + i * (w + gap);
-      pdf.rect(x, top - h, w, h, from + i === 4 ? 'EFE9DC' : 'F6F4EF');
-      pdf.text(x + 10, top - 18, 'F7', 9, '6B6B6B', boxes[from + i].label);
-      list.slice(0, MAX).forEach((s, n) => pdf.text(x + 10, top - 36 - n * lh, from + i === 4 ? 'F7' : 'F5', 11, TEXT_COLOR, s));
-      if (list.length > MAX) rest.push({ label: boxes[from + i].label, lines: list.slice(MAX) });
+    three.forEach((list, i) => {
+      const x = SIDE + i * (w + gap) + w / 2;
+      const label = boxes[from + i].label;
+      centre(label.toLocaleUpperCase(), x, top - 11, 'F7', 11, TEXT_COLOR);
+      list.slice(0, MAX).forEach((s, n) => centre(s, x, top - 29 - n * lh, 'F5', 11, TEXT_COLOR));
+      if (list.length > MAX) rest.push({ label, lines: list.slice(MAX) });
     });
-    const middle = top - h / 2;
-    arrow(SIDE + w + 6, middle, gap - 12, 0);
-    if (from === 0) arrow(SIDE + w * 2 + gap + 6, middle, gap - 12, 0);
-    else {
-      arrow(SIDE + w * 2 + gap * 2 - 6, middle, 12 - gap, 0);
-      arrow(SIDE + w * 1.5 + gap, top + 5, 0, gap - 10);
-    }
-    pdf.y = top - h - gap;
-  });
+    pdf.y = top - 24 - Math.max(...three.map((l) => Math.min(l.length, MAX))) * lh;
+    return top - 7;
+  };
+  axis(axes[0], true);
+  const upper = row(0);
+  arrow(SIDE + w + 4, upper, gap - 8, 0);
+  arrow(SIDE + w * 2 + gap + 4, upper, gap - 8, 0);
+  const middle = SIDE + SHEET / 2;
+  const tall = 78;
+  pdf.ensure(tall);
+  pdf.y -= 4;
+  arrow(middle, pdf.y - tall, 0, tall);
+  centre(axes[1], middle + w * 0.5, pdf.y - tall / 2 - 3, 'F5', 10, GREY);
+  pdf.y -= tall + 10;
+  const lower = row(3);
+  arrow(SIDE + w + 4, lower, gap - 8, 0);
+  arrow(SIDE + w * 2 + gap * 2 - 4, lower, 8 - gap, 0);
+  pdf.y -= 8;
+  axis(axes[2], false);
   for (const { label, lines: more } of rest) {
     pdf.ensure(lh * 2);
-    pdf.text(SIDE, pdf.y - 10, 'F7', 9, '6B6B6B', label);
+    pdf.text(SIDE, pdf.y - 10, 'F7', 9, GREY, label);
     pdf.y -= lh;
     for (const s of more) {
       pdf.ensure(lh);

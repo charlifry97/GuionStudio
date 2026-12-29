@@ -3,6 +3,7 @@ import { journeyPdf, modelPdf } from '../src/lib/writers';
 
 const raw = (b: Uint8Array) => Buffer.from(b).toString('latin1');
 const pages = (b: Uint8Array) => raw(b).match(/\/Type \/Page /g)!.length;
+const AXES: [string, string, string] = ['Eje del saber', 'Eje del deseo', 'Eje del poder'];
 const box = (label: string, names: string[]) => ({ label, names });
 
 describe('PDF de personajes', () => {
@@ -10,13 +11,13 @@ describe('PDF de personajes', () => {
     const pdf = modelPdf('La casa', 'Ana', 'En la película', [
       box('Destinador', ['la herencia']), box('Objeto', ['la casa']), box('Destinatario', ['su hija']),
       box('Ayudante', ['LUIS']), box('Sujeto', ['ANA']), box('Oponente', ['el banco', 'su miedo']),
-    ]);
-    for (const s of ['Ana', 'Destinador', 'su miedo', 'la herencia', 'Oponente']) expect(raw(pdf)).toContain(`(${s})`);
+    ], AXES);
+    for (const s of ['Ana', 'DESTINADOR', 'su miedo', 'la herencia', 'OPONENTE', ...AXES]) expect(raw(pdf)).toContain(`(${s})`);
     expect(pages(pdf)).toBe(1);
   });
   it('un papel con muchísimos nombres pasa de página sin perder ninguno', () => {
     const names = Array.from({ length: 120 }, (_, i) => `Persona ${i}`);
-    const pdf = modelPdf('La casa', 'Ana', '', ['a', 'b', 'c', 'd', 'e'].map((l) => box(l, [])).concat(box('f', names)));
+    const pdf = modelPdf('La casa', 'Ana', '', ['a', 'b', 'c', 'd', 'e'].map((l) => box(l, [])).concat(box('f', names)), AXES);
     for (const n of names) expect(raw(pdf)).toContain(`(${n})`);
     expect(pages(pdf)).toBeGreaterThan(1);
   });

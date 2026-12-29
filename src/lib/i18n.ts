@@ -554,6 +554,8 @@ export interface Translations {
     roles: Record<Role, string>;
     short: Record<Role, string>;
     help: Record<Role, string>;
+    /** Saber o comunicación, deseo y poder */
+    axes: [string, string, string];
   };
   merge: {
     title: string;
@@ -1311,6 +1313,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       roles: { sender: 'Destinador', object: 'Objeto', receiver: 'Destinatario', helper: 'Ayudante', subject: 'Sujeto', opponent: 'Oponente' },
       short: { sender: 'Dr', object: 'Ob', receiver: 'Do', helper: 'Ay', subject: 'S', opponent: 'Op' },
       help: { sender: 'Quién o qué lo pone en marcha', object: 'Lo que se busca', receiver: 'Quién sale ganando si se consigue', helper: 'Quién o qué ayuda', subject: 'Quien busca', opponent: 'Quién o qué lo impide' },
+      axes: ['Eje del saber o la comunicación', 'Eje del deseo', 'Eje del poder'],
     },
     merge: {
       title: 'Elegir versión',
@@ -2069,6 +2072,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       roles: { sender: 'Sender', object: 'Object', receiver: 'Receiver', helper: 'Helper', subject: 'Subject', opponent: 'Opponent' },
       short: { sender: 'Se', object: 'Ob', receiver: 'Re', helper: 'He', subject: 'Su', opponent: 'Op' },
       help: { sender: 'Who or what sets it in motion', object: 'What is sought', receiver: 'Who gains if it is achieved', helper: 'Who or what helps', subject: 'The one who seeks', opponent: 'Who or what prevents it' },
+      axes: ['Axis of knowledge or communication', 'Axis of desire', 'Axis of power'],
     },
     merge: {
       title: 'Choose a version',
@@ -2825,6 +2829,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       roles: { sender: 'Destinateur', object: 'Objet', receiver: 'Destinataire', helper: 'Adjuvant', subject: 'Sujet', opponent: 'Opposant' },
       short: { sender: 'Dr', object: 'Ob', receiver: 'De', helper: 'Ad', subject: 'S', opponent: 'Op' },
       help: { sender: 'Qui ou quoi met en mouvement', object: 'Ce qui est recherché', receiver: 'Qui y gagne si c’est obtenu', helper: 'Qui ou quoi aide', subject: 'Qui cherche', opponent: 'Qui ou quoi empêche' },
+      axes: ['Axe du savoir ou de la communication', 'Axe du désir', 'Axe du pouvoir'],
     },
     merge: {
       title: 'Choisir une version',
@@ -3583,6 +3588,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       roles: { sender: 'Destinador', object: 'Objeto', receiver: 'Destinatário', helper: 'Ajudante', subject: 'Sujeito', opponent: 'Oponente' },
       short: { sender: 'Dr', object: 'Ob', receiver: 'Do', helper: 'Aj', subject: 'S', opponent: 'Op' },
       help: { sender: 'Quem ou o que põe em marcha', object: 'O que se busca', receiver: 'Quem ganha se for alcançado', helper: 'Quem ou o que ajuda', subject: 'Quem busca', opponent: 'Quem ou o que impede' },
+      axes: ['Eixo do saber ou da comunicação', 'Eixo do desejo', 'Eixo do poder'],
     },
     merge: {
       title: 'Escolher versão',
