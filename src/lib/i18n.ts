@@ -65,6 +65,7 @@ export interface Translations {
     hideSidebar: string;
     showSidebar: string;
     script: string;
+    board: string;
     story: string;
     refs: string;
     titlePlaceholder: string;
@@ -422,6 +423,59 @@ export interface Translations {
     note: string;
     copyTitle: (title: string) => string;
   };
+  board: {
+    title: string;
+    script: string;
+    scene: (n: number) => string;
+    scenes: (n: number) => string;
+    pages: (n: number) => string;
+    idea: string;
+    ideaText: string;
+    ideaPlaceholder: string;
+    summary: string;
+    summaryEmpty: string;
+    notes: string;
+    notesPlaceholder: string;
+    hasNotes: string;
+    color: string;
+    noColor: string;
+    colorNames: string[];
+    status: string;
+    statuses: Record<string, string>;
+    moveTo: string;
+    noAct: string;
+    loose: string;
+    keptText: string;
+    remove: string;
+    removed: string;
+    goToScene: string;
+    provisional: string;
+    retired: string;
+    cardHint: string;
+    sequenceHint: string;
+    orderLabel: string;
+    current: string;
+    rename: string;
+    deleteTrial: string;
+    deleteNote: string;
+    trialName: (n: number) => string;
+    tryOther: string;
+    tryNote: string;
+    nameLabel: string;
+    create: string;
+    sameAsScript: string;
+    trialNote: string;
+    apply: string;
+    applied: string;
+    applyNote: string;
+    number: string;
+    willMove: (n: number) => string;
+    willRemove: (n: number) => string;
+    willAdd: (n: number) => string;
+    willReorder: string;
+    emptyAct: string;
+    emptyLoose: string;
+  };
   merge: {
     title: string;
     banner: (n: number) => string;
@@ -558,6 +612,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       hideSidebar: 'Ocultar panel lateral',
       showSidebar: 'Mostrar panel lateral',
       script: 'Guion',
+      board: 'Tablero',
       story: 'Historia',
       refs: 'Medias',
       titlePlaceholder: 'Título del proyecto (F2)',
@@ -1047,6 +1102,59 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       note: 'Se guardan las 5 últimas y el original. No se sincronizan.',
       copyTitle: (title) => `${title} (copia)`,
     },
+    board: {
+      title: 'Tablero',
+      script: 'Guion',
+      scene: (n) => `Escena ${n}`,
+      scenes: (n) => (n === 1 ? '1 escena' : `${n} escenas`),
+      pages: (n) => `${String(n).replace('.', ',')} pág.`,
+      idea: 'Idea',
+      ideaText: 'La idea',
+      ideaPlaceholder: 'Una línea basta: «Ana descubre la carta»',
+      summary: 'Resumen',
+      summaryEmpty: 'Escribe tu resumen, o deja que salga el principio de la escena',
+      notes: 'Notas',
+      notesPlaceholder: 'Lo que quieras recordar de esta escena',
+      hasNotes: 'Con notas',
+      color: 'Color',
+      noColor: 'Sin color',
+      colorNames: ['Rojo', 'Naranja', 'Amarillo', 'Verde', 'Azul', 'Morado', 'Gris'],
+      status: 'Estado',
+      statuses: { idea: 'Idea', draft: 'Borrador', done: 'Lista' },
+      moveTo: 'Mover a',
+      noAct: 'Sin acto',
+      loose: 'Sin colocar',
+      keptText: 'Ver el texto guardado',
+      remove: 'Eliminar',
+      removed: 'Tarjeta eliminada',
+      goToScene: 'Ir a la escena',
+      provisional: 'INT. POR DEFINIR - DÍA',
+      retired: 'La escena está ahora en «Sin colocar», con su texto',
+      cardHint: 'Arrastra para mover. Doble clic: ir a la escena',
+      sequenceHint: 'Arrastra para mover la secuencia con sus escenas',
+      orderLabel: 'Orden que se ve',
+      current: 'Orden actual',
+      rename: 'Cambiar el nombre',
+      deleteTrial: 'Eliminar esta prueba',
+      deleteNote: 'El guion no cambia: solo se borra este orden de prueba.',
+      trialName: (n) => `Prueba ${n}`,
+      tryOther: 'Probar otro orden',
+      tryNote: 'Mueve las tarjetas sin tocar el guion. Si te convence, lo aplicas.',
+      nameLabel: 'Nombre de la prueba',
+      create: 'Crear',
+      sameAsScript: 'Igual que el guion',
+      trialNote: 'El guion no cambia hasta que lo apliques',
+      apply: 'Aplicar al guion',
+      applied: 'El guion tiene ahora este orden',
+      applyNote: 'Se deshace con un solo «Deshacer». La prueba se conserva.',
+      number: 'Numerar',
+      willMove: (n) => (n === 1 ? '1 escena cambia de sitio' : `${n} escenas cambian de sitio`),
+      willRemove: (n) => (n === 1 ? '1 escena pasa a «Sin colocar», con su texto' : `${n} escenas pasan a «Sin colocar», con su texto`),
+      willAdd: (n) => (n === 1 ? '1 tarjeta suelta entra en el guion' : `${n} tarjetas sueltas entran en el guion`),
+      willReorder: 'Cambia el orden de actos o secuencias',
+      emptyAct: 'Arrastra aquí una escena',
+      emptyLoose: 'Trae aquí las escenas que quieras apartar, o apunta ideas. No aparecen en el guion.',
+    },
     merge: {
       title: 'Elegir versión',
       banner: (n) => n === 1 ? 'Hay 1 decisión pendiente: algo cambió en dos sitios a la vez' : `Hay ${n} decisiones pendientes: algo cambió en dos sitios a la vez`,
@@ -1185,6 +1293,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       hideSidebar: 'Hide sidebar',
       showSidebar: 'Show sidebar',
       script: 'Script',
+      board: 'Board',
       story: 'Story',
       refs: 'Media',
       titlePlaceholder: 'Project title (F2)',
@@ -1673,6 +1782,59 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       note: 'The 5 most recent copies and the original are kept. They are not synced.',
       copyTitle: (title) => `${title} (copy)`,
     },
+    board: {
+      title: 'Board',
+      script: 'Script',
+      scene: (n) => `Scene ${n}`,
+      scenes: (n) => (n === 1 ? '1 scene' : `${n} scenes`),
+      pages: (n) => `${String(n)} pp.`,
+      idea: 'Idea',
+      ideaText: 'The idea',
+      ideaPlaceholder: 'One line is enough: “Ana finds the letter”',
+      summary: 'Summary',
+      summaryEmpty: 'Write your own summary, or leave the start of the scene',
+      notes: 'Notes',
+      notesPlaceholder: 'Anything you want to remember about this scene',
+      hasNotes: 'Has notes',
+      color: 'Color',
+      noColor: 'No color',
+      colorNames: ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Gray'],
+      status: 'Status',
+      statuses: { idea: 'Idea', draft: 'Draft', done: 'Ready' },
+      moveTo: 'Move to',
+      noAct: 'No act',
+      loose: 'Unplaced',
+      keptText: 'See the saved text',
+      remove: 'Delete',
+      removed: 'Card deleted',
+      goToScene: 'Go to scene',
+      provisional: 'INT. TO BE DEFINED - DAY',
+      retired: 'The scene is now in “Unplaced”, with its text',
+      cardHint: 'Drag to move. Double click: go to the scene',
+      sequenceHint: 'Drag to move the sequence with its scenes',
+      orderLabel: 'Order shown',
+      current: 'Current order',
+      rename: 'Rename',
+      deleteTrial: 'Delete this trial',
+      deleteNote: 'The script does not change: only this trial order is deleted.',
+      trialName: (n) => `Trial ${n}`,
+      tryOther: 'Try another order',
+      tryNote: 'Move the cards without touching the script. If you like it, apply it.',
+      nameLabel: 'Trial name',
+      create: 'Create',
+      sameAsScript: 'Same as the script',
+      trialNote: 'The script does not change until you apply it',
+      apply: 'Apply to script',
+      applied: 'The script now has this order',
+      applyNote: 'A single “Undo” reverts it. The trial is kept.',
+      number: 'Number',
+      willMove: (n) => (n === 1 ? '1 scene changes place' : `${n} scenes change place`),
+      willRemove: (n) => (n === 1 ? '1 scene moves to “Unplaced”, with its text' : `${n} scenes move to “Unplaced”, with their text`),
+      willAdd: (n) => (n === 1 ? '1 loose card enters the script' : `${n} loose cards enter the script`),
+      willReorder: 'The order of acts or sequences changes',
+      emptyAct: 'Drag a scene here',
+      emptyLoose: 'Bring here the scenes you want to set aside, or jot down ideas. They do not appear in the script.',
+    },
     merge: {
       title: 'Choose a version',
       banner: (n) => n === 1 ? 'There is 1 pending decision: something changed in two places at once' : `There are ${n} pending decisions: something changed in two places at once`,
@@ -1809,6 +1971,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       hideSidebar: 'Masquer le panneau latéral',
       showSidebar: 'Afficher le panneau latéral',
       script: 'Scénario',
+      board: 'Tableau',
       story: 'Histoire',
       refs: 'Médias',
       titlePlaceholder: 'Titre du projet (F2)',
@@ -2297,6 +2460,59 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       note: 'Les 5 dernières copies et l’original sont conservés. Ils ne sont pas synchronisés.',
       copyTitle: (title) => `${title} (copie)`,
     },
+    board: {
+      title: 'Tableau',
+      script: 'Scénario',
+      scene: (n) => `Scène ${n}`,
+      scenes: (n) => (n === 1 ? '1 scène' : `${n} scènes`),
+      pages: (n) => `${String(n).replace('.', ',')} p.`,
+      idea: 'Idée',
+      ideaText: 'L’idée',
+      ideaPlaceholder: 'Une ligne suffit : « Ana découvre la lettre »',
+      summary: 'Résumé',
+      summaryEmpty: 'Écrivez votre résumé, ou laissez le début de la scène',
+      notes: 'Notes',
+      notesPlaceholder: 'Ce que vous voulez retenir de cette scène',
+      hasNotes: 'Avec notes',
+      color: 'Couleur',
+      noColor: 'Sans couleur',
+      colorNames: ['Rouge', 'Orange', 'Jaune', 'Vert', 'Bleu', 'Violet', 'Gris'],
+      status: 'État',
+      statuses: { idea: 'Idée', draft: 'Brouillon', done: 'Prête' },
+      moveTo: 'Déplacer vers',
+      noAct: 'Sans acte',
+      loose: 'Non placées',
+      keptText: 'Voir le texte conservé',
+      remove: 'Supprimer',
+      removed: 'Carte supprimée',
+      goToScene: 'Aller à la scène',
+      provisional: 'INT. À DÉFINIR - JOUR',
+      retired: 'La scène est maintenant dans « Non placées », avec son texte',
+      cardHint: 'Glissez pour déplacer. Double-clic : aller à la scène',
+      sequenceHint: 'Glissez pour déplacer la séquence avec ses scènes',
+      orderLabel: 'Ordre affiché',
+      current: 'Ordre actuel',
+      rename: 'Renommer',
+      deleteTrial: 'Supprimer cet essai',
+      deleteNote: 'Le scénario ne change pas : seul cet ordre d’essai est supprimé.',
+      trialName: (n) => `Essai ${n}`,
+      tryOther: 'Essayer un autre ordre',
+      tryNote: 'Déplacez les cartes sans toucher au scénario. Si cela vous plaît, appliquez-le.',
+      nameLabel: 'Nom de l’essai',
+      create: 'Créer',
+      sameAsScript: 'Identique au scénario',
+      trialNote: 'Le scénario ne change pas avant de l’appliquer',
+      apply: 'Appliquer au scénario',
+      applied: 'Le scénario a maintenant cet ordre',
+      applyNote: 'Un seul « Annuler » suffit pour revenir. L’essai est conservé.',
+      number: 'Numéroter',
+      willMove: (n) => (n === 1 ? '1 scène change de place' : `${n} scènes changent de place`),
+      willRemove: (n) => (n === 1 ? '1 scène passe dans « Non placées », avec son texte' : `${n} scènes passent dans « Non placées », avec leur texte`),
+      willAdd: (n) => (n === 1 ? '1 carte libre entre dans le scénario' : `${n} cartes libres entrent dans le scénario`),
+      willReorder: 'L’ordre des actes ou séquences change',
+      emptyAct: 'Glissez une scène ici',
+      emptyLoose: 'Mettez ici les scènes à écarter, ou notez des idées. Elles n’apparaissent pas dans le scénario.',
+    },
     merge: {
       title: 'Choisir une version',
       banner: (n) => n === 1 ? 'Il y a 1 décision en attente : quelque chose a changé à deux endroits' : `Il y a ${n} décisions en attente : quelque chose a changé à deux endroits`,
@@ -2435,6 +2651,7 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       hideSidebar: 'Ocultar painel lateral',
       showSidebar: 'Mostrar painel lateral',
       script: 'Roteiro',
+      board: 'Quadro',
       story: 'História',
       refs: 'Mídias',
       titlePlaceholder: 'Título do projeto (F2)',
@@ -2922,6 +3139,59 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       empty: 'Ainda não há cópias deste projeto',
       note: 'Guardam-se as 5 últimas e o original. Não são sincronizadas.',
       copyTitle: (title) => `${title} (cópia)`,
+    },
+    board: {
+      title: 'Quadro',
+      script: 'Roteiro',
+      scene: (n) => `Cena ${n}`,
+      scenes: (n) => (n === 1 ? '1 cena' : `${n} cenas`),
+      pages: (n) => `${String(n).replace('.', ',')} pág.`,
+      idea: 'Ideia',
+      ideaText: 'A ideia',
+      ideaPlaceholder: 'Uma linha basta: “Ana descobre a carta”',
+      summary: 'Resumo',
+      summaryEmpty: 'Escreva seu resumo, ou deixe o começo da cena',
+      notes: 'Notas',
+      notesPlaceholder: 'O que você quiser lembrar desta cena',
+      hasNotes: 'Com notas',
+      color: 'Cor',
+      noColor: 'Sem cor',
+      colorNames: ['Vermelho', 'Laranja', 'Amarelo', 'Verde', 'Azul', 'Roxo', 'Cinza'],
+      status: 'Estado',
+      statuses: { idea: 'Ideia', draft: 'Rascunho', done: 'Pronta' },
+      moveTo: 'Mover para',
+      noAct: 'Sem ato',
+      loose: 'Não colocadas',
+      keptText: 'Ver o texto guardado',
+      remove: 'Excluir',
+      removed: 'Cartão excluído',
+      goToScene: 'Ir para a cena',
+      provisional: 'INT. A DEFINIR - DIA',
+      retired: 'A cena agora está em “Não colocadas”, com seu texto',
+      cardHint: 'Arraste para mover. Clique duplo: ir para a cena',
+      sequenceHint: 'Arraste para mover a sequência com suas cenas',
+      orderLabel: 'Ordem exibida',
+      current: 'Ordem atual',
+      rename: 'Renomear',
+      deleteTrial: 'Excluir este teste',
+      deleteNote: 'O roteiro não muda: só esta ordem de teste é excluída.',
+      trialName: (n) => `Teste ${n}`,
+      tryOther: 'Testar outra ordem',
+      tryNote: 'Mova os cartões sem tocar no roteiro. Se gostar, aplique.',
+      nameLabel: 'Nome do teste',
+      create: 'Criar',
+      sameAsScript: 'Igual ao roteiro',
+      trialNote: 'O roteiro não muda até você aplicar',
+      apply: 'Aplicar ao roteiro',
+      applied: 'O roteiro agora tem esta ordem',
+      applyNote: 'Um único “Desfazer” reverte. O teste é mantido.',
+      number: 'Numerar',
+      willMove: (n) => (n === 1 ? '1 cena muda de lugar' : `${n} cenas mudam de lugar`),
+      willRemove: (n) => (n === 1 ? '1 cena vai para “Não colocadas”, com seu texto' : `${n} cenas vão para “Não colocadas”, com seu texto`),
+      willAdd: (n) => (n === 1 ? '1 cartão solto entra no roteiro' : `${n} cartões soltos entram no roteiro`),
+      willReorder: 'A ordem dos atos ou sequências muda',
+      emptyAct: 'Arraste uma cena para cá',
+      emptyLoose: 'Traga aqui as cenas que quiser separar, ou anote ideias. Não aparecem no roteiro.',
     },
     merge: {
       title: 'Escolher versão',

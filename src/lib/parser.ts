@@ -10,8 +10,11 @@ import type {
 
 export const SCENE_RE =
   /^(?:INT\.?|EXT\.?|INT\s*\/\s*EXT\.?|I\s*\/\s*E\.?|EST\.?|INTERIOR|EXTERIOR)\s+/i;
-export const ACT_RE = /^\s*#?\s*(?:ACTO?|ACT)\s*\d*\s*[-:.]?\s*(.*)$/i;
-export const SEQ_RE = /^\s*#{0,2}\s*(?:SECUENCIA|SEQUENCE|SEQ)\.?\s*\d*\s*[-:.]?\s*(.*)$/i;
+// La palabra entera: «Actúa», «ACTOR» o «Sequía» no son encabezados, ni «Acto seguido»
+const ACT_WORD = 'ACT[OE]?(?!\\p{L})(?!\\s+SEGUIDO(?!\\p{L}))';
+const SEQ_WORD = '(?:SECUENCIA|S[EÉ]QUENCE|SEQU[EÊ]NCIA|SEQ)(?!\\p{L})\\.?';
+export const ACT_RE = new RegExp(`^\\s*#?\\s*${ACT_WORD}\\s*\\d*\\s*[-:.]?\\s*(.*)$`, 'iu');
+export const SEQ_RE = new RegExp(`^\\s*#{0,2}\\s*${SEQ_WORD}\\s*\\d*\\s*[-:.]?\\s*(.*)$`, 'iu');
 const PAREN_RE = /^\(.*\)$/;
 const TRANS_END_RE = /^[A-ZÁÉÍÓÚÜÑ\s]+TO:$/;
 const TRANS_WORDS_RE =
@@ -600,12 +603,16 @@ export interface TextEdit {
  * (ACTO 1, 2…; SECUENCIA 1, 2… a lo largo de todo el guion). Las escenas se
  * numeran solas al dibujar el guion. Devuelve solo los cambios necesarios.
  */
+/** ¿Hay actos o secuencias con un número que ya no es el de su orden? */
+export const staleNumbers = (text: string): boolean =>
+  renumberEdits(text, extractOutline(text, classify(text))).some((e) => /^[^\p{L}]*\p{L}+\.?\s*\d/u.test(text.slice(e.start, e.end)));
+
 export function renumberEdits(text: string, outline: OutlineItem[]): TextEdit[] {
   const edits: TextEdit[] = [];
   const count = { ACT: 0, SEQ: 0 };
   const patterns = {
-    ACT: /^(\s*#?\s*)(ACTO?|ACT)(\s*)(\d*)(\s*[-:.]?\s*)(.*)$/i,
-    SEQ: /^(\s*#{0,2}\s*)(SECUENCIA|SEQUENCE|SEQ\.?)(\s*)(\d*)(\s*[-:.]?\s*)(.*)$/i,
+    ACT: new RegExp(`^(\\s*#?\\s*)(${ACT_WORD})(\\s*)(\\d*)(\\s*[-:.]?\\s*)(.*)$`, 'iu'),
+    SEQ: new RegExp(`^(\\s*#{0,2}\\s*)(${SEQ_WORD})(\\s*)(\\d*)(\\s*[-:.]?\\s*)(.*)$`, 'iu'),
   };
   for (const item of outline) {
     if (item.type === 'SCENE') continue;
@@ -616,6 +623,8 @@ export function renumberEdits(text: string, outline: OutlineItem[]): TextEdit[] 
     const m = patterns[item.type].exec(line);
     if (!m) continue;
     const [, lead, word, gap, digits, sep, rest] = m;
+    // Con números romanos la numeración es de la persona
+    if (!digits && !sep.trim() && /^[IVX]+(?![\p{L}])/u.test(rest)) continue;
     let next: string;
     if (digits) {
       if (Number(digits) === n) continue;

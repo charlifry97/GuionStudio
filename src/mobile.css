@@ -175,7 +175,7 @@ html.gs-phone main footer {
 
 /* ── Tacto: controles del tamaño de un dedo (≥ 40 px) ── */
 /* Guion / Historia / Medias */
-html.gs-phone header [class*='grid-cols-3'] > button {
+html.gs-phone header .gs-views > button {
   height: 2.25rem;
 }
 /* Pestañas abiertas y su ✕ */
@@ -303,7 +303,7 @@ html.gs-phone header .font-semibold {
 html.gs-phone header span.font-display {
   display: none;
 }
-html.gs-phone header [class*='grid-cols-3'] > button {
+html.gs-phone header .gs-views > button {
   font-size: 0.875rem;
 }
 
@@ -515,4 +515,39 @@ html.gs-phone main .gs-glass-toolbar.border-b:not(aside *, .gs-sidebar-shell *) 
 html.gs-phone main .gs-glass-toolbar.border-b:not(aside *, .gs-sidebar-shell *) > .w-px {
   margin-left: 0.25rem;
   margin-right: 0.25rem;
+}
+
+/* ── Tablero: en vertical, un acto cada vez ── */
+html.gs-phone .gs-board [data-board-card],
+html.gs-phone .gs-board [data-seq] {
+  -webkit-touch-callout: none;
+  touch-action: pan-x pan-y;
+}
+@media (orientation: portrait) {
+  html.gs-phone .gs-board-scroll {
+    scroll-snap-type: x mandatory;
+  }
+  html.gs-phone .gs-board-column {
+    width: calc(100vw - 3.25rem);
+    scroll-snap-align: center;
+  }
+  html.gs-phone.gs-card-dragging .gs-board-scroll {
+    scroll-snap-type: none;
+  }
+}
+/* En vertical las cuatro vistas ocupan la primera fila; el título baja con los iconos */
+@media (orientation: portrait) {
+  html.gs-phone header.gs-glass-bar > :has(> .gs-views) {
+    flex: 1 0 100%;
+  }
+  html.gs-phone header .gs-views {
+    flex: 1;
+  }
+  html.gs-phone header .gs-views > button {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+  html.gs-phone header.gs-glass-bar > :has(> .gs-views) + * {
+    flex: 0 1 auto;
+  }
 }

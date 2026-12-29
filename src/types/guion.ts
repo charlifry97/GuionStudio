@@ -168,7 +168,7 @@ export interface GuionProjectFile {
   [other: string]: unknown;
 }
 
-export type ViewMode = 'script' | 'story' | 'refs';
+export type ViewMode = 'script' | 'board' | 'story' | 'refs';
 
 export type SidebarTab = 'outline' | 'escaleta' | 'characters' | 'locations';
 

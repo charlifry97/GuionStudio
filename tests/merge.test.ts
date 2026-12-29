@@ -1,3 +1,5 @@
+import { createTrial, readTrials, removeTrial, setTrialOrder } from '../src/lib/board';
+import { hasUserWork } from '../src/lib/sceneCards';
 import { decide } from '../src/lib/decisions';
 import { describe, expect, it } from 'vitest';
 import { createDocFromProject } from '../src/lib/documents';
@@ -310,5 +312,32 @@ describe('preguntas que ya estaban', () => {
       expect(r.pending).toHaveLength(1);
       expect(r.content).toContain('puente');
     }
+  });
+});
+
+describe('las pruebas de orden', () => {
+  const trialOf = (p: GuionProjectFile, id: string, name: string, order?: string[]) =>
+    change(p, (d) => {
+      const made = readTrials(d.cards)[id] ? d : createTrial(d, id, name);
+      return order ? setTrialOrder(made, id, order) : made;
+    });
+  const names = (p: GuionProjectFile) => Object.values(readTrials(open(p).cards)).map((t) => t.name).sort();
+  it('cada equipo crea la suya: se quedan las dos, sin preguntar', () => {
+    const o = base();
+    const r = merge(o, trialOf(o, 'x', 'Final antes'), trialOf(o, 'y', 'Sin tren'));
+    expect(names(r.project)).toEqual(['Final antes', 'Sin tren']);
+    expect(r.project.pending ?? []).toEqual([]);
+  });
+  it('la misma cambiada en los dos: se quedan las dos versiones; borrada en uno e igual en el otro, se va', () => {
+    const o = trialOf(base(), 'x', 'Prueba');
+    const [a, b, c] = open(o).cards.placed.map((p) => p.id);
+    const r = merge(o, trialOf(o, 'x', '', [b, a, c]), trialOf(o, 'x', '', [c, a, b]));
+    expect(Object.values(readTrials(open(r.project).cards)).map((t) => t.order[0]).sort()).toEqual([b, c].sort());
+    expect(r.project.pending ?? []).toEqual([]);
+    expect(names(merge(o, change(o, (d) => removeTrial(d, 'x')), o).project)).toEqual([]);
+    expect(names(merge(o, change(o, (d) => removeTrial(d, 'x')), trialOf(o, 'x', '', [c, a, b])).project)).toEqual(['Prueba']);
+  });
+  it('un proyecto con pruebas tiene trabajo de la persona', () => {
+    expect(hasUserWork(open(trialOf(base(), 'x', 'Prueba')).cards)).toBe(true);
   });
 });

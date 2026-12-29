@@ -35,7 +35,7 @@ const SLOP = 10; // px antes de decidir si el gesto es horizontal o vertical
 const NAVIGATES = '[title^="Clic: ir a"], [title^="Ir a"]';
 const STORY_SECTION = /^(Argumento|Sinopsis|Storyline|Logline)/;
 /** Zonas con su propio deslizamiento horizontal (visor de Medias) */
-const OWN_SWIPE = '.group\\/visor';
+const OWN_SWIPE = '.group\\/visor, .gs-board';
 
 const press = (selector: string) => (document.querySelector(selector) as HTMLElement | null)?.click();
 const openPanel = (d: Drawer) => document.querySelector<HTMLElement>(d.open);

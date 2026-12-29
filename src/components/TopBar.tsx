@@ -126,7 +126,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onToggleSidebar}
-          disabled={!activeDoc}
+          disabled={!activeDoc || activeDoc.viewMode === 'board'}
           title={sidebarVisible ? t.topBar.hideSidebar : t.topBar.showSidebar}
           aria-label={sidebarVisible ? t.topBar.hideSidebar : t.topBar.showSidebar}
           className={iconBtn(Boolean(activeDoc && sidebarVisible))}
@@ -135,17 +135,18 @@ export function TopBar({
         </button>
 
         {activeDoc && (
-          <div className="gs-tab-in relative grid grid-cols-3 p-0.5 rounded-lg bg-black/6 dark:bg-white/8">
+          <div className="gs-tab-in relative gs-views grid grid-cols-4 p-0.5 rounded-lg bg-black/6 dark:bg-white/8">
             <span
               aria-hidden="true"
               className="gs-seg-thumb absolute top-0.5 bottom-0.5 left-0.5 rounded-md bg-white dark:bg-white/16 shadow-sm pointer-events-none"
               style={{
-                width: 'calc((100% - 4px) / 3)',
-                transform: `translateX(${['script', 'story', 'refs'].indexOf(activeDoc.viewMode) * 100}%)`,
+                width: 'calc((100% - 4px) / 4)',
+                transform: `translateX(${['script', 'board', 'story', 'refs'].indexOf(activeDoc.viewMode) * 100}%)`,
               }}
             />
             {([
               ['script', t.topBar.script],
+              ['board', t.topBar.board],
               ['story', t.topBar.story],
               ['refs', t.topBar.refs],
             ] as const).map(([mode, label]) => (

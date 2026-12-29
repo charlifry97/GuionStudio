@@ -482,7 +482,7 @@ export function mergeProjects(
   const rest = (p: GuionProjectFile | null) => (p ? Object.fromEntries(Object.entries(p).filter(([k]) => !KNOWN.includes(k))) : {});
   const cardsRest = (m: Model | null) => {
     if (!m) return {};
-    const { placed: _p, unplaced: _u, data: _d, ...more } = m.cards;
+    const { placed: _p, unplaced: _u, data: _d, trials: _t, ...more } = m.cards;
     return more;
   };
   const title = value(['title'], '', base?.title, a.title, b.title) as string;
@@ -493,6 +493,17 @@ export function mergeProjects(
     if (!(category in categories)) categories[category] = a.highlights.categories[category] ?? b.highlights.categories[category] ?? '#FFF59D';
   const extra = record(['extra'], '', rest(base), rest(a), rest(b));
   const more = record(['cards-extra'], '', cardsRest(O), cardsRest(A), cardsRest(B));
+  // Pruebas de orden: cada una por su lado; la cambiada en los dos se queda dos veces
+  const trialsOf = (m: Model | null) => (isRecord(m?.cards.trials) ? m.cards.trials : {}) as Record<string, unknown>;
+  const [to, ta, tb] = [trialsOf(O), trialsOf(A), trialsOf(B)];
+  const trials: Record<string, unknown> = {};
+  for (const id of new Set([...Object.keys(ta), ...Object.keys(tb)])) {
+    const [o, x, y] = [to[id], ta[id], tb[id]];
+    if (x && y) {
+      trials[id] = same(x, o) ? y : x;
+      if (!same(x, y) && !same(x, o) && !same(y, o)) trials[`${id.slice(0, 20)}-${hashOf(json(y)).slice(0, 8)}`] = y;
+    } else if (!o || !same(x ?? y, o)) trials[id] = x ?? y;
+  }
 
   // Las que nadie ha resuelto siguen
   const kept = [...new Map([...qa, ...qb]).values()].filter((d) => !qo.has(d.id) || (qa.has(d.id) && qb.has(d.id)));
@@ -514,7 +525,7 @@ export function mergeProjects(
     highlights: { categories: categories as Record<string, string>, ranges: mergeRanges(ranges) },
     project_id: id,
     ...(aliases.length ? { same_as: aliases } : {}),
-    cards: cardsForSaving({ ...more, placed: placed.sort((p, q) => p.offset - q.offset), unplaced, data }),
+    cards: cardsForSaving({ ...more, ...(Object.keys(trials).length ? { trials } : {}), placed: placed.sort((p, q) => p.offset - q.offset), unplaced, data }),
     ...(pending.length ? { pending } : {}),
   };
   // Si el resultado es lo que ya tenía uno de los dos, no hay nada que contar

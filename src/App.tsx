@@ -68,6 +68,7 @@ import {
   findOccurrence,
   mergeRanges,
   renumberEdits,
+  staleNumbers,
   safeFileStem,
 } from './lib/parser';
 import { exportStoryWord, triggerDownload } from './lib/exporters';
@@ -107,6 +108,7 @@ import {
   upsertRecentProject,
 } from './lib/storage';
 import { applyStructureWidth } from './components/PanelResizer';
+import { BoardWorkspace } from './components/BoardWorkspace';
 import { ReferencesWorkspace } from './components/ReferencesWorkspace';
 import { BackupsDialog } from './components/BackupsDialog';
 import { MergeDialog, PendingBanner } from './components/MergeDialog';
@@ -1617,14 +1619,16 @@ export default function App() {
   // Arrastrar una tarjeta varias posiciones: una sola edición (un solo «Deshacer»)
   // «Numerar»: actos y secuencias según su orden actual (un solo «Deshacer»)
   const handleRenumberOutline = useCallback(() => {
-    if (!activeDoc) return;
-    const edits = renumberEdits(activeDoc.content, parsed.outline);
+    // El de ahora mismo: el aviso del Tablero llama después de cambiar el guion
+    const now = docsRef.current.find((d) => d.id === activeDoc?.id);
+    if (!now) return;
+    const edits = renumberEdits(now.content, extractOutline(now.content, classify(now.content)));
     if (!edits.length) {
       notify('La numeración ya está al día');
       return;
     }
-    let content = activeDoc.content;
-    let ranges = activeDoc.highlights.ranges;
+    let content = now.content;
+    let ranges = now.highlights.ranges;
     // De atrás hacia delante, para que las posiciones anteriores no cambien
     for (const e of [...edits].sort((a, b) => b.start - a.start)) {
       content = content.slice(0, e.start) + e.text + content.slice(e.end);
@@ -1635,9 +1639,9 @@ export default function App() {
         end: r.end >= e.end ? r.end + delta : r.end > e.start ? Math.min(r.end, e.start + e.text.length) : r.end,
       }));
     }
-    updateDoc(activeDoc.id, (doc) => applyScriptEdit(doc, content, { ranges }));
+    updateDoc(now.id, (doc) => applyScriptEdit(doc, content, { ranges }));
     notify(edits.length === 1 ? 'Se ha renumerado 1 encabezado' : `Se han renumerado ${edits.length} encabezados`);
-  }, [activeDoc, parsed.outline, updateDoc, notify]);
+  }, [activeDoc?.id, updateDoc, notify]);
 
   const handleReorderOutlineItem = useCallback(
     (index: number, steps: number) => {
@@ -2064,6 +2068,22 @@ export default function App() {
               onReordered={handleReorderedFiles}
               onDeleted={handleDeletedFile}
               onApplyMetadata={(metadata) => updateDoc(activeDoc.id, (d) => ({ ...d, metadata, modified: true }))}
+            />
+          </div>
+        ) : activeDoc.viewMode === 'board' ? (
+          <div key={`view-board-${activeDoc.id}`} className="gs-view-swap flex-1 min-w-0 flex overflow-hidden">
+            <BoardWorkspace
+              doc={activeDoc}
+              onUpdate={(change) => updateDoc(activeDoc.id, change)}
+              onOpenScene={(offset) => {
+                updateDoc(activeDoc.id, (d) => ({ ...d, viewMode: 'script', highlightFilter: null }));
+                setScriptJump({ start: 0, end: 0, line: activeDoc.content.slice(0, offset).split('\n').length, token: Date.now() });
+              }}
+              onUndo={handleUndoScript}
+              onRedo={handleRedoScript}
+              canNumber={staleNumbers}
+              onNumber={handleRenumberOutline}
+              notify={notify}
             />
           </div>
         ) : activeDoc.viewMode === 'refs' ? (

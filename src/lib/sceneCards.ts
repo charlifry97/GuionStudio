@@ -103,7 +103,7 @@ export function cardsForSaving(cards: SceneCards): SceneCards {
 
 /** ¿Se perdería algo de la persona si desaparecieran estas fichas? */
 export const hasUserWork = (cards: SceneCards): boolean =>
-  cards.unplaced.length > 0 || cards.placed.some((c) => hasData(cards.data[c.id]));
+  cards.unplaced.length > 0 || Object.keys((cards.trials as object | undefined) ?? {}).length > 0 || cards.placed.some((c) => hasData(cards.data[c.id]));
 
 // ── Seguir los cambios del guion ──
 
