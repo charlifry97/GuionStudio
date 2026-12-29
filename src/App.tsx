@@ -25,7 +25,7 @@ import {
 import { hasUserWork } from './lib/sceneCards';
 // Aparte de la primera línea: es el punto de apoyo de los parches de Android y Apple
 import { foldersBridge } from './lib/folderBridge';
-import { MAX_UNDO, applyScriptEdit, redoScript, reorderScene, undoScript } from './lib/scriptEdits';
+import { MAX_UNDO, applyScriptEdit, redoScript, reorderScene, replaceMany, undoScript } from './lib/scriptEdits';
 import type { ExportFormat } from './types/guion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar, type TopBarPopover } from './components/TopBar';
@@ -1627,19 +1627,7 @@ export default function App() {
       notify('La numeración ya está al día');
       return;
     }
-    let content = now.content;
-    let ranges = now.highlights.ranges;
-    // De atrás hacia delante, para que las posiciones anteriores no cambien
-    for (const e of [...edits].sort((a, b) => b.start - a.start)) {
-      content = content.slice(0, e.start) + e.text + content.slice(e.end);
-      const delta = e.text.length - (e.end - e.start);
-      ranges = ranges.map((r) => ({
-        ...r,
-        start: r.start >= e.end ? r.start + delta : r.start,
-        end: r.end >= e.end ? r.end + delta : r.end > e.start ? Math.min(r.end, e.start + e.text.length) : r.end,
-      }));
-    }
-    updateDoc(now.id, (doc) => applyScriptEdit(doc, content, { ranges }));
+    updateDoc(now.id, (doc) => (doc.content === now.content ? replaceMany(doc, edits) : doc));
     notify(edits.length === 1 ? 'Se ha renumerado 1 encabezado' : `Se han renumerado ${edits.length} encabezados`);
   }, [activeDoc?.id, updateDoc, notify]);
 

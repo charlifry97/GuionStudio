@@ -14,6 +14,7 @@ import type {
   HighlightRange,
   PlacedCard,
   SceneCards,
+  SceneData,
   StorySections,
   UnplacedCard,
 } from '../types/guion';
@@ -244,7 +245,7 @@ export function mergeLines(base: string, a: string, b: string): { a: string; b: 
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const blank = (v: unknown) => v === undefined || v === null || v === '';
-const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge', 'same_as'];
+const KNOWN = ['version', 'application', 'title', 'metadata', 'content', 'story_sections', 'highlights', 'recovery', 'project_id', 'cards', 'pending', 'last_merge', 'same_as', 'characters', 'models'];
 const without = (p: GuionProjectFile): Record<string, unknown> => {
   const { last_merge: _l, recovery: _r, ...rest } = p;
   return { ...rest, pending: rest.pending?.length ? rest.pending : undefined };
@@ -433,10 +434,50 @@ export function mergeProjects(
     return out;
   };
 
+  // Listas de personajes y papeles: se suma lo que añade cada uno y se quita lo que quita
+  const union = (o: unknown, x: unknown[], y: unknown[]): unknown[] => {
+    if (same(x, y)) return x;
+    const has = (list: unknown, v: unknown) => Array.isArray(list) && list.some((w) => json(w) === json(v));
+    if (!same(x, o)) taken.a++;
+    if (!same(y, o)) taken.b++;
+    return [...x.filter((v) => has(y, v) || !has(o, v)), ...y.filter((v) => !has(x, v) && !has(o, v))];
+  };
+  /** Fichas dentro de fichas: campo a campo hasta el final */
+  const deep = (path: string[], label: string, o: unknown, x: unknown, y: unknown): unknown => {
+    if (isRecord(x) && isRecord(y)) {
+      const out: Record<string, unknown> = {};
+      for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+        const v = deep([...path, k], label, isRecord(o) ? o[k] : undefined, x[k], y[k]);
+        if (v !== undefined) out[k] = v;
+      }
+      return out;
+    }
+    if (Array.isArray(x) && Array.isArray(y)) return union(O ? o : undefined, x, y);
+    // Borrado en un lado: se va, salvo que el otro lo haya cambiado
+    const [left, gone] = x === undefined ? [y, 'a'] : [x, 'b'];
+    if ((x === undefined || y === undefined) && (isRecord(left) || Array.isArray(left))) {
+      if (O && o !== undefined && same(left, o)) return void taken[gone as 'a' | 'b']++;
+      taken[gone === 'a' ? 'b' : 'a']++;
+      return left;
+    }
+    return value(path, label, o, x, y);
+  };
+  const people = (key: 'characters' | 'models') => {
+    const [o, x, y] = [base, a, b].map((p) => (isRecord(p?.[key]) ? (p[key] as Record<string, unknown>) : {}));
+    const out: Record<string, unknown> = {};
+    for (const id of new Set([...Object.keys(x), ...Object.keys(y)])) {
+      const named = [x[id], y[id]].find(isRecord);
+      const v = deep([key, id], typeof named?.name === 'string' ? named.name : '', o[id], x[id], y[id]);
+      if (v !== undefined) out[id] = v;
+    }
+    return Object.keys(out).length ? { [key]: out } : {};
+  };
+  const persons = { ...people('characters'), ...people('models') };
+
   const data: SceneCards['data'] = {};
   for (const id of new Set([...Object.keys(A.cards.data), ...Object.keys(B.cards.data)])) {
     const label = chosen.get(id)?.part.label ?? [...A.cards.unplaced, ...B.cards.unplaced].find((u) => u.id === id)?.heading ?? '';
-    const d = record(['cards', id], label, O?.cards.data[id], A.cards.data[id], B.cards.data[id]);
+    const d = deep(['cards', id], label, O?.cards.data[id] ?? {}, A.cards.data[id] ?? {}, B.cards.data[id] ?? {}) as SceneData;
     if (Object.keys(d).length) data[id] = d;
   }
 
@@ -516,6 +557,7 @@ export function mergeProjects(
 
   const project: GuionProjectFile = {
     ...extra,
+    ...persons,
     version: 2,
     application: 'GuionStudio',
     title,

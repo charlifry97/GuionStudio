@@ -21,9 +21,9 @@ const TRANS_WORDS_RE =
   /^(FADE IN|FADE OUT|CORTE A|FUNDIDO A NEGRO|SMASH CUT TO|FUNDIDO)[:.]?$/i;
 const SCENE_LOC_RE =
   /^((?:INT\.?|EXT\.?|INT\/EXT\.?|I\/E\.?|EST\.?|INTERIOR|EXTERIOR))\s+(.+?)(?:\s+-\s+.*)?$/i;
-const CHAR_NAME_RE = /^([A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ\s.'-]+)/;
+const CHAR_NAME_RE = /^(\p{Lu}[\p{Lu}\p{N}\s.'’-]+)/u;
 const UNSAFE_NAME_RE = /[\\/:*?"<>|\x00-\x1f]/g;
-const LETTER_RE = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/;
+const LETTER_RE = /\p{L}/u;
 
 export function isTransition(s: string): boolean {
   const trimmed = s.trim();
@@ -157,6 +157,9 @@ export function extractOutline(
   }
   return items;
 }
+
+/** El nombre de una línea de personaje, sin «(OFF)» ni «(CONT.)» */
+export const characterName = (line: string): string => (CHAR_NAME_RE.exec(line.trim())?.[1] ?? '').trim();
 
 export function extractCharacters(
   text: string,

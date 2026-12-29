@@ -31,7 +31,9 @@ const filled = (v: unknown): boolean =>
         : v !== undefined && v !== null && v !== false;
 
 /** ¿Ha escrito algo la persona en esta ficha? */
-export const hasData = (data: SceneData | undefined): boolean => filled(data);
+export const hasData = (data: SceneData | undefined): boolean =>
+  // Dejar un papel vacío en una escena también es haberlo escrito
+  filled(data) || (isRecord(data?.roles) && Object.values(data.roles).some((r) => isRecord(r) && Object.keys(r).length > 0));
 
 /** Lee las fichas de un archivo. Lo que esté dañado se descarta; el guion manda siempre. */
 export function readCards(raw: unknown, text: string): SceneCards {

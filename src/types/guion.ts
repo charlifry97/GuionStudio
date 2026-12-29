@@ -60,8 +60,16 @@ export interface SceneData {
   notes?: string;
   color?: string;
   status?: SceneStatus;
+  /** Personajes que están sin hablar */
+  cast?: string[];
+  /** Lo que cambia aquí de cada modelo actancial */
+  roles?: Record<string, SceneRoles>;
   [other: string]: unknown;
 }
+
+export type Role = 'sender' | 'object' | 'receiver' | 'helper' | 'subject' | 'opponent';
+/** `blank`: esta escena no sigue a la película */
+export type SceneRoles = { blank?: boolean } & Partial<Record<Role, string[]>>;
 
 export interface PlacedCard {
   id: string;
@@ -105,6 +113,8 @@ export interface UndoEntry {
   pieces?: Piece[];
   /** Tras juntar versiones o decidir: las decisiones que había */
   pending?: Decision[];
+  /** Tras cambiar el nombre de un personaje: cómo se llamaba su ficha */
+  names?: Record<string, string>;
 }
 
 // ── Decisiones pendientes al juntar dos versiones ──

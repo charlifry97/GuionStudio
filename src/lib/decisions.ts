@@ -83,17 +83,21 @@ function useOrder(doc: ProjectDocument, v: DecisionVersion): ProjectDocument {
 }
 
 function useField(doc: ProjectDocument, d: Decision, value: unknown): ProjectDocument {
-  const [group, key, field] = JSON.parse(d.key) as string[];
+  const [group, key, ...inner] = JSON.parse(d.key) as string[];
   const put = <T extends object>(record: T, k: string): T => {
     const { [k]: _old, ...rest } = record as Record<string, unknown>;
     return (value === undefined ? rest : { ...rest, [k]: value }) as T;
   };
+  /** Pone el valor al final del camino, sin tocar lo demás */
+  const deep = (record: Record<string, unknown>, [k, ...more]: string[]): Record<string, unknown> =>
+    more.length ? { ...record, [k]: deep((record[k] ?? {}) as Record<string, unknown>, more) } : put(record, k);
   if (group === 'title') return { ...doc, projectTitle: String(value ?? '') };
   if (group === 'metadata') return { ...doc, metadata: { ...doc.metadata, [key]: value ?? '' } };
   if (group === 'categories') return { ...doc, highlights: { ...doc.highlights, categories: put(doc.highlights.categories, key) } };
   if (group === 'extra') return { ...doc, extra: put(doc.extra, key) };
   if (group === 'cards-extra') return { ...doc, cards: put(doc.cards, key) };
-  if (group === 'cards') return { ...doc, cards: { ...doc.cards, data: { ...doc.cards.data, [key]: put(doc.cards.data[key] ?? {}, field) } } };
+  if (group === 'cards') return { ...doc, cards: { ...doc.cards, data: { ...doc.cards.data, [key]: deep(doc.cards.data[key] ?? {}, inner) } } };
+  if (group === 'characters' || group === 'models') return { ...doc, extra: deep(doc.extra, [group, key, ...inner]) };
   return doc;
 }
 
@@ -102,7 +106,7 @@ export const canKeepBoth = (d: Decision): boolean =>
   d.kind === 'file' ||
   d.kind === 'story' ||
   (d.kind === 'scene' && !d.b.gone && !/^(ACT|SEQ|START)/.test(d.key)) ||
-  (d.kind === 'field' && /"(notes|summary)"\]$/.test(d.key) && Boolean(d.a.text && d.b.text));
+  (d.kind === 'field' && /"(notes|summary|wants|needs)"\]$/.test(d.key) && Boolean(d.a.text && d.b.text));
 
 /** La decisión con la versión `a` tal como está ahora: se ha podido seguir escribiendo */
 export function current(doc: ProjectDocument, d: Decision): Decision {

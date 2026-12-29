@@ -141,13 +141,13 @@ export function TopBar({
               className="gs-seg-thumb absolute top-0.5 bottom-0.5 left-0.5 rounded-md bg-white dark:bg-white/16 shadow-sm pointer-events-none"
               style={{
                 width: 'calc((100% - 4px) / 4)',
-                transform: `translateX(${['script', 'board', 'story', 'refs'].indexOf(activeDoc.viewMode) * 100}%)`,
+                transform: `translateX(${['script', 'story', 'board', 'refs'].indexOf(activeDoc.viewMode) * 100}%)`,
               }}
             />
             {([
               ['script', t.topBar.script],
-              ['board', t.topBar.board],
               ['story', t.topBar.story],
+              ['board', t.topBar.board],
               ['refs', t.topBar.refs],
             ] as const).map(([mode, label]) => (
               <button

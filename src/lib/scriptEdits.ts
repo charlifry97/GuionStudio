@@ -98,6 +98,39 @@ export function applyScriptEdit(doc: ProjectDocument, content: string, options: 
   };
 }
 
+/** Nombre de la ficha de cada personaje, tras deshacer o rehacer un cambio de nombre */
+function withNames(doc: ProjectDocument, names: Record<string, string> | undefined): Record<string, unknown> {
+  const all = doc.extra.characters as Record<string, { name: string }> | undefined;
+  if (!names || !all) return doc.extra;
+  return { ...doc.extra, characters: Object.fromEntries(Object.entries(all).map(([id, c]) => [id, id in names ? { ...c, name: names[id] } : c])) };
+}
+const namesNow = (doc: ProjectDocument, names: Record<string, string>) => {
+  const all = (doc.extra.characters ?? {}) as Record<string, { name: string } | undefined>;
+  return Object.fromEntries(Object.keys(names).flatMap((id) => (all[id] ? [[id, all[id].name]] : [])));
+};
+
+/** Varios cambios pequeños a la vez: resaltados y fichas se mueven con su texto. Un solo paso de deshacer */
+export function replaceMany(doc: ProjectDocument, edits: { start: number; end: number; text: string }[], names?: Record<string, string>): ProjectDocument {
+  let { content } = doc;
+  let ranges = doc.highlights.ranges;
+  let { placed } = doc.cards;
+  // De atrás hacia delante, para que las posiciones anteriores no cambien
+  for (const e of [...edits].sort((a, b) => b.start - a.start)) {
+    content = content.slice(0, e.start) + e.text + content.slice(e.end);
+    const delta = e.text.length - (e.end - e.start);
+    ranges = ranges.map((r) => ({
+      ...r,
+      start: r.start >= e.end ? r.start + delta : r.start,
+      end: r.end >= e.end ? r.end + delta : r.end > e.start ? Math.min(r.end, e.start + e.text.length) : r.end,
+    }));
+    placed = placed.map((c) => (c.offset >= e.end ? { ...c, offset: c.offset + delta } : c));
+  }
+  const next = applyScriptEdit(doc, content, { ranges, cards: { ...doc.cards, placed } });
+  if (!names || next === doc) return next;
+  const last = next.undoStack[next.undoStack.length - 1];
+  return { ...next, undoStack: [...next.undoStack.slice(0, -1), { ...last, names }] };
+}
+
 /** Los resaltados de `entry` en el trozo de texto que vuelve al deshacer */
 function returning(entry: UndoEntry, now: string): HighlightRange[] {
   const old = entry.content;
@@ -130,6 +163,7 @@ function restore(doc: ProjectDocument, entry: UndoEntry): ProjectDocument {
     highlights: { ...doc.highlights, ranges },
     cards: { ...doc.cards, placed: entry.placed, unplaced: entry.unplaced },
     pending: entry.pending ?? doc.pending,
+    extra: withNames(doc, entry.names),
     modified: true,
   };
 }
@@ -138,6 +172,7 @@ function restore(doc: ProjectDocument, entry: UndoEntry): ProjectDocument {
 const reverse = (doc: ProjectDocument, back: ProjectDocument, entry: UndoEntry): UndoEntry => ({
   ...entryOf(doc, back.highlights.ranges, entry.pieces && invertPieces(entry.pieces)),
   ...(entry.pending ? { pending: doc.pending } : {}),
+  ...(entry.names ? { names: namesNow(doc, entry.names) } : {}),
 });
 
 export function undoScript(doc: ProjectDocument): ProjectDocument {
