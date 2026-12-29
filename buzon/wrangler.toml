@@ -1,0 +1,20 @@
+name = "guionstudio-buzon"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Sin registros: no se guarda quién usa el buzón
+[observability]
+enabled = false
+
+[[kv_namespaces]]
+binding = "PAQUETES"
+id = "PON_AQUI_EL_ID"
+
+# Freno por dirección: 20 envíos por minuto (wrangler 4.36 o posterior)
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "4001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60

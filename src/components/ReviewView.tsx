@@ -268,7 +268,7 @@ export function ReviewView({
       <div className="gs-glass-toolbar shrink-0 border-b border-[var(--gs-border)] px-3 py-1.5 flex flex-wrap items-center gap-1 text-[var(--gs-text)]">
         {onBack && (
           <button type="button" className={small} onClick={() => !busy() && onBack()}>
-            <ArrowLeft className={icon} /> {r.back}
+            <ArrowLeft className={icon} /> {reviewing ? r.leave : r.back}
           </button>
         )}
         <span role="status" className="px-2 text-xs font-semibold">{reviewing ? r.mine(comments, changes) : r.counts(comments, changes)}</span>

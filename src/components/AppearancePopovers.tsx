@@ -207,6 +207,7 @@ export function MainMenuPopover({
       {reviewing ? item(`${r.giveBack}…`, 'give-back') : item(r.menuPack, 'pack', !hasDoc)}
       {item(r.menuUnpack, 'unpack')}
       {canWifi() && item(r.wifi.menu, 'wifi')}
+      {item(r.link.menu, 'links')}
 
       <div className="my-1 border-t border-[var(--gs-border)]" />
       {hasPending && item(t.merge.title, 'merge')}

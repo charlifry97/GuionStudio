@@ -121,6 +121,8 @@ import { LanSyncDialog } from './components/LanSyncDialog';
 import { MotherFolder } from './components/MotherFolder';
 import { PackDialog, ReturnDialog, UnpackDialog } from './components/ReviewDialogs';
 import { WifiDialog, type ToSend } from './components/WifiDialog';
+import { LinksDialog } from './components/LinkDialogs';
+import { collectReturns, loadLinks, markTaken, openedLink, rememberOpened, type OpenLink, type Returned } from './lib/mailbox';
 import { ReviewView } from './components/ReviewView';
 import { btnPrimary, btnSecondary } from './components/Modals';
 import { loadMyName } from './lib/collaborators';
@@ -169,7 +171,8 @@ type ActiveModal =
   | { type: 'quit-unsaved' }
   | { type: 'pack'; docId: string }
   | { type: 'give-back'; docId: string }
-  | { type: 'unpack'; raw: string }
+  | { type: 'unpack'; raw: string; link?: OpenLink; returned?: Returned }
+  | { type: 'links' }
   | { type: 'wifi'; me: string; sending: ToSend | null }
   | { type: 'templates' };
 
@@ -568,6 +571,25 @@ export default function App() {
       if (doc) place(doc.id);
     }, 0);
   };
+
+  // Al abrir el programa se mira si ha vuelto alguna revisión; sin enlaces enviados no se usa internet
+  useEffect(() => {
+    if (!loadLinks().length) return;
+    const timer = window.setTimeout(() => {
+      void collectReturns().then(({ found: [first] }) => {
+        if (!first) return;
+        const link = loadLinks().find((l) => l.id === first.link);
+        const pack = readPack(first.raw);
+        notify(rt.link.found((pack && 'me' in pack && pack.me) || link?.to || rt.someone, link?.title ?? ''), {
+          actionLabel: rt.see,
+          onAction: () => setModal({ type: 'unpack', raw: first.raw, returned: first }),
+          duration: 20000,
+        });
+      });
+    }, 3000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fillFolderRef = useRef<(doc: ProjectDocument) => Promise<void>>(async () => {});
   const handleCreateFromTemplate = useCallback(
@@ -1922,6 +1944,9 @@ export default function App() {
         case 'give-back':
           if (activeDoc) setModal({ type: 'give-back', docId: activeDoc.id });
           break;
+        case 'links':
+          setModal({ type: 'links' });
+          break;
         case 'wifi':
           setModal({ type: 'wifi', me: loadMyName(activeDoc?.metadata.guionista) || rt.someone, sending: null });
           break;
@@ -2179,7 +2204,7 @@ export default function App() {
               onJumpConsumed={() => setReviewJump(null)}
               onUpdate={(change) => updateDoc(activeDoc.id, change)}
               notify={notify}
-              onBack={others ? undefined : () => setReviewDoc(null)}
+              onBack={() => (others ? setActiveTabId('home') : setReviewDoc(null))}
               actions={
                 others ? (
                   <button type="button" className={btnPrimary} onClick={() => setModal({ type: 'give-back', docId: activeDoc.id })}>{rt.giveBack}</button>
@@ -2700,15 +2725,23 @@ export default function App() {
                 return signReview(doc, name);
               }}
               onWifi={onWifi}
+              via={openedLink(reviewingOf(doc)?.id ?? '')}
               onClose={onClose}
             />
           );
         })()}
+      {modal.type === 'links' && (
+        <LinksDialog
+          onOpen={(raw, link) => setModal({ type: 'unpack', raw, link })}
+          onReturned={(returned) => setModal({ type: 'unpack', raw: returned.raw, returned })}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
       {modal.type === 'wifi' && (
         <WifiDialog me={modal.me} sending={modal.sending} onReceive={(raw) => setModal({ type: 'unpack', raw })} onClose={() => setModal({ type: 'none' })} />
       )}
       {modal.type === 'unpack' && (
-        <UnpackDialog raw={modal.raw} find={findReturned} onOpen={startReview} onImport={bringReturn} onClose={() => setModal({ type: 'none' })} />
+        <UnpackDialog raw={modal.raw} find={findReturned} onOpen={(pack, me) => { if (modal.link) rememberOpened(pack.id, modal.link); startReview(pack, me); }} onImport={(pack) => { if (modal.returned) markTaken(modal.returned); bringReturn(pack); }} onClose={() => setModal({ type: 'none' })} />
       )}
 
       {modal.type === 'templates' && (

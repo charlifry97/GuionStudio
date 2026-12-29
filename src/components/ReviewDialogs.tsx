@@ -1,6 +1,6 @@
 // Empaquetar, desempaquetar y devolver: el guion viaja en un archivo por el medio que cada uno use.
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Mail, MessageCircle, Share2, Wifi, X } from 'lucide-react';
+import { Link2, Mail, MessageCircle, Share2, Wifi, X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { androidLan, isMobileApp } from '../lib/androidBridge';
 import { contactLink, forgetCollaborator, loadCollaborators, loadMyName, rememberCollaborator, saveMyName } from '../lib/collaborators';
@@ -14,6 +14,8 @@ import {
 } from '../lib/review';
 import { openWithPassword, sealWithPassword, type Sealed } from '../lib/seal';
 import type { ProjectDocument } from '../types/guion';
+import { createLink, mailbox, sendReturn, type OpenLink, type SentLink } from '../lib/mailbox';
+import { LinkStep, useLinkErrors } from './LinkDialogs';
 import type { ToSend } from './WifiDialog';
 import { ModalFrame, btnPrimary, btnSecondary, inputCls } from './Modals';
 
@@ -32,8 +34,8 @@ const problem = 'text-xs font-medium text-red-700 dark:text-red-300';
 
 /** Solo la aplicación instalada puede hablar con otro equipo */
 export const canWifi = () => Boolean(isMobileApp() ? androidLan() : foldersBridge());
-/** ¿Se ha pulsado «Enviar por wifi»? */
-const byWifi = (e: FormEvent) => ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'wifi';
+/** Qué botón de enviar se ha pulsado: '' es el archivo */
+const wayOf = (e: FormEvent) => ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? '';
 
 interface Sent {
   file: string;
@@ -42,10 +44,11 @@ interface Sent {
   shown: boolean;
 }
 
+const lock = async (plain: string, password: string) => JSON.stringify({ application: 'GuionStudio', pack: 1, sealed: await sealWithPassword(plain, password) });
 /** Guarda el paquete: en el ordenador, junto a la Carpeta madre; si no, como una descarga */
 async function deliver(pack: Pack, project: string, stem: string, password: string): Promise<Sent> {
   const plain = JSON.stringify(pack);
-  const raw = password ? JSON.stringify({ application: 'GuionStudio', pack: 1, sealed: await sealWithPassword(plain, password) }) : plain;
+  const raw = password ? await lock(plain, password) : plain;
   const name = `${safeFileStem(stem) || 'Guion'}.${PACK_EXT}`;
   if (foldersBridge() && !isMobileApp()) {
     const { saved } = await folderRequest(project, 'send-file', { name, data: toBase64(new TextEncoder().encode(raw)) });
@@ -81,19 +84,23 @@ function SentStep({ sent, contact, subject, onClose }: { sent: Sent; contact: st
   );
 }
 
-function Buttons({ onClose, action, busy, disabled, wifi }: { onClose: () => void; action: string; busy?: boolean; disabled?: boolean; wifi?: boolean }) {
+function Buttons({ onClose, action, busy, disabled, wifi, link, linkFirst }: { onClose: () => void; action: string; busy?: boolean; disabled?: boolean; wifi?: boolean; link?: string; linkFirst?: boolean }) {
   const { t, r } = useReviewText();
   return (
     <div className="mt-1 pt-3 border-t border-[var(--gs-border)] flex flex-wrap justify-end gap-2">
       <button type="button" onClick={onClose} className={btnSecondary}>{t.common.cancel}</button>
       {wifi && canWifi() && <button type="submit" value="wifi" className={btnSecondary} disabled={busy || disabled}><Wifi className="w-3.5 h-3.5" /> {r.wifi.send}</button>}
-      <button type="submit" className={btnPrimary} disabled={busy || disabled}>{action}</button>
+      {linkFirst && <button type="submit" className={btnSecondary} disabled={busy || disabled}>{action}</button>}
+      {link && <button type="submit" value="link" className={linkFirst ? btnPrimary : btnSecondary} disabled={busy || disabled}><Link2 className="w-3.5 h-3.5" /> {link}</button>}
+      {!linkFirst && <button type="submit" className={btnPrimary} disabled={busy || disabled}>{action}</button>}
     </div>
   );
 }
 
 export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onWifi: (what: ToSend, me: string) => void; onClose: () => void }) {
   const { r } = useReviewText();
+  const explain = useLinkErrors();
+  const [link, setLink] = useState<SentLink | null>(null);
   const [people, setPeople] = useState(loadCollaborators);
   const [to, setTo] = useState(people[0]?.name ?? '');
   const [role, setRole] = useState(people[0]?.role ?? '');
@@ -109,26 +116,32 @@ export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onW
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const way = wayOf(e);
     setBusy(true);
     setError('');
     try {
       saveMyName(from);
       const pack = makePack(doc, { from: from.trim(), to: to.trim(), mode, message: message.trim(), include });
-      if (byWifi(e)) {
+      if (way === 'wifi') {
         rememberCollaborator({ name: to, role, contact });
         return onWifi({ raw: JSON.stringify(pack), title: doc.projectTitle }, from.trim());
       }
-      setSent(await deliver(pack, doc.projectTitle, [doc.projectTitle, to.trim()].filter(Boolean).join(' - '), password));
+      if (way === 'link') {
+        const raw = JSON.stringify(pack);
+        setLink(await createLink({ raw: password ? await lock(raw, password) : raw, title: doc.projectTitle, to: to.trim() }));
+      } else setSent(await deliver(pack, doc.projectTitle, [doc.projectTitle, to.trim()].filter(Boolean).join(' - '), password));
       rememberCollaborator({ name: to, role, contact });
-    } catch (e) {
-      setError(`${r.failed} ${e instanceof Error ? e.message : ''}`);
+    } catch (error) {
+      setError(way === 'link' ? explain(error) : `${r.failed} ${error instanceof Error ? error.message : ''}`);
     }
     setBusy(false);
   };
 
   return (
-    <ModalFrame title={r.packTitle} subtitle={sent ? undefined : r.packIntro} onClose={onClose}>
-      {sent ? (
+    <ModalFrame title={r.packTitle} subtitle={sent || link ? undefined : r.packIntro} onClose={onClose}>
+      {link ? (
+        <LinkStep link={link} contact={contact} onClose={onClose} />
+      ) : sent ? (
         <SentStep sent={sent} contact={contact} subject={r.mailSubject(doc.projectTitle)} onClose={onClose} />
       ) : (
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3.5 text-sm">
@@ -179,16 +192,18 @@ export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onW
           </Field>
           <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
           {error && <p role="alert" className={problem}>{error}</p>}
-          <Buttons onClose={onClose} action={r.saveFile} wifi busy={busy} disabled={!to.trim() || !from.trim()} />
+          <Buttons onClose={onClose} action={r.saveFile} wifi link={mailbox() ? r.link.create : undefined} busy={busy} disabled={!to.trim() || !from.trim()} />
         </form>
       )}
     </ModalFrame>
   );
 }
 
-export function ReturnDialog({ doc, onSign, onWifi, onClose }: { doc: ProjectDocument; onWifi: (what: ToSend, me: string) => void; onSign: (name: string) => ProjectDocument; onClose: () => void }) {
+export function ReturnDialog({ doc, onSign, onWifi, via, onClose }: { doc: ProjectDocument; /** Llegó por un enlace: se puede devolver por él */ via?: OpenLink | null; onWifi: (what: ToSend, me: string) => void; onSign: (name: string) => ProjectDocument; onClose: () => void }) {
   const { r } = useReviewText();
   const reviewing = reviewingOf(doc)!;
+  const explain = useLinkErrors();
+  const [back, setBack] = useState(false);
   const [me, setMe] = useState(reviewing.me);
   const [password, setPassword] = useState('');
   const [sent, setSent] = useState<Sent | null>(null);
@@ -204,22 +219,34 @@ export function ReturnDialog({ doc, onSign, onWifi, onClose }: { doc: ProjectDoc
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const way = wayOf(e);
     setBusy(true);
     setError('');
     try {
       saveMyName(me);
       const pack = makeReturn(onSign(me.trim()));
-      if (byWifi(e)) return onWifi({ raw: JSON.stringify(pack), title }, me.trim());
+      if (way === 'link' && via) {
+        await sendReturn(via, JSON.stringify(pack));
+        setBusy(false);
+        return setBack(true);
+      }
+      if (way === 'wifi') return onWifi({ raw: JSON.stringify(pack), title }, me.trim());
       setSent(await deliver(pack, doc.projectTitle, r.backFile(title, me.trim()), password));
-    } catch (e) {
-      setError(`${r.failed} ${e instanceof Error ? e.message : ''}`);
+    } catch (error) {
+      setError(way === 'link' ? explain(error) : `${r.failed} ${error instanceof Error ? error.message : ''}`);
     }
     setBusy(false);
   };
 
   return (
-    <ModalFrame title={r.returnTitle} subtitle={sent ? undefined : r.returnIntro(reviewing.from, comments, changes)} onClose={onClose}>
-      {sent ? (
+    <ModalFrame title={r.returnTitle} subtitle={sent || back ? undefined : via ? `${r.reviewingOf(reviewing.from)} · ${r.mine(comments, changes)}` : r.returnIntro(reviewing.from, comments, changes)} onClose={onClose}>
+      {back ? (
+        <div className="flex flex-col gap-3 text-sm">
+          <p role="status" className="font-medium">{r.link.sentBack(reviewing.from)}</p>
+          <p>{r.link.sentBackHint}</p>
+          <button type="button" className={`${btnPrimary} self-end`} onClick={onClose}>{r.close}</button>
+        </div>
+      ) : sent ? (
         <SentStep sent={sent} contact="" subject={r.backSubject(title)} onClose={onClose} />
       ) : !comments && !changes ? (
         <p className="text-sm">{r.nothingYet}</p>
@@ -231,7 +258,7 @@ export function ReturnDialog({ doc, onSign, onWifi, onClose }: { doc: ProjectDoc
           </Field>
           <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
           {error && <p role="alert" className={problem}>{error}</p>}
-          <Buttons onClose={onClose} action={r.saveFile} wifi busy={busy} disabled={!me.trim()} />
+          <Buttons onClose={onClose} action={r.saveFile} wifi link={via ? r.link.sendBack : undefined} linkFirst={Boolean(via)} busy={busy} disabled={!me.trim()} />
         </form>
       )}
     </ModalFrame>
