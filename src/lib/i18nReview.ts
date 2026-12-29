@@ -7,6 +7,19 @@ const es = {
   space: 'Asesorías',
   spaceHint: 'Manda el guion a tu tutor o a quien colabore contigo, y decide aquí qué aceptas de lo que te devuelvan.',
   homeHint: 'Abre el guion que te han mandado para revisar, o una revisión que te devuelven.',
+  collaborator: {
+    button: 'Colaborador',
+    title: 'Entrar como colaborador',
+    intro: 'Pega el enlace que te han enviado y el guion se abre listo para trabajar.',
+    link: 'Enlace',
+    ifAny: 'si tiene',
+    open: 'Abrir el guion',
+    opening: 'Abriendo…',
+    other: '¿No tienes un enlace?',
+    wifi: 'Por wifi (LAN)…',
+    wifiHint: 'Por wifi, busca el equipo de la otra persona y escribe el código que aparece en su pantalla.',
+    file: 'Tengo un archivo…',
+  },
   title: 'Comentarios y revisión',
   leave: 'Salir',
   roles: {
@@ -208,6 +221,7 @@ export type ReviewText = typeof es;
 
 const en: ReviewText = {
   space: 'Reviews', spaceHint: 'Send the script to your tutor or a collaborator, and decide here what to accept from what they return.', homeHint: 'Open a script someone sent you to review, or a review returned to you.',
+  collaborator: { button: 'Collaborator', title: 'Join as a collaborator', intro: 'Paste the link you received and the script opens ready to work on.', link: 'Link', ifAny: 'if it has one', open: 'Open the script', opening: 'Opening…', other: 'No link?', wifi: 'Over wifi (LAN)…', wifiHint: 'Over wifi, find the other person’s device and type the code shown on their screen.', file: 'I have a file…' },
   title: 'Comments and review', leave: 'Exit', roles: { own: 'Yours', tutor: 'Tutoring', collab: 'Collaboration', hint: { own: 'It is yours and is on this device', tutor: (w) => `${w}’s script: you comment as a tutor`, collab: (w) => `${w}’s script: you collaborate and can suggest changes` } }, pack: 'Pack…', unpack: 'Unpack…', menuPack: 'Pack for review…', menuUnpack: 'Unpack…',
   comment: 'Comment', general: 'General comment', generalTitle: 'About the whole script', noPlace: 'No longer have a place in the script', writeComment: 'Write your comment',
   changeText: 'Change text', proposeText: 'Suggest a change', addBelow: 'Add below', writeBelow: 'New text', emptyRemoves: 'Leave it empty to remove the line.', save: 'Save',
@@ -322,6 +336,7 @@ const en: ReviewText = {
 
 const fr: ReviewText = {
   space: 'Conseils', spaceHint: 'Envoyez le scénario à votre tuteur ou à un collaborateur, et décidez ici de ce que vous acceptez de leurs retours.', homeHint: 'Ouvrez un scénario reçu pour révision, ou une révision qui vous est renvoyée.',
+  collaborator: { button: 'Collaborateur', title: 'Entrer comme collaborateur', intro: 'Collez le lien reçu et le scénario s’ouvre, prêt à travailler.', link: 'Lien', ifAny: 's’il y en a un', open: 'Ouvrir le scénario', opening: 'Ouverture…', other: 'Pas de lien ?', wifi: 'Par wifi (LAN)…', wifiHint: 'Par wifi, cherchez l’appareil de l’autre personne et saisissez le code affiché sur son écran.', file: 'J’ai un fichier…' },
   title: 'Commentaires et révision', leave: 'Quitter', roles: { own: 'À vous', tutor: 'Tutorat', collab: 'Collaboration', hint: { own: 'Il est à vous et se trouve sur cet appareil', tutor: (w) => `Scénario de ${w} : vous le commentez en tutorat`, collab: (w) => `Scénario de ${w} : vous collaborez et pouvez proposer des changements` } }, pack: 'Empaqueter…', unpack: 'Dépaqueter…', menuPack: 'Empaqueter pour révision…', menuUnpack: 'Dépaqueter…',
   comment: 'Commenter', general: 'Commentaire général', generalTitle: 'Sur tout le scénario', noPlace: 'N’ont plus de place dans le scénario', writeComment: 'Écrivez votre commentaire',
   changeText: 'Modifier le texte', proposeText: 'Proposer un changement', addBelow: 'Ajouter dessous', writeBelow: 'Nouveau texte', emptyRemoves: 'Laissez vide pour supprimer la ligne.', save: 'Enregistrer',
@@ -436,6 +451,7 @@ const fr: ReviewText = {
 
 const pt: ReviewText = {
   space: 'Tutorias', spaceHint: 'Envie o roteiro ao seu tutor ou a quem colabora com você e decida aqui o que aceita do que devolverem.', homeHint: 'Abra um roteiro que lhe enviaram para revisar ou uma revisão devolvida.',
+  collaborator: { button: 'Colaborador', title: 'Entrar como colaborador', intro: 'Cole o link que recebeu e o roteiro abre pronto para trabalhar.', link: 'Link', ifAny: 'se tiver', open: 'Abrir o roteiro', opening: 'Abrindo…', other: 'Não tem um link?', wifi: 'Por wifi (LAN)…', wifiHint: 'Por wifi, procure o aparelho da outra pessoa e digite o código que aparece na tela dela.', file: 'Tenho um arquivo…' },
   title: 'Comentários e revisão', leave: 'Sair', roles: { own: 'Seu', tutor: 'Tutoria', collab: 'Colaboração', hint: { own: 'É seu e está neste aparelho', tutor: (w) => `Roteiro de ${w}: você comenta na tutoria`, collab: (w) => `Roteiro de ${w}: você colabora e pode propor mudanças` } }, pack: 'Empacotar…', unpack: 'Desempacotar…', menuPack: 'Empacotar para revisão…', menuUnpack: 'Desempacotar…',
   comment: 'Comentar', general: 'Comentário geral', generalTitle: 'Sobre todo o roteiro', noPlace: 'Já não têm lugar no roteiro', writeComment: 'Escreva o seu comentário',
   changeText: 'Mudar texto', proposeText: 'Propor mudança', addBelow: 'Adicionar abaixo', writeBelow: 'Texto novo', emptyRemoves: 'Se deixar vazio, a linha é removida.', save: 'Salvar',

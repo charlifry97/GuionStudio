@@ -17,11 +17,11 @@ let closing = 0;
 const problem = 'text-xs font-medium text-red-700 dark:text-red-300';
 const box = 'rounded-xl border border-[var(--gs-border)] p-3 flex flex-col gap-2';
 
-export function WifiDialog({ me, sending, onReceive, onClose }: { me: string; sending: ToSend | null; onReceive: (raw: string, received?: string) => void; onClose: () => void }) {
+export function WifiDialog({ me, sending, join: joining, onReceive, onClose }: { me: string; sending: ToSend | null; /** Va directo a buscar el equipo de la otra persona */ join?: boolean; onReceive: (raw: string, received?: string) => void; onClose: () => void }) {
   const { lang } = useI18n();
   const w = REVIEW_DICT[lang].wifi;
   const phone = isMobileApp();
-  const [side, setSide] = useState<'ask' | 'host' | 'guest'>(phone ? 'guest' : 'ask');
+  const [side, setSide] = useState<'ask' | 'host' | 'guest'>(phone || joining ? 'guest' : 'ask');
   const [session, setSession] = useState<WifiSession | null>(null);
   const [state, setState] = useState<WifiState | null>(null);
   const [error, setError] = useState('');

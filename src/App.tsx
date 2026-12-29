@@ -127,6 +127,7 @@ import { ReviewActions } from './components/ReviewActions';
 import { WifiDialog, type ToSend } from './components/WifiDialog';
 import { dropReceived } from './lib/wifi';
 import { LinksDialog } from './components/LinkDialogs';
+import { CollaboratorDialog } from './components/CollaboratorDialog';
 import { collectReturns, loadLinks, markTaken, openedLink, rememberOpened, type OpenLink, type Returned } from './lib/mailbox';
 import { ReviewView } from './components/ReviewView';
 import { btnPrimary, btnSecondary } from './components/Modals';
@@ -178,7 +179,8 @@ type ActiveModal =
   | { type: 'give-back'; docId: string }
   | { type: 'unpack'; raw: string; link?: OpenLink; returned?: Returned; /** De los guardados al llegar por wifi */ received?: string }
   | { type: 'links' }
-  | { type: 'wifi'; me: string; sending: ToSend | null }
+  | { type: 'collaborator' }
+  | { type: 'wifi'; me: string; sending: ToSend | null; join?: boolean }
   | { type: 'templates' };
 
 function eventMatchesAccel(e: KeyboardEvent, accel: string): boolean {
@@ -2170,6 +2172,7 @@ export default function App() {
               onSelectRecent={setSelectedRecentId}
               onNewProject={handleNewProject}
               onOpenFile={handleOpenFileTrigger}
+              onCollaborate={() => setModal({ type: 'collaborator' })}
               onOpenRecent={handleOpenRecent}
               onRemoveRecent={handleRemoveRecent}
               onExportRecentComplete={(entry) =>
@@ -2727,8 +2730,23 @@ export default function App() {
           onClose={() => setModal({ type: 'none' })}
         />
       )}
+      {modal.type === 'collaborator' && (
+        <CollaboratorDialog
+          onOpen={(pack, me, link) => {
+            rememberOpened(pack.id, link);
+            startReview(pack, me);
+          }}
+          onReturned={(raw) => setModal({ type: 'unpack', raw })}
+          onWifi={(me) => setModal({ type: 'wifi', me: me || rt.someone, sending: null, join: true })}
+          onFile={() => {
+            setModal({ type: 'none' });
+            handleOpenFileTrigger();
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
       {modal.type === 'wifi' && (
-        <WifiDialog me={modal.me} sending={modal.sending} onReceive={(raw, received) => setModal({ type: 'unpack', raw, received })} onClose={() => setModal({ type: 'none' })} />
+        <WifiDialog me={modal.me} sending={modal.sending} join={modal.join} onReceive={(raw, received) => setModal({ type: 'unpack', raw, received })} onClose={() => setModal({ type: 'none' })} />
       )}
       {modal.type === 'unpack' && (
         <UnpackDialog raw={modal.raw} find={findReturned} onOpen={(pack, me) => { if (modal.received) dropReceived(modal.received); if (modal.link) rememberOpened(pack.id, modal.link); startReview(pack, me); }} onImport={(pack) => { if (modal.received) dropReceived(modal.received); if (modal.returned) markTaken(modal.returned); bringReturn(pack); }} onClose={() => setModal({ type: 'none' })} />

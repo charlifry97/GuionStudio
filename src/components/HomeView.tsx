@@ -3,6 +3,7 @@ import appIcon from '../assets/icono.svg';
 import {
   FilePlus2,
   FolderOpen,
+  Users,
   Download,
   PackageOpen,
   X,
@@ -22,6 +23,8 @@ interface HomeViewProps {
   onSelectRecent: (id: string | null) => void;
   onNewProject: () => void;
   onOpenFile: (sourceEl?: HTMLElement | null) => void;
+  /** Entrar en el guion de otra persona con un enlace o por wifi */
+  onCollaborate: () => void;
   onOpenRecent: (entry: RecentProjectEntry, sourceEl?: HTMLElement | null) => void;
   onRemoveRecent: (id: string) => void;
   onExportRecentComplete: (entry: RecentProjectEntry) => void;
@@ -55,6 +58,7 @@ export function HomeView({
   onSelectRecent,
   onNewProject,
   onOpenFile,
+  onCollaborate,
   onOpenRecent,
   onRemoveRecent,
   onExportRecentComplete,
@@ -126,17 +130,17 @@ export function HomeView({
         <div className="gs-hero-float">
         <section
           ref={heroRef}
-          className="gs-hero rounded-2xl p-8 md:p-10 text-[#f7f7f4] flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6 md:gap-10"
+          className="gs-hero rounded-2xl p-8 md:p-10 text-[#f7f7f4] flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6"
         >
           <div className="min-w-0 flex-1">
           <h1 className="font-display text-4xl md:text-[46px] font-bold tracking-tight leading-tight text-balance">
             GuionStudio
           </h1>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={onNewProject}
-              className="gs-press group h-12 sm:h-[52px] px-7 rounded-xl bg-[#f0efe9] text-[#171b22] text-[15px] font-semibold hover:bg-white hover:shadow-md hover:-translate-y-0.5 inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="gs-press group h-12 sm:h-[52px] px-5 rounded-xl bg-[#f0efe9] text-[#171b22] text-[15px] font-semibold hover:bg-white hover:shadow-md hover:-translate-y-0.5 inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FilePlus2 className="w-5 h-5 transition-transform duration-200 group-hover:rotate-[-6deg] group-hover:scale-110" />
               <span>{t.home.newScript}</span>
@@ -144,10 +148,14 @@ export function HomeView({
             <button
               type="button"
               onClick={(e) => onOpenFile(e.currentTarget)}
-              className="gs-press group h-12 sm:h-[52px] px-7 rounded-xl border border-white/25 text-[#f7f7f4] text-[15px] font-medium hover:bg-white/12 hover:-translate-y-0.5 inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="gs-press group h-12 sm:h-[52px] px-5 rounded-xl border border-white/25 text-[#f7f7f4] text-[15px] font-medium hover:bg-white/12 hover:-translate-y-0.5 inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FolderOpen className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />
               <span>{t.home.openProject}</span>
+            </button>
+            <button type="button" onClick={onCollaborate} className="gs-press group h-12 sm:h-[52px] px-5 rounded-xl border border-white/25 text-[#f7f7f4] text-[15px] font-medium hover:bg-white/12 hover:-translate-y-0.5 inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer">
+              <Users className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />
+              <span>{REVIEW_DICT[lang].collaborator.button}</span>
             </button>
           </div>
           </div>
