@@ -403,9 +403,11 @@ export async function androidFolderRequest(request: Record<string, string>): Pro
     // desde que se abrió (la sincronización, otra app), no se pisa.
     const target = folder.inside(request.path ?? '');
     const info = target ? await folder.exists(target) : null;
-    if (!info || info.type !== 'file') throw new Error('El archivo ya no existe');
+    // «create»: archivo nuevo con ese nombre exacto, sin pisar otro que haya aparecido
+    if (request.create && target ? info : !info || info.type !== 'file')
+      throw new Error(request.create && info ? 'changed: el archivo ha cambiado desde que se abrió' : 'El archivo ya no existe');
     const expected = Number(request.mtime) || 0;
-    if (expected && Math.abs((Number(info.mtime) || 0) - expected) > 2000)
+    if (info && expected && Math.abs((Number(info.mtime) || 0) - expected) > 2000)
       throw new Error('changed: el archivo ha cambiado desde que se abrió');
     await folder.write(target, request.data ?? '');
     extra.saved = target;

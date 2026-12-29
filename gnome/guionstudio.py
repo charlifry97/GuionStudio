@@ -1228,7 +1228,11 @@ def folders_request(
         # Actualiza el archivo abierto en lugar de crear otra versión. Si alguien lo ha
         # cambiado desde que se abrió (otra app, la sincronización), no se pisa.
         target = inside(request.get("path", ""))
-        if target == root or not target.is_file():
+        if request.get("create"):
+            # Archivo nuevo con ese nombre exacto; si mientras tanto ha aparecido otro, no se pisa
+            if target.exists():
+                raise ValueError("changed: el archivo ha cambiado desde que se abrió")
+        elif target == root or not target.is_file():
             raise ValueError("El archivo ya no existe")
         expected = int(request.get("mtime") or 0)
         if expected and abs(int(target.stat().st_mtime * 1000) - expected) > 2000:

@@ -54,6 +54,14 @@ it.each(['../x.gscopia', 'a/b.gscopia', '.x.gscopia', 'x.guion', ''])('rechaza e
     await expect(ask(action, { name, data: btoa('x') })).rejects.toThrow('Nombre de copia no válido');
 });
 
+it('crea un archivo con su nombre exacto, y no pisa el que haya', async () => {
+  const at = { path: 'La casa.guion', data: btoa('uno') };
+  await expect(ask('overwrite', at)).rejects.toThrow('ya no existe');
+  expect((await ask('overwrite', { ...at, create: '1' })).saved).toBe('La casa.guion');
+  await expect(ask('overwrite', { ...at, data: btoa('dos'), create: '1' })).rejects.toThrow('changed:');
+  expect(files.get('GuionStudio/La casa/Carpeta madre/La casa.guion')).toBe(btoa('uno'));
+});
+
 it('avisa si la copia ya no existe', async () => {
   await expect(ask('backup-read', { name: 'a.gscopia' })).rejects.toThrow('ya no existe');
 });

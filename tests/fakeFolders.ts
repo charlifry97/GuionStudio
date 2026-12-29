@@ -8,13 +8,25 @@ export interface FakeFolders {
   fail: Set<string>;
 }
 
+let clock = 1000;
+
 export function fakeFolders(): FakeFolders {
   const disk: FakeFolders = { backups: new Map(), files: new Map(), calls: [], fail: new Set() };
   const answer = (r: Record<string, string>) => {
     disk.calls.push(r.action);
     if (disk.fail.has(r.action)) throw new Error('Disco lleno');
-    if (!r.action.startsWith('backup-')) throw new Error('Acción desconocida');
     const extra: Record<string, unknown> = {};
+    if (r.action === 'read' || r.action === 'overwrite') {
+      const file = disk.files.get(r.path);
+      if (r.action === 'overwrite') {
+        if (r.create ? file : file && Number(r.mtime) && file.mtime !== Number(r.mtime)) throw new Error('changed: el archivo ha cambiado desde que se abrió');
+        if (!r.create && !file) throw new Error('El archivo ya no existe');
+        disk.files.set(r.path, { data: r.data, mtime: ++clock });
+      } else if (!file) throw new Error('El archivo ya no existe');
+      else extra.data = file.data;
+      return { root: '/x/Carpeta madre', entries: [], notice: '', saved: r.path, mtime: disk.files.get(r.path)!.mtime, ...extra };
+    }
+    if (!r.action.startsWith('backup-')) throw new Error('Acción desconocida');
     if (r.action !== 'backup-list') {
       if (!/^(?!\.)[\w .-]+\.gscopia$/.test(r.name)) throw new Error('Nombre de copia no válido');
       if (r.action === 'backup-save') disk.backups.set(r.name, r.data);

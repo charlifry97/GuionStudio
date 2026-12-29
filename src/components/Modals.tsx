@@ -791,11 +791,14 @@ export function ExportPartialModal({
 
 export function ExportCompleteModal({
   project,
+  onSaveProject,
   onDone,
   onError,
   onClose,
 }: {
   project: GuionProjectFile;
+  /** Guarda el .guion en la Carpeta madre (app instalada) */
+  onSaveProject: () => Promise<void>;
   onDone: (fileName: string) => void;
   onError: (msg: string) => void;
   onClose: () => void;
@@ -811,7 +814,7 @@ export function ExportCompleteModal({
   const handleExport = async () => {
     setBusy(true);
     try {
-      const zipName = await exportCompletePackageZip(project, fmt);
+      const zipName = await exportCompletePackageZip(project, fmt, onSaveProject);
       onDone(zipName);
       onClose();
     } catch (err) {

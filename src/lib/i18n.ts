@@ -426,6 +426,12 @@ export interface Translations {
     shortcutsUpdated: string;
     recovered: (name: string) => string;
     uiLangChanged: (langName: string) => string;
+    cardsLost: string;
+    cardsRecover: string;
+    cardsWithout: string;
+    cardsRecovered: string;
+    backupFailed: (reason: string) => string;
+    projectFileFailed: (reason: string) => string;
   };
 }
 
@@ -968,6 +974,12 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcutsUpdated: 'Atajos de teclado actualizados.',
       recovered: (name) => `Se recuperó «${name}».`,
       uiLangChanged: (langName) => `Idioma de la interfaz cambiado a ${langName}.`,
+      cardsLost: 'Este proyecto tenía fichas que ya no están. ¿Las recuperas?',
+      cardsRecover: 'Recuperar',
+      cardsWithout: 'Seguir sin ellas',
+      cardsRecovered: 'Fichas recuperadas.',
+      backupFailed: (reason) => `No se pudo hacer la copia de seguridad: ${reason}`,
+      projectFileFailed: (reason) => `El proyecto no se guardó en la Carpeta madre: ${reason}`,
     },
   },
 
@@ -1506,6 +1518,12 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcutsUpdated: 'Keyboard shortcuts updated.',
       recovered: (name) => `Recovered “${name}”.`,
       uiLangChanged: (langName) => `Interface language switched to ${langName}.`,
+      cardsLost: 'This project had scene cards that are now missing. Recover them?',
+      cardsRecover: 'Recover',
+      cardsWithout: 'Continue without them',
+      cardsRecovered: 'Scene cards recovered.',
+      backupFailed: (reason) => `Could not make the backup copy: ${reason}`,
+      projectFileFailed: (reason) => `The project was not saved in the main folder: ${reason}`,
     },
   },
 
@@ -2046,6 +2064,12 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcutsUpdated: 'Raccourcis clavier mis à jour.',
       recovered: (name) => `« ${name} » récupéré.`,
       uiLangChanged: (langName) => `Langue de l’interface changée en ${langName}.`,
+      cardsLost: 'Ce projet avait des fiches de scène qui ont disparu. Les récupérer ?',
+      cardsRecover: 'Récupérer',
+      cardsWithout: 'Continuer sans elles',
+      cardsRecovered: 'Fiches récupérées.',
+      backupFailed: (reason) => `Impossible de faire la copie de sécurité : ${reason}`,
+      projectFileFailed: (reason) => `Le projet n’a pas été enregistré dans le dossier principal : ${reason}`,
     },
   },
 
@@ -2586,6 +2610,12 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       shortcutsUpdated: 'Atalhos de teclado atualizados.',
       recovered: (name) => `“${name}” recuperado.`,
       uiLangChanged: (langName) => `Idioma da interface alterado para ${langName}.`,
+      cardsLost: 'Este projeto tinha fichas de cena que já não estão. Recuperá-las?',
+      cardsRecover: 'Recuperar',
+      cardsWithout: 'Continuar sem elas',
+      cardsRecovered: 'Fichas recuperadas.',
+      backupFailed: (reason) => `Não foi possível fazer a cópia de segurança: ${reason}`,
+      projectFileFailed: (reason) => `O projeto não foi guardado na pasta principal: ${reason}`,
     },
   },
 };

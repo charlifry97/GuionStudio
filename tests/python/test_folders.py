@@ -34,5 +34,22 @@ class Folders(unittest.TestCase):
             self.ask("overwrite", path=saved["saved"], data=b64("dos"), mtime=str(saved["mtime"] - 60000))
 
 
+    def test_crear_con_nombre_exacto(self):
+        root = self.base / "La casa" / "Carpeta madre"
+        root.mkdir(parents=True)
+        # La 3.3 dejaba versiones numeradas: no deben cambiar el nombre del proyecto
+        (root / "La casa_v2.guion").write_text("viejo")
+        reply = self.ask("overwrite", path="La casa.guion", data=b64("uno"), create="1")
+        self.assertEqual(reply["saved"], "La casa.guion")
+        self.assertEqual((root / "La casa.guion").read_text(), "uno")
+        with self.assertRaisesRegex(ValueError, "^changed:"):
+            self.ask("overwrite", path="La casa.guion", data=b64("dos"), create="1")
+        self.assertEqual((root / "La casa.guion").read_text(), "uno")
+
+    def test_sin_create_no_crea(self):
+        with self.assertRaisesRegex(ValueError, "ya no existe"):
+            self.ask("overwrite", path="La casa.guion", data=b64("uno"))
+
+
 if __name__ == "__main__":
     unittest.main()
