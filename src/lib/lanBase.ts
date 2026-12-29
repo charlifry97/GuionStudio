@@ -5,7 +5,8 @@
 // Solo quedan fuera los ajustes propios de cada pantalla (zoom y ancho de los paneles)
 // y los datos del emparejamiento.
 import { MAX_RECENT_PROJECTS } from './constants';
-import type { RecentProjectEntry, RecoveryEntry } from '../types/guion';
+import { mergeProjects, sameProject, type Side } from './merge';
+import type { GuionProjectFile, RecentProjectEntry, RecoveryEntry } from '../types/guion';
 
 const RECENT_KEY = 'guionstudio.recent.v1';
 const RECOVERY_KEY = 'guionstudio.recovery.v1';
@@ -229,12 +230,20 @@ export function planBase(source: Base, target: Base, removeExtra: boolean): Base
   };
 }
 
+export interface BaseMerge {
+  /** Cómo quedaron los proyectos la última vez, por nombre */
+  base?: Record<string, GuionProjectFile>;
+  /** Lo ya juntado desde las Carpetas madre: aquí se usa el mismo resultado */
+  merged?: { a: GuionProjectFile; b: GuionProjectFile; project: GuionProjectFile }[];
+  sides: { a: Side; b: Side };
+}
+
 /**
- * Sincronización total: junta las dos bases y de cada proyecto, borrador o ajuste
- * se queda con la versión más reciente. El resultado se guarda en los dos equipos,
- * así que los dos quedan iguales. Nunca se borra nada.
+ * Sincronización total: junta las dos bases. Los proyectos distintos se mezclan escena por
+ * escena; de cada borrador o ajuste queda la versión más reciente. El resultado se guarda
+ * en los dos equipos, así que los dos quedan iguales. Nunca se borra nada.
  */
-export function mergeBase(phone: Base, pc: Base): { plan: BasePlan; toPhone: BaseChange[]; toPc: BaseChange[] } {
+export function mergeBase(phone: Base, pc: Base, how: BaseMerge): { plan: BasePlan; toPhone: BaseChange[]; toPc: BaseChange[] } {
   const toPhone: BaseChange[] = [];
   const toPc: BaseChange[] = [];
   let same = 0;
@@ -245,7 +254,10 @@ export function mergeBase(phone: Base, pc: Base): { plan: BasePlan; toPhone: Bas
     key: (x: T) => string,
     at: (x: T) => number,
     kind: BaseChange['kind'],
-    label: (x: T) => string
+    label: (x: T) => string,
+    /** Junta las dos en vez de quedarse con una; null: son cosas distintas y se quedan las dos */
+    join?: (x: T, y: T) => T | null,
+    rename?: (older: T, from: string) => T
   ) => {
     const out = new Map<string, T>();
     const fromB = new Map(b.map((x) => [key(x), x]));
@@ -257,6 +269,20 @@ export function mergeBase(phone: Base, pc: Base): { plan: BasePlan; toPhone: Bas
       } else if (fingerprint(x) === fingerprint(y)) {
         out.set(key(x), x);
         same += 1;
+      } else if (join) {
+        const both = join(x, y);
+        if (both) {
+          out.set(key(x), both);
+          if (fingerprint(both) !== fingerprint(y)) toPc.push({ kind, name: label(x), isNew: false, olderThanTarget: false });
+          if (fingerprint(both) !== fingerprint(x)) toPhone.push({ kind, name: label(y), isNew: false, olderThanTarget: false });
+        } else {
+          const [newer, older, from] = at(x) >= at(y) ? [x, y, how.sides.b.from] : [y, x, how.sides.a.from];
+          const other = rename!(older, from);
+          out.set(key(x), newer);
+          out.set(key(other), other);
+          (newer === x ? toPc : toPhone).push({ kind, name: label(newer), isNew: true, olderThanTarget: false });
+          (newer === x ? toPhone : toPc).push({ kind, name: label(older), isNew: true, olderThanTarget: false });
+        }
       } else if (at(x) >= at(y)) {
         out.set(key(x), x);
         toPc.push({ kind, name: label(x), isNew: false, olderThanTarget: false });
@@ -273,7 +299,22 @@ export function mergeBase(phone: Base, pc: Base): { plan: BasePlan; toPhone: Bas
     return [...out.values()].sort((x, y) => at(y) - at(x));
   };
 
-  const allRecent = merge(phone.recent, pc.recent, projectKey, (r) => r.updatedAt, 'proyecto', (r) => r.title || r.name);
+  const joinRecent = (x: RecentProjectEntry, y: RecentProjectEntry): RecentProjectEntry | null => {
+    const [a, b] = [x.project, y.project];
+    if (a.project_id && b.project_id && a.project_id !== b.project_id) return null;
+    const base = how.base?.[projectKey(x)] ?? null;
+    const known = (p: GuionProjectFile, side: GuionProjectFile) => sameProject(p, side) || (base !== null && sameProject(p, base));
+    const done = how.merged?.find((m) => known(a, m.a) && known(b, m.b));
+    const at = { a: { ...how.sides.a, at: x.updatedAt }, b: { ...how.sides.b, at: y.updatedAt } };
+    const project = done?.project ?? mergeProjects(base, a, b, at).project;
+    return { ...(x.updatedAt >= y.updatedAt ? x : y), project };
+  };
+  const renameRecent = (r: RecentProjectEntry, from: string): RecentProjectEntry => {
+    const dot = r.name.lastIndexOf('.');
+    const [stem, ext] = dot > 0 ? [r.name.slice(0, dot), r.name.slice(dot)] : [r.name, ''];
+    return { ...r, id: `${r.id}-${from}`, name: `${stem} (${from})${ext}` };
+  };
+  const allRecent = merge(phone.recent, pc.recent, projectKey, (r) => r.updatedAt, 'proyecto', (r) => r.title || r.name, joinRecent, renameRecent);
   const recent = allRecent.slice(0, MAX_RECENT_PROJECTS);
   const dropped = allRecent.slice(MAX_RECENT_PROJECTS).map((r) => r.title || r.name);
   const recovery = merge(phone.recovery, pc.recovery, (r) => r.id, (r) => r.savedAt, 'borrador', (r) => r.title || 'Sin título').slice(
@@ -312,3 +353,21 @@ export function mergeBase(phone: Base, pc: Base): { plan: BasePlan; toPhone: Bas
 }
 
 export const baseIsEmpty = (p: BasePlan) => !p.changes.length && !p.removed.length && !p.words;
+
+/** Lo que llega del móvil al PC, sin perder lo que haya cambiado aquí desde que se le dio la base */
+export function mergeIncoming(served: Base, now: Base, incoming: Base): Base {
+  const before = new Map(served.recent.map((r) => [projectKey(r), r]));
+  const recent = [...incoming.recent];
+  for (const mine of now.recent) {
+    const old = before.get(projectKey(mine));
+    if (old && fingerprint(old.project) === fingerprint(mine.project)) continue;
+    const i = recent.findIndex((r) => projectKey(r) === projectKey(mine));
+    if (i < 0) recent.push(mine);
+    else {
+      const sides = { a: { from: loadIdentity().device || 'Este equipo', at: mine.updatedAt }, b: { from: 'Móvil', at: recent[i].updatedAt } };
+      const project = mergeProjects(old?.project ?? null, mine.project, recent[i].project, sides).project;
+      recent[i] = { ...recent[i], project, updatedAt: Math.max(mine.updatedAt, recent[i].updatedAt) };
+    }
+  }
+  return { ...incoming, recent: recent.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_RECENT_PROJECTS) };
+}
