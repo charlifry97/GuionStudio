@@ -22,9 +22,11 @@ Editor de guiones audiovisuales en español, libre y sin conexión, para Windows
 - **Formato profesional sin pelearte con él.** Escribe y la página se coloca sola: escenas numeradas, personajes, diálogos, acotaciones y transiciones con su sangría y su color.
 - **La estructura siempre a la vista.** Actos, secuencias y escenas en tarjetas que puedes **arrastrar** para reordenar la historia. Un botón «Numerar» vuelve a poner en orden los números.
 - **De la idea al guion en un mismo sitio.** Logline, storyline, sinopsis y argumento en el espacio **Historia**; el guion en **Guion**; fotos y vídeos de referencia en **Medias**.
+- **Escenas y personajes que puedes mover y pensar.** El **Tablero** ordena las escenas en tarjetas, y cada personaje tiene su ficha y su sitio en el **modelo actancial**.
+- **Tu tutor comenta, tú decides.** En **Colaboración** envías el guion por enlace, en un archivo o por wifi, y aceptas o rechazas cada propuesta.
 - **Todo tu proyecto ordenado.** La **Carpeta madre** crea las carpetas de producción en `Documentos/GuionStudio/<proyecto>` y guarda cada versión (`_v1`, `_v2`…) sin pisar nada.
 - **Funciona con lo que ya usas.** Importa y exporta Final Draft (.fdx), Word, PDF, HTML, RTF, Fountain y texto, con sus resaltados.
-- **PC y móvil, sincronizados por wifi.** Sin internet ni cuentas: el móvil crea su punto de acceso, el PC se conecta y los dos quedan iguales.
+- **PC y móvil, sincronizados por wifi.** Sin internet ni cuentas: el móvil crea su punto de acceso, el PC se conecta y se junta lo que has escrito en los dos.
 
 ## Un vistazo
 
@@ -56,7 +58,11 @@ La misma app, pensada para el dedo: paneles que se abren deslizando desde el bor
 - **Historia**: logline, storyline, sinopsis y argumento, con exportación a Word.
 - **Medias**: fotos y vídeos de la carpeta Referencias, con miniaturas ligeras y visor con anterior/siguiente.
 - **Carpeta madre**: estructura de producción, versiones ordenadas por posición (arrastra para cambiar el número), edición de datos del archivo y papelera.
-- **Sincronización LAN total**: proyectos, borradores, diccionario y ajustes; de cada cosa gana la versión más reciente; puedes elegir qué carpetas se trasladan (por ejemplo, dejar fuera Referencias).
+- **Sincronización LAN total**: proyectos, borradores, diccionario y ajustes; los cambios hechos en los dos lados se juntan escena por escena y, si coinciden en la misma, eliges tú; puedes elegir qué carpetas se trasladan (por ejemplo, dejar fuera Referencias).
+- **Tablero**: escenas en tarjetas que reordenan el guion, con resumen, color y estado, y «Sin colocar» para las ideas sueltas.
+- **Personajes**: ficha de cada uno, a un clic desde su nombre en el guion, y uno o varios **modelos actanciales**.
+- **Colaboración**: comentarios, propuestas de cambio y devolución de la revisión, por enlace, archivo (con contraseña si quieres) o wifi. Con el botón **Colaborador** de Inicio se abre lo que te envían.
+- **Copias de seguridad** automáticas antes de cada cambio delicado.
 - **Importar / exportar**: Final Draft, Word, PDF, HTML, RTF, Fountain, texto y proyecto completo en ZIP.
 - **Interfaz** en español, inglés, francés y portugués; temas claro, oscuro o del sistema.
 
@@ -66,27 +72,27 @@ La misma app, pensada para el dedo: paneles que se abren deslizando desde el bor
 
 Descarga `GuionStudio-windows-setup.exe` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest), ábrelo y sigue el instalador: crea el acceso en el menú Inicio (y, si quieres, en el escritorio). Es la misma app del PC, con la Carpeta madre en **Documentos › GuionStudio** y la Sincronización LAN haciendo de «PC».
 
-El instalador no va firmado con un certificado de pago, así que la primera vez Windows SmartScreen muestra «Windows protegió su PC»: pulsa **Más información › Ejecutar de todas formas**. El instalador añade una regla al cortafuegos de Windows para la Sincronización LAN (puerto 47831, solo desde la red local) y la quita al desinstalar.
+El instalador no va firmado con un certificado de pago, así que la primera vez Windows SmartScreen muestra «Windows protegió su PC»: pulsa **Más información › Ejecutar de todas formas**. El instalador añade una regla al cortafuegos de Windows para la Sincronización LAN y para colaborar por wifi (puertos 47831 y 47832, solo desde la red local) y la quita al desinstalar.
 
 ### Linux (Ubuntu, Debian y derivados con GNOME)
 
-Descarga `guionstudio_3.3.0_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
+Descarga `guionstudio_4.0.0_all.deb` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest) e instálalo:
 
 ```bash
-sudo apt install ./guionstudio_3.3.0_all.deb
+sudo apt install ./guionstudio_4.0.0_all.deb
 ```
 
 ### Android
 
-Descarga `GuionStudio-3.3.0-debug.apk` desde [Releases de la versión Android](https://github.com/charlifry97/guionstudio-android/releases/latest), ábrelo en el móvil y permite instalar apps de origen desconocido. La primera vez, en la Carpeta madre pulsa «Usar Documentos/GuionStudio» para guardar tus proyectos donde puedas verlos.
+Descarga `GuionStudio-4.0.0-debug.apk` desde [Releases de la versión Android](https://github.com/charlifry97/guionstudio-android/releases/latest), ábrelo en el móvil y permite instalar apps de origen desconocido. La primera vez, en la Carpeta madre pulsa «Usar Documentos/GuionStudio» para guardar tus proyectos donde puedas verlos.
 
 ### Mac (Apple Silicon e Intel)
 
-Descarga `GuionStudio-3.3.0-mac-apple-silicon.dmg` (Mac con chip M1 o posterior) o `GuionStudio-3.3.0-mac-intel.dmg` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest), ábrelo y arrastra GuionStudio a Aplicaciones. Es la misma app del PC, sin Xcode. La primera vez macOS avisa de que no puede comprobar el desarrollador: intenta abrirla, y en **Ajustes del Sistema › Privacidad y seguridad** pulsa **Abrir igualmente**.
+Descarga `GuionStudio-4.0.0-mac-apple-silicon.dmg` (Mac con chip M1 o posterior) o `GuionStudio-4.0.0-mac-intel.dmg` desde [Releases](https://github.com/charlifry97/GuionStudio/releases/latest), ábrelo y arrastra GuionStudio a Aplicaciones. Es la misma app del PC, sin Xcode. La primera vez macOS avisa de que no puede comprobar el desarrollador: intenta abrirla, y en **Ajustes del Sistema › Privacidad y seguridad** pulsa **Abrir igualmente**.
 
 ### iPhone y iPad
 
-Descarga `GuionStudio-Apple-3.3.0-Xcode.zip` desde [Releases de la versión Apple](https://github.com/charlifry97/guionstudio-apple/releases/latest), ábrelo en un Mac con Xcode, elige tu cuenta de Apple (la gratuita sirve) y pulsa ▶ con tu iPhone o iPad como destino. Instrucciones completas en su [LEEME](https://github.com/charlifry97/guionstudio-apple/blob/main/LEEME.md).
+Descarga `GuionStudio-Apple-4.0.0-Xcode.zip` desde [Releases de la versión Apple](https://github.com/charlifry97/guionstudio-apple/releases/latest), ábrelo en un Mac con Xcode, elige tu cuenta de Apple (la gratuita sirve) y pulsa ▶ con tu iPhone o iPad como destino. Instrucciones completas en su [LEEME](https://github.com/charlifry97/guionstudio-apple/blob/main/LEEME.md).
 
 ## Sincronizar el móvil y el PC
 
@@ -95,12 +101,21 @@ Descarga `GuionStudio-Apple-3.3.0-Xcode.zip` desde [Releases de la versión Appl
 3. En el móvil, abre **Sincronización LAN**, elige tu PC y escribe el código (los dos con el mismo nombre de autor).
 4. Elige **Sincronización total** (o una sola dirección), las carpetas que quieres trasladar, revisa los cambios y pulsa **Sincronizar ahora**.
 
-Nada sale de tu red: no hay servidores, cuentas ni internet. Si tienes el cortafuegos de Ubuntu activo, permite los puertos de GuionStudio solo para redes locales (47831 para sincronizar tus equipos; 47832 para «Colaborar por wifi»):
+Al sincronizar nada sale de tu red: no hay servidores, cuentas ni internet. Si tienes el cortafuegos de Ubuntu activo, permite los puertos de GuionStudio solo para redes locales (47831 para sincronizar tus equipos; 47832 para «Colaborar por wifi»):
 
 ```bash
 sudo ufw allow from 192.168.0.0/16 to any port 47831,47832 proto tcp
 sudo ufw allow from 10.0.0.0/8 to any port 47831,47832 proto tcp
 ```
+
+## Revisar un guion con otra persona
+
+1. En **Colaboración**, pulsa **Empaquetar para revisar…**, elige qué incluyes y si la otra persona puede solo comentar o también proponer cambios.
+2. Envíalo como prefieras: **enlace**, **archivo** o **por wifi**.
+3. La otra persona pulsa **Colaborador** en Inicio y pega el enlace. Si no tiene GuionStudio, el enlace se abre en el navegador y desde ahí puede comentar.
+4. Cuando vuelve la revisión, decides cambio a cambio. Tu guion no se toca hasta que aceptas.
+
+El enlace es opcional. El paquete se cifra en tu equipo y espera como mucho 14 días en un [buzón](buzon/README.md) que no puede leerlo: la llave va en el propio enlace. Quien tenga el enlace puede abrirlo, así que envíalo solo a quien deba leerlo (o añade una contraseña).
 
 ## Desarrollo
 

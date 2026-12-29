@@ -53,7 +53,7 @@ export function ReviewView({
   notify: Notify;
   /** Botones propios de cada sitio: empaquetar, devolver… */
   actions?: ReactNode;
-  /** Enviar, recibir…: la cabecera del espacio «Asesorías» */
+  /** Enviar, recibir…: la cabecera del espacio «Colaboración» */
   tools?: ReactNode;
   onBack?: () => void;
 }) {

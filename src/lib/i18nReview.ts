@@ -4,7 +4,7 @@ import type { UILanguage } from '../types/guion';
 const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
 
 const es = {
-  space: 'Asesorías',
+  space: 'Colaboración',
   spaceHint: 'Manda el guion a tu tutor o a quien colabore contigo, y decide aquí qué aceptas de lo que te devuelvan.',
   homeHint: 'Abre el guion que te han mandado para revisar, o una revisión que te devuelven.',
   collaborator: {
@@ -106,7 +106,7 @@ const es = {
   mail: 'Escribir correo',
   whatsapp: 'Abrir WhatsApp',
   mailSubject: (x: string) => `Guion para revisar: ${x}`,
-  mailBody: (f: string) => `Te mando el guion en el archivo adjunto (${f}). Se abre con GuionStudio: en Inicio, Asesorías › Desempaquetar.`,
+  mailBody: (f: string) => `Te mando el guion en el archivo adjunto (${f}). Se abre con GuionStudio: en Inicio, Colaboración › Desempaquetar.`,
   backSubject: (x: string) => `Revisión de «${x}»`,
   close: 'Cerrar',
   failed: 'No se pudo guardar el paquete.',
@@ -220,7 +220,7 @@ const es = {
 export type ReviewText = typeof es;
 
 const en: ReviewText = {
-  space: 'Reviews', spaceHint: 'Send the script to your tutor or a collaborator, and decide here what to accept from what they return.', homeHint: 'Open a script someone sent you to review, or a review returned to you.',
+  space: 'Collaboration', spaceHint: 'Send the script to your tutor or a collaborator, and decide here what to accept from what they return.', homeHint: 'Open a script someone sent you to review, or a review returned to you.',
   collaborator: { button: 'Collaborator', title: 'Join as a collaborator', intro: 'Paste the link you received and the script opens ready to work on.', link: 'Link', ifAny: 'if it has one', open: 'Open the script', opening: 'Opening…', other: 'No link?', wifi: 'Over wifi (LAN)…', wifiHint: 'Over wifi, find the other person’s device and type the code shown on their screen.', file: 'I have a file…' },
   title: 'Comments and review', leave: 'Exit', roles: { own: 'Yours', tutor: 'Tutoring', collab: 'Collaboration', hint: { own: 'It is yours and is on this device', tutor: (w) => `${w}’s script: you comment as a tutor`, collab: (w) => `${w}’s script: you collaborate and can suggest changes` } }, pack: 'Pack…', unpack: 'Unpack…', menuPack: 'Pack for review…', menuUnpack: 'Unpack…',
   comment: 'Comment', general: 'General comment', generalTitle: 'About the whole script', noPlace: 'No longer have a place in the script', writeComment: 'Write your comment',
@@ -243,7 +243,7 @@ const en: ReviewText = {
   parts: { story: 'The story', people: 'Characters and models', cards: 'Scene cards', comments: 'Existing comments' }, noMedia: 'Photos and videos in Media are not included.', message: 'Message', password: 'Password',
   passwordHint: 'Send it some other way. If it is lost, the pack cannot be opened.', service: 'The file goes through whatever service you use to send it (WhatsApp, your email…). With a password, that service cannot read it.',
   saveFile: 'Save pack', share: 'Share…', saved: (f) => `Pack saved: ${f}`, dragIt: 'Its folder is now open. Drag the file into your email or chat.', attachIt: 'Attach that file to your email or chat.', mail: 'Write email', whatsapp: 'Open WhatsApp',
-  mailSubject: (x) => `Script to review: ${x}`, mailBody: (f) => `The script is in the attached file (${f}). Open it with GuionStudio: on the Home tab, Reviews › Unpack.`, backSubject: (x) => `Review of “${x}”`, close: 'Close', failed: 'The pack could not be saved.',
+  mailSubject: (x) => `Script to review: ${x}`, mailBody: (f) => `The script is in the attached file (${f}). Open it with GuionStudio: on the Home tab, Collaboration › Unpack.`, backSubject: (x) => `Review of “${x}”`, close: 'Close', failed: 'The pack could not be saved.',
   openTitle: 'Unpack', notPack: 'That file is not a GuionStudio pack.', newer: 'This pack comes from a newer version of GuionStudio. Update the program to open it.', askPassword: 'This pack has a password. Ask whoever sent it to you.', badPassword: 'That is not the password.', open: 'Open',
   sentBy: (w) => `${w || 'Someone'} is sending you this script to review.`, openReview: 'Start reviewing', returnedBy: (w) => `${w || 'Someone'} is returning your reviewed script.`,
   brings: (c, p) => (c || p ? `It brings ${[c && n(c, 'comment', 'comments'), p && n(p, 'suggested change', 'suggested changes')].filter(Boolean).join(' and ')}.` : 'It brings nothing new.'),
@@ -335,7 +335,7 @@ const en: ReviewText = {
 };
 
 const fr: ReviewText = {
-  space: 'Conseils', spaceHint: 'Envoyez le scénario à votre tuteur ou à un collaborateur, et décidez ici de ce que vous acceptez de leurs retours.', homeHint: 'Ouvrez un scénario reçu pour révision, ou une révision qui vous est renvoyée.',
+  space: 'Collaboration', spaceHint: 'Envoyez le scénario à votre tuteur ou à un collaborateur, et décidez ici de ce que vous acceptez de leurs retours.', homeHint: 'Ouvrez un scénario reçu pour révision, ou une révision qui vous est renvoyée.',
   collaborator: { button: 'Collaborateur', title: 'Entrer comme collaborateur', intro: 'Collez le lien reçu et le scénario s’ouvre, prêt à travailler.', link: 'Lien', ifAny: 's’il y en a un', open: 'Ouvrir le scénario', opening: 'Ouverture…', other: 'Pas de lien ?', wifi: 'Par wifi (LAN)…', wifiHint: 'Par wifi, cherchez l’appareil de l’autre personne et saisissez le code affiché sur son écran.', file: 'J’ai un fichier…' },
   title: 'Commentaires et révision', leave: 'Quitter', roles: { own: 'À vous', tutor: 'Tutorat', collab: 'Collaboration', hint: { own: 'Il est à vous et se trouve sur cet appareil', tutor: (w) => `Scénario de ${w} : vous le commentez en tutorat`, collab: (w) => `Scénario de ${w} : vous collaborez et pouvez proposer des changements` } }, pack: 'Empaqueter…', unpack: 'Dépaqueter…', menuPack: 'Empaqueter pour révision…', menuUnpack: 'Dépaqueter…',
   comment: 'Commenter', general: 'Commentaire général', generalTitle: 'Sur tout le scénario', noPlace: 'N’ont plus de place dans le scénario', writeComment: 'Écrivez votre commentaire',
@@ -358,7 +358,7 @@ const fr: ReviewText = {
   parts: { story: 'L’histoire', people: 'Personnages et modèles', cards: 'Fiches de scène', comments: 'Les commentaires existants' }, noMedia: 'Les photos et vidéos de Médias ne sont pas incluses.', message: 'Message', password: 'Mot de passe',
   passwordHint: 'Envoyez-le par un autre moyen. S’il est perdu, le paquet ne peut pas être ouvert.', service: 'Le fichier passe par le service utilisé pour l’envoyer (WhatsApp, votre messagerie…). Avec un mot de passe, ce service ne peut pas le lire.',
   saveFile: 'Enregistrer le paquet', share: 'Partager…', saved: (f) => `Paquet enregistré : ${f}`, dragIt: 'Son dossier est ouvert. Glissez le fichier dans votre e-mail ou votre discussion.', attachIt: 'Joignez ce fichier à votre e-mail ou votre discussion.', mail: 'Écrire un e-mail', whatsapp: 'Ouvrir WhatsApp',
-  mailSubject: (x) => `Scénario à réviser : ${x}`, mailBody: (f) => `Le scénario est dans le fichier joint (${f}). Ouvrez-le avec GuionStudio : dans Accueil, Conseils › Dépaqueter.`, backSubject: (x) => `Révision de « ${x} »`, close: 'Fermer', failed: 'Impossible d’enregistrer le paquet.',
+  mailSubject: (x) => `Scénario à réviser : ${x}`, mailBody: (f) => `Le scénario est dans le fichier joint (${f}). Ouvrez-le avec GuionStudio : dans Accueil, Collaboration › Dépaqueter.`, backSubject: (x) => `Révision de « ${x} »`, close: 'Fermer', failed: 'Impossible d’enregistrer le paquet.',
   openTitle: 'Dépaqueter', notPack: 'Ce fichier n’est pas un paquet GuionStudio.', newer: 'Ce paquet vient d’une version plus récente de GuionStudio. Mettez le programme à jour pour l’ouvrir.', askPassword: 'Ce paquet a un mot de passe. Demandez-le à la personne qui vous l’a envoyé.', badPassword: 'Ce n’est pas le bon mot de passe.', open: 'Ouvrir',
   sentBy: (w) => `${w || 'Quelqu’un'} vous envoie ce scénario à réviser.`, openReview: 'Commencer la révision', returnedBy: (w) => `${w || 'Quelqu’un'} vous renvoie votre scénario révisé.`,
   brings: (c, p) => (c || p ? `Il apporte ${[c && n(c, 'commentaire', 'commentaires'), p && n(p, 'changement proposé', 'changements proposés')].filter(Boolean).join(' et ')}.` : 'Il n’apporte rien de nouveau.'),
@@ -450,7 +450,7 @@ const fr: ReviewText = {
 };
 
 const pt: ReviewText = {
-  space: 'Tutorias', spaceHint: 'Envie o roteiro ao seu tutor ou a quem colabora com você e decida aqui o que aceita do que devolverem.', homeHint: 'Abra um roteiro que lhe enviaram para revisar ou uma revisão devolvida.',
+  space: 'Colaboração', spaceHint: 'Envie o roteiro ao seu tutor ou a quem colabora com você e decida aqui o que aceita do que devolverem.', homeHint: 'Abra um roteiro que lhe enviaram para revisar ou uma revisão devolvida.',
   collaborator: { button: 'Colaborador', title: 'Entrar como colaborador', intro: 'Cole o link que recebeu e o roteiro abre pronto para trabalhar.', link: 'Link', ifAny: 'se tiver', open: 'Abrir o roteiro', opening: 'Abrindo…', other: 'Não tem um link?', wifi: 'Por wifi (LAN)…', wifiHint: 'Por wifi, procure o aparelho da outra pessoa e digite o código que aparece na tela dela.', file: 'Tenho um arquivo…' },
   title: 'Comentários e revisão', leave: 'Sair', roles: { own: 'Seu', tutor: 'Tutoria', collab: 'Colaboração', hint: { own: 'É seu e está neste aparelho', tutor: (w) => `Roteiro de ${w}: você comenta na tutoria`, collab: (w) => `Roteiro de ${w}: você colabora e pode propor mudanças` } }, pack: 'Empacotar…', unpack: 'Desempacotar…', menuPack: 'Empacotar para revisão…', menuUnpack: 'Desempacotar…',
   comment: 'Comentar', general: 'Comentário geral', generalTitle: 'Sobre todo o roteiro', noPlace: 'Já não têm lugar no roteiro', writeComment: 'Escreva o seu comentário',
@@ -473,7 +473,7 @@ const pt: ReviewText = {
   parts: { story: 'A história', people: 'Personagens e modelos', cards: 'Fichas de cena', comments: 'Os comentários que já existem' }, noMedia: 'As fotos e vídeos de Mídias não são incluídos.', message: 'Mensagem', password: 'Senha',
   passwordHint: 'Envie-a por outro meio. Se for perdida, o pacote não pode ser aberto.', service: 'O arquivo passa pelo serviço que você usar para enviá-lo (WhatsApp, e-mail…). Com senha, esse serviço não consegue lê-lo.',
   saveFile: 'Salvar pacote', share: 'Compartilhar…', saved: (f) => `Pacote salvo: ${f}`, dragIt: 'A pasta dele foi aberta. Arraste o arquivo para o e-mail ou a conversa.', attachIt: 'Anexe esse arquivo ao e-mail ou à conversa.', mail: 'Escrever e-mail', whatsapp: 'Abrir WhatsApp',
-  mailSubject: (x) => `Roteiro para revisar: ${x}`, mailBody: (f) => `O roteiro vai no arquivo anexo (${f}). Abra com o GuionStudio: em Início, Tutorias › Desempacotar.`, backSubject: (x) => `Revisão de «${x}»`, close: 'Fechar', failed: 'Não foi possível salvar o pacote.',
+  mailSubject: (x) => `Roteiro para revisar: ${x}`, mailBody: (f) => `O roteiro vai no arquivo anexo (${f}). Abra com o GuionStudio: em Início, Colaboração › Desempacotar.`, backSubject: (x) => `Revisão de «${x}»`, close: 'Fechar', failed: 'Não foi possível salvar o pacote.',
   openTitle: 'Desempacotar', notPack: 'Esse arquivo não é um pacote do GuionStudio.', newer: 'Este pacote é de uma versão mais nova do GuionStudio. Atualize o programa para abri-lo.', askPassword: 'Este pacote tem senha. Peça-a a quem o enviou.', badPassword: 'Não é essa senha.', open: 'Abrir',
   sentBy: (w) => `${w || 'Alguém'} envia este roteiro para você revisar.`, openReview: 'Começar a revisar', returnedBy: (w) => `${w || 'Alguém'} devolve o seu roteiro revisado.`,
   brings: (c, p) => (c || p ? `Traz ${[c && n(c, 'comentário', 'comentários'), p && n(p, 'mudança proposta', 'mudanças propostas')].filter(Boolean).join(' e ')}.` : 'Não traz nada novo.'),

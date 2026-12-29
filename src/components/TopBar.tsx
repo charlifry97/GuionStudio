@@ -83,7 +83,7 @@ export function TopBar({
   onSearchJump,
 }: TopBarProps) {
   const { t, lang } = useI18n();
-  /** El espacio que se ve: «Asesorías» se abre sobre cualquiera de los otros */
+  /** El espacio que se ve: «Colaboración» se abre sobre cualquiera de los otros */
   const space = inReview ? 'review' : activeDoc?.viewMode;
 
   // Móvil en vertical: el título se edita en una ventana, con un botón «Título» en la barra

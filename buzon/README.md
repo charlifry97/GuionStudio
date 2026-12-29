@@ -2,6 +2,8 @@
 
 Guarda durante 14 días paquetes cifrados que no puede leer. Solo se usa al pulsar «Crear enlace».
 
+El de GuionStudio ya está publicado y viene puesto en el programa. Lo que sigue es para quien quiera el suyo propio.
+
 ## Publicarlo (una vez)
 
 Hace falta una cuenta de Cloudflare. En esta carpeta:

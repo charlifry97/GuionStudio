@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GuionStudio — Escribe tu guion, ordena tu historia</title>
-  <meta name="description" content="Editor de guiones audiovisuales libre y sin conexión para Windows, Linux, Android, iPhone, iPad y Mac: formato profesional automático, estructura con tarjetas, Carpeta madre con versiones y sincronización por wifi. Pruébalo aquí mismo.">
+  <meta name="description" content="Editor de guiones audiovisuales libre y sin conexión para Windows, Linux, Android, iPhone, iPad y Mac: formato profesional automático, tablero de escenas, personajes y modelo actancial, colaboración con tu tutor o coguionista y sincronización por wifi. Pruébalo aquí mismo.">
   <meta property="og:title" content="GuionStudio — Escribe tu guion, ordena tu historia">
   <meta property="og:description" content="Editor de guiones libre para Windows, Linux, Android, iPhone, iPad y Mac. Pruébalo en la página.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
     header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
     .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.35rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.55rem; }
     .brand img { width: 30px; height: 30px; }
-    nav a { text-decoration: none; color: var(--muted); font-weight: 500; margin-left: 1.4rem; font-size: 0.95rem; }
+    nav a { text-decoration: none; color: var(--muted); font-weight: 500; margin-left: 1.05rem; font-size: 0.92rem; }
     nav a:hover { color: var(--ink); }
 
     /* ── Portada ── */
@@ -356,7 +356,7 @@
       <nav>
         <a href="#arranque">Así se ve</a> <a href="#estructura">Estructura</a>
         <a href="#carpeta">Carpeta madre</a>
-        <a href="#sincronizar">Sincronizar</a>
+        <a href="#colaboracion">Colaboración</a> <a href="#sincronizar">Sincronizar</a>
         <a href="#movil">Móvil</a>
         <a href="#instalar">Instalar</a> <a href="#actualizar">Actualizar</a> <a href="#descargar">Descargar</a>
       </nav>
@@ -387,7 +387,7 @@
     <section id="arranque" class="boot-demo" aria-labelledby="ar">
       <span class="eyebrow">Así se ve</span>
       <h2 id="ar">Un recorrido por todo GuionStudio</h2>
-      <p class="intro">Desde que se abre hasta que exportas: estructura, escaleta, personajes, búsqueda, tema oscuro, historia, medias, Carpeta madre y sincronización. No es un vídeo: es el programa de verdad. <b>Haz clic en él y pruébalo tú mismo</b>, sin instalar nada.</p>
+      <p class="intro">Desde que se abre hasta que exportas: estructura, personajes, búsqueda, historia, tablero, medias, colaboración, Carpeta madre y sincronización. No es un vídeo: es el programa de verdad. <b>Haz clic en él y pruébalo tú mismo</b>, sin instalar nada.</p>
       <div class="bwin" id="bwin">
         <div class="bscreen" id="bscreen">
           <div class="bview bboot on" data-view="boot">
@@ -467,6 +467,32 @@
       </div>
     </section>
 
+    <!-- ═════ Novedades de la 4.0 ═════ -->
+    <section id="novedades" aria-labelledby="n4">
+      <span class="eyebrow">Nuevo en la 4.0</span>
+      <h2 id="n4">Piensa la historia entera, y compártela con quien te ayuda</h2>
+      <div class="features">
+        <div class="feature" style="--accent:var(--blue)"><h3>Tablero</h3><p>Todas tus escenas en tarjetas. Muévelas y el guion se reordena; deja en «Sin colocar» las ideas que aún no tienen sitio.</p></div>
+        <div class="feature" style="--accent:var(--red)"><h3>Personajes</h3><p>Una ficha para cada uno: qué quiere, qué necesita, cómo cambia. Pulsa su nombre en el guion y la tienes delante.</p></div>
+        <div class="feature" style="--accent:var(--yellow)"><h3>Modelo actancial</h3><p>Quién desea qué, quién ayuda y quién se opone, en un diagrama. Puedes hacer varios de la misma historia.</p></div>
+        <div class="feature" style="--accent:var(--blue)"><h3>Mezcla sin pérdidas</h3><p>Escribe en el PC y en el móvil: al sincronizar se juntan los dos trabajos, sin copias repetidas.</p></div>
+      </div>
+    </section>
+
+    <!-- ═════ Colaboración ═════ -->
+    <section id="colaboracion" aria-labelledby="as">
+      <span class="eyebrow">Colaboración</span>
+      <h2 id="as">Tu tutor comenta, tú decides</h2>
+      <p class="intro">Envía el guion a tu tutor o a quien escribe contigo. Te devuelve comentarios y propuestas de cambio, y tú aceptas o rechazas cada una.</p>
+      <div class="features">
+        <div class="feature" style="--accent:var(--red)"><h3>Con un enlace</h3><p>Crea el enlace y mándalo por correo o WhatsApp. Quien lo recibe puede comentar desde el navegador, sin instalar nada.</p></div>
+        <div class="feature" style="--accent:var(--blue)"><h3>Con un archivo</h3><p>«Empaquetar» guarda un solo archivo para enviarlo como quieras, con contraseña si lo prefieres.</p></div>
+        <div class="feature" style="--accent:var(--yellow)"><h3>Por wifi</h3><p>¿Estáis en el mismo sitio? Un código en pantalla y el guion pasa de un equipo a otro, sin internet.</p></div>
+        <div class="feature" style="--accent:var(--red)"><h3>Botón «Colaborador»</h3><p>¿Te han mandado un guion? Pulsa «Colaborador» en Inicio, pega el enlace y empieza a trabajar.</p></div>
+      </div>
+      <p class="intro" style="margin-top:1.6rem">El enlace es opcional y no pide cuenta. El guion se cierra con llave en tu equipo antes de salir: el buzón donde espera no puede leerlo, y lo borra a los 14 días. La llave va dentro del enlace, así que envíalo solo a quien deba leerlo.</p>
+    </section>
+
     <!-- ═════ Carpeta madre ═════ -->
     <section id="carpeta" aria-labelledby="c">
       <span class="eyebrow">Carpeta madre</span>
@@ -491,7 +517,7 @@
     <section id="sincronizar" aria-labelledby="s">
       <span class="eyebrow">Sincronización LAN</span>
       <h2 id="s">PC y móvil, iguales en un momento</h2>
-      <p class="intro">Sin internet, sin cuentas, sin nube: el móvil crea su wifi, el PC se conecta y los dos quedan con lo más reciente de cada lado.</p>
+      <p class="intro">Sin internet, sin cuentas, sin nube: el móvil crea su wifi, el PC se conecta y los dos quedan con todo lo que has escrito en cada lado.</p>
       <div class="demo-row flip">
         <div class="panel sync" id="sync">
           <div class="panel-head" style="margin:0"><span>Sincronización LAN</span></div>
@@ -507,7 +533,7 @@
         <div>
           <span class="try">▶ Pruébalo</span>
           <h3>Pulsa y mira cómo viajan tus archivos</h3>
-          <p>El PC encuentra al móvil, se conectan y los archivos pasan de uno a otro. De cada cosa gana la versión más reciente, y puedes elegir qué carpetas se trasladan.</p>
+          <p>El PC encuentra al móvil, se conectan y los archivos pasan de uno a otro. ¿Has escrito en los dos? GuionStudio junta los cambios escena por escena; si coinciden en la misma, te enseña las dos y eliges tú. Antes de tocar nada guarda una copia de seguridad.</p>
         </div>
       </div>
     </section>
@@ -587,7 +613,7 @@
             <span>Acerca de GuionStudio</span>
           </div>
           <div class="upd-dlg">
-            <b>Actualizar programa<small id="updVer">Versión instalada: 3.3.18</small></b>
+            <b>Actualizar programa<small id="updVer">Versión instalada: 3.3.19</small></b>
             <p id="updMsg" aria-live="polite">Pulsa «Actualizar programa…» en el menú.</p>
             <div class="bar" id="updBar" hidden><i></i></div>
             <button type="button" class="btn" id="updGo" hidden>Actualizar ahora</button>
@@ -619,9 +645,10 @@
       <h2 id="x">Todo lo que necesita un guion</h2>
       <div class="features">
         <div class="feature" style="--accent:var(--blue)"><h3>Plantillas narrativas</h3><p>El viaje del héroe, tres actos, ¡Salva al gato!, Freytag… cada una con un ejemplo completo.</p></div>
-        <div class="feature" style="--accent:var(--red)"><h3>Historia completa</h3><p>Logline, storyline, sinopsis y argumento, con exportación a Word.</p></div>
+        <div class="feature" style="--accent:var(--red)"><h3>Historia completa</h3><p>Logline, storyline, sinopsis y argumento, más fichas de personajes y modelo actancial.</p></div>
         <div class="feature" style="--accent:var(--yellow)"><h3>Medias</h3><p>Fotos y vídeos de referencia con miniaturas ligeras y visor con anterior y siguiente.</p></div>
-        <div class="feature" style="--accent:var(--blue)"><h3>Libre y tuyo</h3><p>Sin cuentas ni nube. Software libre con licencia GPL-3.0.</p></div>
+        <div class="feature" style="--accent:var(--blue)"><h3>Libre y tuyo</h3><p>Sin cuentas. Tus proyectos viven en tu equipo; solo sale lo que tú decidas enviar. Licencia GPL-3.0.</p></div>
+        <div class="feature" style="--accent:var(--red)"><h3>Copias de seguridad</h3><p>Se guardan solas antes de cada cambio delicado, y puedes volver a cualquiera desde el menú.</p></div>
       </div>
     </section>
 
@@ -1197,12 +1224,14 @@
       ['Vista impresa', 'La vista impresa enseña el guion tal como saldrá en papel.', 'Guion', (i, s) => press(() => ui.btn('Vista impresa'), i, s)],
       ['Tema y papel', 'Tema claro u oscuro y seis colores de papel para escribir cómodo de día o de noche.', 'Guion', async (i, s) => { await press(() => ui.aria('Tema y color del papel'), i, s); await press(() => ui.btn('Oscuro'), i, s); if (s) { await sleep(2600, i); await press(() => ui.btn('Claro'), i, s); } }],
       ['Historia', 'La historia completa: argumento, sinopsis, storyline y logline, con la Carpeta madre al lado.', '', async (i, s) => { await press(() => ui.btn('Historia'), i, s); await press(() => ui.all('button').find((b) => /^Sinopsis.*palabras/s.test(b.textContent.trim())), i, s); }],
+      ['Tablero', 'El Tablero pone todas las escenas en tarjetas: muévelas y el guion se reordena solo.', '', (i, s) => press(() => ui.btn('Tablero'), i, s)],
       ['Medias', 'Medias reúne las fotos y vídeos de referencia de la carpeta Referencias, con visor y anterior/siguiente.', '', (i, s) => press(() => ui.btn('Medias'), i, s)],
       ['Vídeo', 'Los vídeos también se reproducen aquí mismo, sin salir del programa.', 'Medias', async (i, s) => { await press(() => ui.all('main button').find((b) => /\.mp4/.test((b.title ?? '') + (b.getAttribute('aria-label') ?? '') + b.textContent)), i, s); const v = await find(() => ui.all('main video')[0], i); v.muted = true; v.play().catch(() => {}); if (s) await sleep(1800, i); }],
+      ['Colaboración', 'En Colaboración envías el guion a tu tutor o colaborador, y decides qué aceptas de lo que te devuelve.', '', (i, s) => press(() => ui.btn('Colaboración'), i, s)],
       ['Carpeta madre', 'La Carpeta madre guarda todos los archivos del proyecto ordenados por carpetas y versiones.', 'Guion', folder],
       ['Papel nuevo', 'Crea un archivo nuevo en la carpeta que elijas, en el formato que prefieras.', 'Guion', async (i, s) => { await folder(i, s); await press(() => ui.aria('Papel nuevo'), i, s); await type(() => ui.all('[role=dialog][aria-label="Papel nuevo"] input')[0], 'Tratamiento', i, s); }],
       ['Duplicados', 'El detector de duplicados compara el contenido y deja solo la versión más antigua.', 'Guion', async (i, s) => { await folder(i, s); await press(() => ui.aria('Buscar duplicados'), i, s); }],
-      ['Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube.', 'Guion', async (i, s) => { await folder(i, s); await press(() => ui.aria('Sincronización LAN'), i, s); }],
+      ['Sincronización LAN', 'La Sincronización LAN pasa tus proyectos entre el PC y el móvil por wifi, sin nube, y junta lo que has escrito en cada lado.', 'Guion', async (i, s) => { await folder(i, s); await press(() => ui.aria('Sincronización LAN'), i, s); }],
       ['Menú', 'El menú tiene todo a mano: abrir, guardar, exportar, diccionarios, idioma…', 'Guion', (i, s) => press(() => ui.aria('Menú principal'), i, s)],
       ['Exportar', 'Exporta el proyecto completo a Word, PDF, texto, HTML, RTF, Fountain o Final Draft.', 'Guion', async (i, s) => { if (!ui.has('Exportar proyecto completo')) await press(() => ui.aria('Menú principal'), i, s); await press(() => ui.has('Exportar proyecto completo'), i, s); }],
     ];
@@ -1210,9 +1239,9 @@
     const tidy = async (k, id, slow) => {
       if (original !== null && ui.page()) { ui.fill(ui.page(), original, 0); original = null; ui.top(); }
       if (cancel()) await press(cancel, id, slow);
-      if (!(k === 21 && ui.has('Exportar proyecto completo'))) ui.esc();
+      if (!(STEPS[k][0] === 'Exportar' && ui.has('Exportar proyecto completo'))) ui.esc();
       await sleep(180, id);
-      if (k < 16 || k > 19) ui.aria('Ocultar Carpeta madre')?.click();
+      if (!['Carpeta madre', 'Papel nuevo', 'Duplicados', 'Sincronización LAN'].includes(STEPS[k][0])) ui.aria('Ocultar Carpeta madre')?.click();
       if (k > 11 && ui.btn('Editar')) ui.btn('Editar').click();
       if (ui.dark()) { await press(() => ui.aria('Tema y color del papel'), id); await press(() => ui.btn('Claro'), id); ui.esc(); }
       const view = STEPS[k][2];
@@ -1273,13 +1302,13 @@
     $('#updOpen').addEventListener('click', async () => {
       const id = ++run; ready = false;
       go.hidden = bar.hidden = true; fill.style.transform = 'scaleX(0)';
-      ver.textContent = 'Versión instalada: 3.3.18'; msg.textContent = 'Buscando actualizaciones…';
+      ver.textContent = 'Versión instalada: 3.3.19'; msg.textContent = 'Buscando actualizaciones…';
       await pause(1100); if (id !== run) return;
-      msg.textContent = 'Hay una versión nueva: 3.3.19.'; go.textContent = 'Actualizar ahora'; go.hidden = false;
+      msg.textContent = 'Hay una versión nueva: 4.0.0.'; go.textContent = 'Actualizar ahora'; go.hidden = false;
     });
     go.addEventListener('click', async () => {
       const id = ++run; go.hidden = true;
-      if (ready) { ready = false; ver.textContent = 'Versión instalada: 3.3.19'; msg.textContent = 'Tienes la última versión (3.3.19).'; return; }
+      if (ready) { ready = false; ver.textContent = 'Versión instalada: 4.0.0'; msg.textContent = 'Tienes la última versión (4.0.0).'; return; }
       bar.hidden = false;
       for (let p = 0; p <= 100; p += 10) { msg.textContent = `Descargando… ${p} %`; fill.style.transform = `scaleX(${p / 100})`; await pause(230); if (id !== run) return; }
       msg.textContent = 'Instalando…'; await pause(1200); if (id !== run) return;

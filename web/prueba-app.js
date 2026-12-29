@@ -53,7 +53,28 @@
   const MEDIA = 'gs-prueba-media';
   const mediaUrl = (v) => (typeof v === 'string' && v.startsWith(MEDIA) ? '../capturas/medias/' + new URLSearchParams(v.split('?')[1]).get('p').split('/').pop() : v);
   const fetch0 = window.fetch.bind(window);
-  window.fetch = (url, o) => typeof url === 'string' && url.startsWith('/api/') ? Promise.reject(new TypeError('Sin servidor local')) : fetch0(typeof url === 'string' && url.startsWith('/dictionaries/') ? '.' + url : mediaUrl(url), o);
+  // El buzón de los enlaces también es de mentira: vive en la memoria de esta página y nada sale a internet
+  const box = new Map();
+  const mailbox = async (url, o = {}) => {
+    const [, id, returns, one] = url.pathname.match(/^\/p\/([\w-]{22})(?:\/(r)(?:\/([\w-]{22}))?)?$/) ?? [];
+    const reply = (status, body = null) => new Response(body, { status });
+    const method = o.method ?? 'GET', pack = box.get(id);
+    const body = async () => new Uint8Array(await new Response(o.body).arrayBuffer());
+    if (!id) return reply(404);
+    if (method === 'PUT') {
+      box.set(id, { data: await body(), back: new Map() });
+      tell('Es una prueba: nada se ha enviado. Este enlace solo se abre aquí, con «Colaborador».');
+      return reply(201);
+    }
+    if (!pack) return reply(404);
+    if (method === 'DELETE') { box.delete(id); return reply(204); }
+    if (method === 'POST') { pack.back.set(String(pack.back.size).padStart(22, '0'), await body()); return reply(201); }
+    if (!returns) return reply(200, pack.data);
+    if (!one) return reply(200, JSON.stringify([...pack.back.keys()]));
+    return pack.back.has(one) ? reply(200, pack.back.get(one)) : reply(404);
+  };
+  const outside = (url) => { try { const u = new URL(url, location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin ? u : null; } catch { return null; } };
+  window.fetch = (url, o) => outside(url?.url ?? url) ? mailbox(outside(url?.url ?? url), o) : typeof url === 'string' && url.startsWith('/api/') ? Promise.reject(new TypeError('Sin servidor local')) : fetch0(typeof url === 'string' && url.startsWith('/dictionaries/') ? '.' + url : mediaUrl(url), o);
   const attr = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function (k, v) {
     attr.call(this, k, k === 'src' ? mediaUrl(v) : v);
@@ -86,7 +107,13 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[download]');
     if (a) { e.preventDefault(); e.stopImmediatePropagation(); notSaved(a.download); }
+    // Correo y WhatsApp: tampoco se abre nada fuera
+    if (e.target.closest?.('a[href^="mailto:"], a[href*="wa.me"], a[href*="whatsapp"]')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      tell('Es una prueba: no se envía nada. Con GuionStudio instalado, aquí se abre tu correo o WhatsApp.');
+    }
   }, true);
+  for (const k of ['share', 'canShare']) Object.defineProperty(navigator, k, { value: undefined, configurable: true });
   // El reproductor del navegador ofrece bajar el vídeo: se quita
   document.addEventListener('loadstart', (e) => { if (e.target.tagName === 'VIDEO') e.target.setAttribute('controlsList', 'nodownload'); }, true);
 
@@ -148,11 +175,23 @@
     return out;
   };
 
+  const backups = new Map();
   const answer = async (r) => {
     const action = r.action ?? 'list';
     if (action === 'lan-take-base') return { base: '' };
     if (action.startsWith('lan-')) return LAN;
+    if (action === 'colab-scan') return { hosts: [] };
+    if (action.startsWith('colab-')) throw new Error('Colaborar por wifi necesita GuionStudio instalado: aquí no hay otro equipo.');
+    if (action === 'send-file') { notSaved(r.name); return { saved: r.name, root: '', entries: [], notice: '' }; }
+    if (action.startsWith('backup-')) {
+      const mine = `${r.project ?? ''}/`, extra = {};
+      if (action === 'backup-save') backups.set(mine + r.name, { data: r.data ?? '', mtime: Date.now() });
+      else if (action === 'backup-delete') backups.delete(mine + r.name);
+      else if (action === 'backup-read') { if (!backups.has(mine + r.name)) throw new Error('Esa copia ya no existe'); extra.data = backups.get(mine + r.name).data; }
+      return { root: '', entries: [], notice: '', backups: [...backups].filter(([k]) => k.startsWith(mine)).map(([k, b]) => ({ name: k.slice(mine.length), size: b.data.length * 0.75 | 0, mtime: b.mtime })), ...extra };
+    }
     if (action.startsWith('app-update')) return { state: 'uptodate', current: r.current, latest: r.current };
+    if (r.peek && !projects.has(r.project ?? '')) throw new Error('El archivo ya no existe');
     const { dirs, files } = project(r.project ?? '');
     const need = (p) => { if (!files.has(p)) throw new Error('El archivo ya no existe'); return files.get(p); };
     let notice = '';
@@ -160,6 +199,10 @@
     if (action === 'create') dirs.add((r.parent ? r.parent + '/' : '') + String(r.name).trim());
     else if (action === 'read') { const f = need(r.path); extra.data = f.data; extra.mtime = f.mtime; }
     else if (action === 'save' || action === 'overwrite') {
+      if (action === 'overwrite') {
+        if (r.create && files.has(r.path)) throw new Error('changed: el archivo ha cambiado desde que se abrió');
+        if (!r.create) need(r.path);
+      }
       const path = action === 'save' ? freeName(files, (r.folder ? r.folder + '/' : '') + r.name) : r.path;
       const mtime = Date.now();
       files.set(path, { data: r.data ?? '', mtime });

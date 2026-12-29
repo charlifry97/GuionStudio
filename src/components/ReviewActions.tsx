@@ -1,5 +1,5 @@
 // Lo que se puede hacer con otras personas: enviar el guion, abrir lo recibido, wifi y enlaces.
-// Son los botones del espacio «Asesorías»; en Inicio salen los que no necesitan un guion abierto.
+// Son los botones del espacio «Colaboración»; en Inicio salen los que no necesitan un guion abierto.
 import { Link2, PackageOpen, Send, Wifi, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { REVIEW_DICT } from '../lib/i18nReview';
