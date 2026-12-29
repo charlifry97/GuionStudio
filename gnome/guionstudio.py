@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.parse
 import re
 import secrets
@@ -1080,6 +1081,48 @@ def backups_request(folder: Path, action: str, request: dict) -> dict:
     return extra
 
 
+MAX_BACKUPS = 5
+
+
+def keep_backup(root: Path, title: str, kind: str, who: str, source: Path) -> None:
+    """Copia de seguridad de un proyecto, con el mismo formato que src/lib/backups.ts."""
+    raw = source.read_text(encoding="utf-8", errors="replace")
+    extra: dict = {}
+    try:
+        project = json.loads(raw)
+        if not isinstance(project.get("content"), str):
+            raise ValueError
+    except (ValueError, AttributeError):
+        # Dañado: se guarda tal cual, para poder rescatar lo que se pueda
+        project, extra = {"version": 2, "title": title, "content": raw}, {"raw": raw}
+    folder = root.parent / BACKUPS_FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    taken = [int(m[0]) for c in folder.iterdir() if (m := re.match(r"\d+", c.name))]
+    at = max([int(time.time() * 1000), *(t + 1 for t in taken)])
+    label = base64.urlsafe_b64encode(who[:40].encode()).decode("ascii").rstrip("=")
+    name = f"{at}.{kind}.0.{label}.gscopia"
+    copy = {"v": 1, "kind": kind, "at": at, "from": who, "title": title, "project": project, **extra}
+    temporary = folder / f".{name}.tmp"
+    temporary.write_text(json.dumps(copy, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(folder / name)
+    free = [c for c in folder.iterdir() if re.fullmatch(r"\d+\.(version|mezcla)\.0\.[\w-]*\.gscopia", c.name)]
+    for old in sorted(free, key=lambda c: int(c.name.split(".")[0]), reverse=True)[MAX_BACKUPS:]:
+        old.unlink()
+
+
+def _sha1(path: Path) -> str:
+    """Huella de un archivo; vacía si no existe."""
+    import hashlib
+
+    if not path.is_file():
+        return ""
+    digest = hashlib.sha1()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def folders_request(
     base: Path, request: dict, store: Path, destination: str | None = None
 ) -> tuple[dict, Path | None]:
@@ -1273,10 +1316,15 @@ def folders_request(
 # El servidor solo está encendido mientras el diálogo «Sincronización LAN» está
 # abierto, escucha en un puerto fijo y exige el código de emparejamiento.
 LAN_PORT = 47831
-LAN_VERSION = 2
+# 3: junta las dos versiones de un proyecto en vez de sustituir una por otra
+LAN_VERSION = 3
 # Bloques pequeños: cada uno avisa a la animación de los bytes que han pasado
 LAN_BLOCK = 64 * 1024
 MAX_BASE_BYTES = 64 * 1024 * 1024
+
+
+class FileChanged(Exception):
+    """El archivo del PC ya no es el que comparó el móvil."""
 
 
 class AuthorMismatch(Exception):
@@ -1362,8 +1410,6 @@ def _socket_addresses() -> list[str]:
 
 def _lan_manifest(root: Path) -> dict:
     """Archivos y carpetas de la Carpeta madre con tamaño y huella SHA-1."""
-    import hashlib
-
     files, dirs = [], []
     for folder, subdirs, names in os.walk(root, followlinks=False):
         here = Path(folder)
@@ -1376,14 +1422,11 @@ def _lan_manifest(root: Path) -> dict:
             path = here / name
             if name.startswith(".") or path.is_symlink() or not path.is_file():
                 continue
-            digest = hashlib.sha1()
-            with path.open("rb") as handle:
-                for block in iter(lambda: handle.read(1 << 20), b""):
-                    digest.update(block)
+            digest = _sha1(path)
             stat = path.stat()
             files.append({
                 "path": path.relative_to(root).as_posix(), "size": stat.st_size,
-                "sha1": digest.hexdigest(), "mtime": int(stat.st_mtime * 1000),
+                "sha1": digest, "mtime": int(stat.st_mtime * 1000),
             })
     return {"files": files, "dirs": dirs}
 
@@ -1682,6 +1725,7 @@ class LanSync:
             self.failures = 0
             self.incoming_base = None
             self.announced = False
+            self.warned_old = False
             with self.lock:
                 self.events = []
                 self.transfer = None
@@ -1744,6 +1788,15 @@ class LanSync:
                 device, author = info.get("device", "Móvil"), info.get("author", "")
                 self.log(f"Conectado con «{device} · {author}»", "ok", device=device, author=author)
                 return
+
+    def warn_old(self, device: str) -> None:
+        """Con una versión anterior no se pueden juntar los cambios: se dice una vez."""
+        if not self.warned_old:
+            self.warned_old = True
+            self.log(
+                f"«{device}» tiene una versión anterior: se copiará sin juntar los cambios. "
+                "Lo que se sustituya se guarda antes", "old", device=device,
+            )
 
     def device_for(self, token: str) -> str | None:
         if not token:
@@ -1817,6 +1870,9 @@ class LanSyncHandler(http.server.BaseHTTPRequestHandler):
             # Solo entre dispositivos del mismo autor (el móvil lo manda codificado)
             self.sync.check_author(urllib.parse.unquote(self.headers.get("X-GS-Author", "")))
             self.sync.announce(self.headers.get("X-GS-Token", ""))
+            old = not (self.headers.get("X-GS-Lan") or "").isdigit() or int(self.headers["X-GS-Lan"]) < 3
+            if old and path not in ("/gs-sync/proyectos", "/gs-sync/base"):
+                self.sync.warn_old(device)
             if path == "/gs-sync/proyectos" and method == "GET":
                 self._json(200, {"projects": self.list_projects_safe()})
             elif path == "/gs-sync/manifiesto" and method == "GET":
@@ -1848,7 +1904,7 @@ class LanSyncHandler(http.server.BaseHTTPRequestHandler):
                 self.sync.file_done(relative, size)
                 self.sync.log(f"→ móvil: {relative}", "file", path=relative, to="movil", size=size)
             elif path == "/gs-sync/archivo" and method == "PUT":
-                _, target, relative = self._target(query)
+                root, target, relative = self._target(query)
                 length = int(self.headers.get("Content-Length") or 0)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 temporary = target.with_name(f".{target.name}.gs-lan")
@@ -1865,11 +1921,32 @@ class LanSyncHandler(http.server.BaseHTTPRequestHandler):
                 mtime = self.headers.get("X-GS-Mtime", "")
                 if mtime.isdigit():
                     os.utime(temporary, (int(mtime) / 1000, int(mtime) / 1000))
-                temporary.replace(target)
+                try:
+                    self._before_replacing(query, root, target, temporary, old)
+                    temporary.replace(target)
+                except BaseException:
+                    temporary.unlink(missing_ok=True)
+                    raise
                 self.sync.file_done(relative, length)
                 self.sync.log(f"← móvil: {relative}", "file", path=relative, to="pc", size=length)
                 self.sync.on_change()
                 self._json(200, {"ok": True})
+            elif path == "/gs-sync/mezcla" and method == "POST":
+                body = json.loads(self._body(MAX_BASE_BYTES) or b"{}")
+                root, target, relative = self._target({**query, "ruta": str(body.get("path", ""))})
+                data = body.get("data")
+                if target.parent != root or target.suffix.lower() != ".guion" or not isinstance(data, str):
+                    raise ValueError("Solo se junta el archivo del proyecto")
+                if _sha1(target) != str(body.get("expected", "")):
+                    raise FileChanged("El proyecto ha cambiado en el PC mientras se juntaba: vuelve a sincronizar")
+                if body.get("backup") and target.is_file():
+                    keep_backup(root, query.get("proyecto", ""), "mezcla", self.sync.identity["device"], target)
+                temporary = target.with_name(f".{target.name}.gs-lan")
+                temporary.write_bytes(data.encode("utf-8"))
+                temporary.replace(target)
+                self.sync.log(f"Juntado: {relative}", "file", path=relative, to="pc", size=len(data))
+                self.sync.on_change()
+                self._json(200, {"ok": True, "sha1": _sha1(target)})
             elif path == "/gs-sync/carpeta" and method == "POST":
                 _, target, relative = self._target(query)
                 target.mkdir(parents=True, exist_ok=True)
@@ -1917,11 +1994,26 @@ class LanSyncHandler(http.server.BaseHTTPRequestHandler):
                 self._json(404, {"error": "No encontrado"})
         except PermissionError as error:
             self._json(403, {"error": str(error)})
+        except FileChanged as error:
+            self._json(412, {"error": str(error), "changed": True})
         except AuthorMismatch as error:
             self._json(409, {"error": str(error), "author": self.sync.identity["author"]})
         except Exception as error:  # el móvil muestra el mensaje
             self.sync.log(f"Error: {error}", "error")
             self._json(400, {"error": str(error)})
+
+    def _before_replacing(self, query: dict, root: Path, target: Path, new: Path, old: bool) -> None:
+        """Nada se sustituye sin comprobar que es lo que se comparó y sin guardar lo que había."""
+        current = _sha1(target)
+        expected = self.headers.get("X-GS-Replaces")
+        if expected is not None and expected != current:
+            raise FileChanged(f"«{target.name}» ha cambiado en el PC mientras se copiaba: vuelve a sincronizar")
+        if not current or current == _sha1(new):
+            return
+        if target.parent == root and target.suffix.lower() == ".guion":
+            keep_backup(root, query.get("proyecto", ""), "version", self.sync.identity["device"], target)
+        elif old or self.headers.get("X-GS-Trash"):
+            move_to_trash(target)
 
     def list_projects_safe(self) -> list[str]:
         try:
