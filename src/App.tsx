@@ -122,7 +122,7 @@ import { BackupsDialog } from './components/BackupsDialog';
 import { MergeDialog, PendingBanner } from './components/MergeDialog';
 import { LanSyncDialog } from './components/LanSyncDialog';
 import { MotherFolder } from './components/MotherFolder';
-import { PackDialog, ReturnDialog, UnpackDialog } from './components/ReviewDialogs';
+import { COPY, PackDialog, canChoosePlace, ReturnDialog, UnpackDialog } from './components/ReviewDialogs';
 import { ReviewActions } from './components/ReviewActions';
 import { WifiDialog, type ToSend } from './components/WifiDialog';
 import { dropReceived } from './lib/wifi';
@@ -134,7 +134,7 @@ import { btnPrimary, btnSecondary } from './components/Modals';
 import { loadMyName } from './lib/collaborators';
 import { findSpot, readComments } from './lib/comments';
 import { REVIEW_DICT } from './lib/i18nReview';
-import { PACK_EXT, importReturn, openPack, readPack, reviewingOf, signReview, waitingOf, type ReturnPack, type SendPack } from './lib/review';
+import { PACK_EXT, adoptReturn, importReturn, openPack, placesFor, readPack, reviewingOf, signReview, waitingOf, type ReturnPack, type SendPack } from './lib/review';
 
 // Ancho guardado del panel de estructura, antes del primer dibujo
 applyStructureWidth();
@@ -535,6 +535,22 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDoc?.content, activeDoc?.cards, activeDoc?.extra, inReview]);
 
+  /** Lo recibido queda guardado en la carpeta elegida; después, Guardar escribe en ese mismo archivo */
+  const keepReceived = async (doc: ProjectDocument) => {
+    const project = serializeProject(doc);
+    const text = JSON.stringify(project, null, 2);
+    try {
+      const { saved } = await folderRequest('', 'received-save', { name: doc.projectTitle, text });
+      if (!saved) return;
+      const name = saved.split(/[\\/]/).pop()!;
+      onDisk.current.set(saved, text);
+      setRecents(upsertRecentProject({ id: `recent-path-${saved}`, name, filePath: saved, title: doc.projectTitle, updatedAt: Date.now(), project }));
+      updateDoc(doc.id, (d) => ({ ...d, fileName: name, filePath: saved, modified: !sameProject(serializeProject(d), project) }));
+      notify(rt.place.saved(saved), { duration: 7000 });
+    } catch (e) {
+      notify(rt.place.failed(e instanceof Error ? e.message : String(e)), { duration: 12000 });
+    }
+  };
   const startReview = (pack: SendPack, me: string) => {
     setModal({ type: 'none' });
     // El mismo paquete otra vez: se sigue donde se dejó
@@ -545,31 +561,45 @@ export default function App() {
     const doc = openPack(pack, me);
     // Título aparte: ni su carpeta ni sus copias se confunden con las de un proyecto propio
     const title = `${doc.projectTitle || t.common.untitled} (${pack.from || rt.someone})`;
-    setDocs((prev) => [...prev, { ...doc, projectTitle: title }]);
+    const mine = { ...doc, projectTitle: title };
+    setDocs((prev) => [...prev, mine]);
     setActiveTabId(doc.id);
+    if (canChoosePlace()) void keepReceived(mine);
   };
-  /** El proyecto de este equipo al que pertenece una devolución: abierto o en Recientes */
-  const findReturned = (pack: ReturnPack): ProjectDocument | null => {
-    const open = docsRef.current.find((d) => importReturn(d, pack));
-    if (open) return open;
-    const entry = recents.find((e) => importReturn(createDocFromProject(e.project), pack));
-    return entry ? createDocFromProject(entry.project) : null;
-  };
-  const bringReturn = (pack: ReturnPack) => {
+  /** El proyecto ya abierto que corresponde a uno de Recientes, como lo decide handleOpenRecent */
+  const openOf = (e: RecentProjectEntry) =>
+    [...docsRef.current].reverse().find((d) => !reviewingOf(d) && ((e.filePath && d.filePath === e.filePath) || (e.name && d.fileName === e.name) || (e.title && d.projectTitle === e.title)));
+  /** Los proyectos de este equipo a los que puede pertenecer una devolución: abiertos y en Recientes */
+  const findReturned = (pack: ReturnPack) =>
+    placesFor(
+      [
+        ...docsRef.current.map((doc) => ({ key: doc.id, detail: [doc.fileName, rt.back.opened].filter(Boolean).join(' · '), doc })),
+        ...recents
+          .filter((e) => !openOf(e))
+          .map((e) => ({ key: `r:${e.id}:${e.name}`, detail: `${e.name} · ${new Date(e.updatedAt).toLocaleDateString(uiLang)}`, doc: { ...createDocFromProject(e.project), projectTitle: e.project.title || e.title } })),
+      ],
+      pack
+    );
+  const bringReturn = (pack: ReturnPack, key: string) => {
     setModal({ type: 'none' });
     const place = (id: string) => {
-      updateDoc(id, (d) => importReturn(d, pack)?.doc ?? d);
+      updateDoc(id, (d) => importReturn(adoptReturn(d, pack), pack)?.doc ?? d);
       setActiveTabId(id);
       openReview(id);
       notify(rt.incorporated(pack.me || rt.someone));
     };
-    const open = docsRef.current.find((d) => importReturn(d, pack));
-    if (open) return place(open.id);
-    const entry = recents.find((e) => importReturn(createDocFromProject(e.project), pack));
+    if (key === COPY) {
+      const doc = createDocFromProject(pack.base, { modified: true });
+      setDocs((prev) => [...prev, doc]);
+      window.setTimeout(() => place(doc.id), 0);
+      return;
+    }
+    if (docsRef.current.some((d) => d.id === key)) return place(key);
+    const entry = recents.find((e) => `r:${e.id}:${e.name}` === key);
     if (!entry) return;
     handleOpenRecent(entry);
     window.setTimeout(() => {
-      const doc = docsRef.current.find((d) => importReturn(d, pack));
+      const doc = openOf(entry);
       if (doc) place(doc.id);
     }, 0);
   };
@@ -2749,7 +2779,7 @@ export default function App() {
         <WifiDialog me={modal.me} sending={modal.sending} join={modal.join} onReceive={(raw, received) => setModal({ type: 'unpack', raw, received })} onClose={() => setModal({ type: 'none' })} />
       )}
       {modal.type === 'unpack' && (
-        <UnpackDialog raw={modal.raw} find={findReturned} onOpen={(pack, me) => { if (modal.received) dropReceived(modal.received); if (modal.link) rememberOpened(pack.id, modal.link); startReview(pack, me); }} onImport={(pack) => { if (modal.received) dropReceived(modal.received); if (modal.returned) markTaken(modal.returned); bringReturn(pack); }} onClose={() => setModal({ type: 'none' })} />
+        <UnpackDialog raw={modal.raw} find={findReturned} onOpen={(pack, me) => { if (modal.received) dropReceived(modal.received); if (modal.link) rememberOpened(pack.id, modal.link); startReview(pack, me); }} onImport={(pack, place) => { if (modal.received) dropReceived(modal.received); if (modal.returned) markTaken(modal.returned); bringReturn(pack, place); }} onClose={() => setModal({ type: 'none' })} />
       )}
 
       {modal.type === 'templates' && (

@@ -9,7 +9,7 @@ import { unlockPack } from '../lib/received';
 import type { SendPack } from '../lib/review';
 import { useLinkErrors } from './LinkDialogs';
 import { ModalFrame, btnPrimary, btnSecondary, inputCls } from './Modals';
-import { canWifi } from './ReviewDialogs';
+import { ReceivedPlace, canWifi } from './ReviewDialogs';
 
 export function CollaboratorDialog({ onOpen, onReturned, onWifi, onFile, onClose }: {
   onOpen: (pack: SendPack, me: string, link: OpenLink) => void;
@@ -70,6 +70,7 @@ export function CollaboratorDialog({ onOpen, onReturned, onWifi, onFile, onClose
               <input required maxLength={80} value={me} onChange={(e) => setMe(e.target.value)} className={inputCls} />
             </label>
           </div>
+          <ReceivedPlace />
           {error && <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-300">{error}</p>}
           <button type="submit" disabled={busy || !url.trim() || !me.trim()} className={`${btnPrimary} self-end`}>{busy ? c.opening : c.open}</button>
         </form>

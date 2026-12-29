@@ -420,6 +420,37 @@ export function importReturn(doc: ProjectDocument, pack: Pack): { doc: ProjectDo
   return { doc: next, review, comments, changes: added };
 }
 
+/** El proyecto elegido a mano para una devolución: desde ahora se reconoce solo */
+export function adoptReturn(doc: ProjectDocument, pack: ReturnPack): ProjectDocument {
+  const of = pack.base.project_id;
+  const known = strings(doc.extra.same_as);
+  return !of || of === doc.projectId || known.includes(of) ? doc : { ...doc, extra: { ...doc.extra, same_as: [...known, of] } };
+}
+
+export interface ReturnPlace {
+  key: string;
+  /** Archivo y fecha, para distinguir dos con el mismo título */
+  detail: string;
+  doc: ProjectDocument;
+}
+/**
+ * Dónde puede ir una devolución. Un proyecto anterior a la 4.0 no guarda su identificador hasta
+ * que se guarda: al reabrirlo es otro, y solo queda compararlo por contenido y título.
+ */
+export function placesFor(all: ReturnPlace[], pack: ReturnPack): { places: ReturnPlace[]; pick: string; sure: boolean; /** Un solo proyecto con su mismo título y contenido */ twin: boolean } {
+  const own = all.filter((p) => !reviewingOf(p.doc));
+  const exact = own.find((p) => importReturn(p.doc, pack));
+  if (exact) return { places: [exact], pick: exact.key, sure: true, twin: false };
+  // Al abrir un guion sus títulos pasan a mayúsculas: no cuenta como otro texto
+  const plain = (t: string) => t.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+  const [title, text] = [plain(pack.base.title), plain(pack.base.content)];
+  const like = ({ doc }: ReturnPlace) =>
+    (plain(doc.projectTitle) === title ? 1 : 0) + (text && plain(doc.content) === text ? 2 : 0);
+  const score = new Map(own.map((p) => [p, like(p)]));
+  const places = [...own].sort((a, b) => score.get(b)! - score.get(a)!);
+  return { places, pick: places[0] && score.get(places[0]) ? places[0].key : '', sure: false, twin: places.filter((p) => score.get(p) === 3).length === 1 };
+}
+
 type Mark = NonNullable<UndoEntry['marks']>[number];
 /** Pone el estado de una propuesta; sin estado vuelve a estar por decidir */
 export function markChange(doc: ProjectDocument, { review, change, state }: Mark): ProjectDocument {

@@ -1,16 +1,17 @@
 // Empaquetar, desempaquetar y devolver: el guion viaja en un archivo por el medio que cada uno use.
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link2, Mail, MessageCircle, Share2, Wifi, X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { androidLan, canMobileShare, isMobileApp, mobileShare } from '../lib/androidBridge';
 import { contactLink, forgetCollaborator, loadCollaborators, loadMyName, rememberCollaborator, saveMyName } from '../lib/collaborators';
 import { readComments } from '../lib/comments';
+import { createDocFromProject } from '../lib/documents';
 import { triggerDownload } from '../lib/exporters';
-import { folderRequest, foldersBridge, toBase64 } from '../lib/folderBridge';
+import { folderRequest, foldersBridge, toBase64, type FolderReply } from '../lib/folderBridge';
 import { REVIEW_DICT } from '../lib/i18nReview';
 import { safeFileStem } from '../lib/parser';
 import {
-  PACK_EXT, importReturn, makePack, makeReturn, ownChanges, readPack, reviewingOf, type Include, type Pack, type ReturnPack, type SendPack,
+  PACK_EXT, adoptReturn, importReturn, placesFor, makePack, makeReturn, ownChanges, readPack, reviewingOf, type Include, type Pack, type ReturnPack, type SendPack,
 } from '../lib/review';
 import { openWithPassword, sealWithPassword, type Sealed } from '../lib/seal';
 import type { ProjectDocument } from '../types/guion';
@@ -265,6 +266,29 @@ export function ReturnDialog({ doc, onSign, onWifi, via, onClose }: { doc: Proje
   );
 }
 
+/** En el ordenador, la carpeta de los guiones recibidos: se ve, se cambia y queda para la próxima vez */
+export const canChoosePlace = () => Boolean(foldersBridge()) && !isMobileApp();
+export function ReceivedPlace() {
+  const { r } = useReviewText();
+  const [place, setPlace] = useState<FolderReply | null>(null);
+  const ask = (action: string) => folderRequest('', action).then(setPlace).catch(() => undefined);
+  useEffect(() => {
+    if (canChoosePlace()) void ask('received-place');
+  }, []);
+  if (!place) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-medium">{r.place.label}</span>
+      <div className="flex items-center gap-2">
+        <span className="flex-1 min-w-0 text-xs text-[var(--gs-muted)] break-all">{place.root}</span>
+        <button type="button" className={`${btnSecondary} shrink-0`} onClick={() => void ask('received-choose')}>{r.place.choose}</button>
+      </div>
+      {place.notice && <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-300">{place.notice}</p>}
+    </div>
+  );
+}
+
+export const COPY = 'copy';
 export function UnpackDialog({
   raw,
   find,
@@ -273,10 +297,11 @@ export function UnpackDialog({
   onClose,
 }: {
   raw: string;
-  /** El proyecto de este equipo al que pertenece lo que vuelve */
-  find: (pack: ReturnPack) => ProjectDocument | null;
+  /** Los proyectos de este equipo a los que puede pertenecer lo que vuelve */
+  find: (pack: ReturnPack) => ReturnType<typeof placesFor> | null;
   onOpen: (pack: SendPack, me: string) => void;
-  onImport: (pack: ReturnPack) => void;
+  /** `place`: el proyecto elegido, o COPY para abrirlo como se envió */
+  onImport: (pack: ReturnPack, place: string) => void;
   onClose: () => void;
 }) {
   const { r } = useReviewText();
@@ -289,8 +314,16 @@ export function UnpackDialog({
   const locked = outer && 'locked' in outer ? outer.locked : null;
   const pack = opened ?? (outer && !('locked' in outer) ? outer : null);
   const me = typed ?? loadMyName(pack?.kind === 'send' ? pack.to : '');
-  const target = useMemo(() => (pack?.kind === 'return' ? find(pack) : null), [pack]); // eslint-disable-line react-hooks/exhaustive-deps
-  const brings = useMemo(() => (target && pack ? importReturn(target, pack) : null), [target, pack]);
+  const found = useMemo(() => (pack?.kind === 'return' ? find(pack) : null), [pack]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [picked, setPicked] = useState<string | null>(null);
+  const [listing, setListing] = useState(false);
+  const place = picked ?? found?.pick ?? '';
+  const brings = useMemo(() => {
+    if (pack?.kind !== 'return') return null;
+    // Sin elegir todavía se cuenta lo que trae respecto a lo que se envió
+    const doc = found?.places.find((p) => p.key === place)?.doc ?? createDocFromProject(pack.base);
+    return importReturn(adoptReturn(doc, pack), pack);
+  }, [found, place, pack]);
 
   const unlock = async (e: FormEvent) => {
     e.preventDefault();
@@ -318,24 +351,53 @@ export function UnpackDialog({
         {pack.message && <p className="whitespace-pre-wrap break-words">«{pack.message}»</p>}
         <p className="text-xs text-[var(--gs-muted)]">{pack.mode === 'edit' ? r.canEdit : r.canComment}</p>
         <Field label={r.yourName}><input required autoFocus maxLength={80} value={me} onChange={(e) => setMe(e.target.value)} className={inputCls} /></Field>
+        <ReceivedPlace />
         <Buttons onClose={onClose} action={r.openReview} disabled={!me.trim()} />
       </form>
     );
-  else if (pack)
+  else if (pack && found) {
+    const news = Boolean(brings && brings.comments + brings.changes);
     body = (
       <form
         className="flex flex-col gap-3 text-sm"
         onSubmit={(e) => {
           e.preventDefault();
-          onImport(pack);
+          onImport(pack, place);
         }}
       >
         <p>{r.returnedBy(pack.me)}</p>
         <p className="text-base font-semibold break-words">{pack.base.title}</p>
-        {brings ? <><p>{r.brings(brings.comments, brings.changes)}</p><p className="text-xs text-[var(--gs-muted)]">{r.safe}</p></> : <p role="alert" className={problem}>{r.noProject(pack.base.title)}</p>}
-        <Buttons onClose={onClose} action={r.bringIn} disabled={!brings || !(brings.comments + brings.changes)} />
+        <p className="font-medium">{news ? r.brings(brings!.comments, brings!.changes) : r.back.seen}</p>
+        {!found.sure && found.twin && !listing && (
+          <p className="text-xs text-[var(--gs-muted)]">
+            {r.back.match} <button type="button" className="underline cursor-pointer" onClick={() => setListing(true)}>{r.back.other}</button>
+          </p>
+        )}
+        {!found.sure && (!found.twin || listing) && (
+          <fieldset className="flex flex-col gap-1">
+            <legend className="text-xs font-semibold">{r.back.which}</legend>
+            <p className="text-xs text-[var(--gs-muted)] mb-1">{r.back.whichHint}</p>
+            <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto">
+              {[...found.places.map((p) => ({ key: p.key, name: p.doc.projectTitle, detail: p.detail })), { key: COPY, name: r.back.copy, detail: r.back.copyHint }].map((p) => (
+                <label key={p.key} className="flex items-start gap-2 rounded-lg border border-[var(--gs-border)] px-3 py-2 cursor-pointer">
+                  <input type="radio" name="gs-return-place" className="mt-1" checked={place === p.key} onChange={() => setPicked(p.key)} />
+                  <span className="min-w-0 break-words"><span className="font-medium">{p.name}</span> <span className="block text-xs text-[var(--gs-muted)]">{p.detail}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {news && (
+          <section className="rounded-xl bg-black/5 dark:bg-white/8 p-3">
+            <h3 className="text-xs font-semibold mb-1">{r.back.todo}</h3>
+            <ol className="list-decimal pl-5 flex flex-col gap-0.5">{r.back.steps(brings!.changes > 0).map((x) => <li key={x}>{x}</li>)}</ol>
+            <p className="mt-1.5 text-xs text-[var(--gs-muted)]">{r.back.safe}</p>
+          </section>
+        )}
+        <Buttons onClose={onClose} action={news ? r.bringIn : r.back.go} disabled={!place} />
       </form>
     );
+  } else if (pack) body = <p className="text-sm">{r.back.appOnly}</p>;
   else if (locked && locked !== 'newer')
     body = (
       <form onSubmit={(e) => void unlock(e)} className="flex flex-col gap-3.5 text-sm">
@@ -348,5 +410,5 @@ export function UnpackDialog({
       </form>
     );
   else body = <p className="text-sm">{locked === 'newer' ? r.newer : r.notPack}</p>;
-  return <ModalFrame title={r.openTitle} onClose={onClose}>{body}</ModalFrame>;
+  return <ModalFrame title={pack?.kind === 'return' ? r.back.title : r.openTitle} onClose={onClose}>{body}</ModalFrame>;
 }

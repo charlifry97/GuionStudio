@@ -129,6 +129,8 @@ class Api:
                 destination = self._choose_folder()
                 if destination is None:  # cancelado: se queda donde estaba
                     request = {**request, "action": "list"}
+            elif action == "received-choose":
+                destination = self._choose_folder()
             base, store = self._places()
             result, to_open = core.folders_request(base, request, store, destination)
             if to_open:
@@ -321,6 +323,7 @@ def main() -> int:
         return smoke_test(dist_dir, os.environ["GUIONSTUDIO_SMOKE"])
 
     server = core.LocalServer(dist_dir)
+    core.LocalBridgeState.places = Api._places()[1]
     server.start()
 
     api = Api()

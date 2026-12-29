@@ -3,7 +3,7 @@ import { addComment, answer, commentAt, readComments, removeComment } from '../s
 import { createCharacter } from '../src/lib/characters';
 import { createDocFromProject } from '../src/lib/documents';
 import {
-  accept, addBelow, changeLine, changesBetween, ownChanges, revertChange, waitingOf, importReturn, keepChange, makePack, makeReturn, openPack, placeOf, readPack, readReviews, reject, reviewingOf, type Pack, roleIn,
+  accept, addBelow, changeLine, changesBetween, ownChanges, revertChange, waitingOf, importReturn, keepChange, makePack, makeReturn, openPack, placeOf, placesFor, adoptReturn, readPack, readReviews, reject, reviewingOf, type Pack, type ReturnPack, type SendPack, roleIn,
 } from '../src/lib/review';
 import { applyScriptEdit, redoScript, reorderScene, undoScript } from '../src/lib/scriptEdits';
 import { orderOf } from '../src/lib/board';
@@ -287,5 +287,40 @@ describe('de quién es cada proyecto', () => {
     expect(roleIn(serializeProject(send('comment')).reviewing)).toEqual({ kind: 'tutor', from: 'Ana' });
     expect(roleIn(serializeProject(send('edit')).reviewing)).toEqual({ kind: 'collab', from: 'Ana' });
     expect(roleIn('roto')).toEqual({ kind: 'own', from: '' });
+  });
+});
+
+describe('una revisión que vuelve siempre tiene dónde ir', () => {
+  const named = (title: string, text = TEXT) => createDocFromProject({ ...parseImportedFile(text, 'x.txt').project, title });
+  const sentBack = (d: ProjectDocument) => round(d, (r) => addComment(r, commentAt(r, 0), 'Marta', 'nota')) as ReturnPack;
+  const place = (key: string, d: ProjectDocument) => ({ key, detail: '', doc: d });
+
+  it('un proyecto antiguo, reabierto con otro identificador, se reconoce por título y contenido', () => {
+    const pack = sentBack(named('La casa'));
+    const again = named('la casa ');
+    expect(importReturn(again, pack)).toBeNull();
+    const found = placesFor([place('otro', named('Otra', 'INT. X - DÍA')), place('viejo', named('La casa', 'INT. Y - DÍA')), place('bueno', again)], pack);
+    expect(found.places.map((p) => p.key)).toEqual(['bueno', 'viejo', 'otro']);
+    expect(found).toMatchObject({ pick: 'bueno', sure: false, twin: true });
+    expect(placesFor([place('a', named('La casa')), place('b', named('La casa'))], pack).twin).toBe(false);
+    // Al abrir, los títulos pasan a mayúsculas: sigue siendo el mismo texto
+    const typed = { ...again, content: `${again.content.toLowerCase()}\n` };
+    expect(placesFor([place('a', typed)], pack).twin).toBe(true);
+    // Elegido a mano entra, y la próxima vez ya se reconoce solo
+    const done = importReturn(adoptReturn(again, pack), pack)!;
+    expect(done.comments).toBe(1);
+    expect(placesFor([place('a', named('La casa')), place('b', done.doc)], pack)).toMatchObject({ pick: 'b', sure: true });
+    expect(serializeProject(done.doc).same_as).toContain(pack.base.project_id);
+  });
+  it('si no hay ninguno que se parezca no elige por su cuenta, y nunca ofrece un guion ajeno', () => {
+    const mine = named('La casa');
+    const pack = sentBack(mine);
+    const foreign = openPack(send(mine) as SendPack, 'Marta');
+    expect(placesFor([place('x', named('Otra', 'INT. X - DÍA')), place('ajeno', foreign)], pack)).toMatchObject({ pick: '', sure: false, places: [{ key: 'x' }] });
+  });
+  it('sin el proyecto se puede abrir tal como se envió', () => {
+    const pack = sentBack(named('La casa'));
+    const copy = createDocFromProject(pack.base);
+    expect([copy.projectTitle, copy.content, importReturn(copy, pack)!.comments]).toEqual(['La casa', pack.base.content, 1]);
   });
 });

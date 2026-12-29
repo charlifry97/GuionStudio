@@ -182,6 +182,10 @@
     if (action.startsWith('lan-')) return LAN;
     if (action === 'colab-scan') return { hosts: [] };
     if (action.startsWith('colab-')) throw new Error('Colaborar por wifi necesita GuionStudio instalado: aquí no hay otro equipo.');
+    if (action.startsWith('received-')) {
+      if (action !== 'received-place') notSaved(r.name || 'Guion recibido');
+      return { root: 'Documentos/GuionStudio/Colaboraciones', entries: [], notice: '' };
+    }
     if (action === 'send-file') { notSaved(r.name); return { saved: r.name, root: '', entries: [], notice: '' }; }
     if (action.startsWith('backup-')) {
       const mine = `${r.project ?? ''}/`, extra = {};

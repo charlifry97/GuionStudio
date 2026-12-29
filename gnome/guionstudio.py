@@ -227,6 +227,12 @@ def _relative_folder(path: Path, docs_roots: list[Path]) -> str:
 
 
 class LocalBridgeState:
+    # carpetas.json de la app: a su lado está la lista de guiones recibidos
+    places: Path | None = None
+
+    def _is_received(self, target: Path) -> bool:
+        return self.places is not None and target.parent.is_dir() and str(target.resolve()) in _received(self.places)[1]
+
     def __init__(self) -> None:
         self.docs_roots = get_docs_roots()
         self.legacy_roots = get_legacy_roots()
@@ -410,7 +416,7 @@ class LocalBridgeState:
         with self.lock:
             if key in self.allowed_read_files:
                 return True
-        return _is_within(target, self.docs_roots) or _is_within(target, self.legacy_roots)
+        return _is_within(target, self.docs_roots) or _is_within(target, self.legacy_roots) or self._is_received(target)
 
     def can_write(self, target: Path) -> bool:
         # Strictly allow saving back only to real project files inside docs_roots
@@ -424,7 +430,9 @@ class LocalBridgeState:
         except OSError:
             return False
         with self.lock:
-            return key in self.allowed_read_files
+            if key in self.allowed_read_files:
+                return True
+        return self._is_received(target)
 
 
 # Fotos y vídeos de las Carpetas madre que ha abierto la app. Solo se sirven con
@@ -1080,6 +1088,52 @@ def save_pack(folder: Path, request: dict) -> Path:
     return target
 
 
+def _received(places: Path) -> tuple[str, list[str]]:
+    """Carpeta elegida para los guiones recibidos y los archivos guardados con received-save."""
+    try:
+        data = json.loads((places.parent / "recibidos.json").read_text(encoding="utf-8"))
+        return str(data.get("folder") or ""), [str(f) for f in data.get("files") or []]
+    except (OSError, ValueError, AttributeError, TypeError):
+        return "", []
+
+
+def received_request(base: Path, action: str, request: dict, places: Path, destination: str | None) -> dict:
+    """Guiones que llegan de otra persona: dónde se guardan. La carpeta solo se elige en el diálogo del sistema."""
+    chosen, files = _received(places)
+
+    def remember() -> None:
+        places.parent.mkdir(parents=True, exist_ok=True)
+        temporary = places.parent / "recibidos.json.tmp"
+        temporary.write_text(json.dumps({"folder": chosen, "files": files[-500:]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(places.parent / "recibidos.json")
+
+    if action == "received-choose" and destination:
+        chosen = str(Path(destination).resolve())
+        remember()
+    folder = Path(chosen) if chosen else base / "Colaboraciones"
+    missing = f"No encuentro {folder}. Conecta el disco o elige otra carpeta" if chosen and not folder.is_dir() else ""
+    reply = {"root": str(folder), "entries": [], "notice": missing}
+    if action != "received-save":
+        return reply
+    if missing:
+        raise ValueError(missing)
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = _folder_name(request.get("name", "")) or "Guion"
+    data = str(request.get("text", "")).encode("utf-8")
+    count = 1
+    while True:
+        target = folder / (f"{stem}.guion" if count == 1 else f"{stem} ({count}).guion")
+        try:
+            with target.open("xb") as handle:  # nunca pisa otro archivo
+                handle.write(data)
+            break
+        except FileExistsError:
+            count += 1
+    files.append(str(target.resolve()))
+    remember()
+    return {**reply, "saved": str(target.resolve())}
+
+
 def backups_request(folder: Path, action: str, request: dict) -> dict:
     """Guarda, lee, borra o lista las copias de seguridad de un proyecto."""
     extra: dict = {}
@@ -1156,6 +1210,8 @@ def folders_request(
     base: Path, request: dict, store: Path, destination: str | None = None
 ) -> tuple[dict, Path | None]:
     """Gestiona la Carpeta madre de un proyecto sin salir nunca de ella."""
+    if str(request.get("action") or "").startswith("received-"):
+        return received_request(base, str(request["action"]), request, store, destination), None
     project = _folder_name(request.get("project", "")) or "Sin título"
     try:
         places = json.loads(store.read_text(encoding="utf-8"))
@@ -2378,6 +2434,7 @@ def main() -> int:
 
     data_root = Path(GLib.get_user_data_dir()) / "guionstudio"
     cache_root = Path(GLib.get_user_cache_dir()) / "guionstudio"
+    LocalBridgeState.places = data_root / "carpetas.json"
     data_root.mkdir(parents=True, exist_ok=True)
     cache_root.mkdir(parents=True, exist_ok=True)
 
@@ -2488,7 +2545,8 @@ def main() -> int:
                 reply.return_error_message(str(error))
                 return True
 
-            if request.get("action") != "move":
+            choosing = request.get("action") == "received-choose"
+            if request.get("action") != "move" and not choosing:
                 answer(request)
                 return True
 
@@ -2497,14 +2555,14 @@ def main() -> int:
                 try:
                     folder = dialog.select_folder_finish(result)
                 except GLib.Error:
-                    answer({**request, "action": "list"})
+                    answer(request if choosing else {**request, "action": "list"})
                     return
                 if folder.get_path():
                     answer(request, folder.get_path())
                 else:
                     reply.return_error_message("Elige una carpeta de este equipo o de un disco montado")
 
-            Gtk.FileDialog(title="Elegir dónde guardar la Carpeta madre").select_folder(self, None, chosen)
+            Gtk.FileDialog(title="Elegir dónde guardar los guiones recibidos" if choosing else "Elegir dónde guardar la Carpeta madre").select_folder(self, None, chosen)
             return True
 
         def _folder_places(self) -> tuple[Path, Path]:
