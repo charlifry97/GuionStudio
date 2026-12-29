@@ -375,10 +375,8 @@ html.gs-phone .gs-modal-panel button > .flex.items-start.justify-between {
 }
 
 /* Hoja del guion: margen izquierdo para el número de escena (que se cortaba), menos a la derecha */
-html.gs-phone .gs-editor-layer {
-  padding-left: 2.75rem !important;
-  padding-right: 1rem !important;
-}
+/* (Los márgenes de la hoja de escritura son los de la página, en columnas: ver
+   editLayout.ts; en el móvil la hoja entera se achica para caber) */
 /* Las pestañas de los bordes, más finas, tapan menos el texto */
 html.gs-phone .gs-edge-tab:not([hidden]) {
   width: 1rem;

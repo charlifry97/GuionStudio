@@ -1,7 +1,7 @@
 import { SaveVersionButton } from './SaveVersionButton';
 import { FormatMenuButton } from './FormatMenuButton';
 import { isPhone, isTablet } from '../lib/device';
-import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, Children, cloneElement, isValidElement } from 'react';
 import {
   Undo2,
   Redo2,
@@ -42,7 +42,8 @@ import {
 } from '../lib/spellEngine';
 import { SpellcheckPopover } from './SpellcheckPopover';
 import { PrintPreview } from './PrintPreview';
-import { pageCount } from '../lib/look';
+import { SCRIPT_LOOK, pageCount } from '../lib/look';
+import { LEFT_COLS, PAGE_COLS, RIGHT_COLS, buildEditLayout, displayEditToText, type EditLayout } from '../lib/editLayout';
 import { SpellHoverMenu } from './SpellHoverMenu';
 import { useSpellHover } from '../hooks/useSpellHover';
 import { useI18n } from '../contexts/I18nContext';
@@ -190,7 +191,47 @@ export function ScriptEditor({
   onNotify,
 }: ScriptEditorProps) {
   const { t } = useI18n();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // El textarea muestra el guion maquetado (sangrías, centrado y cortes del formato
+  // estándar, ver editLayout.ts). `realTextareaRef` es el elemento; `textareaRef` es una
+  // vista suya que habla en posiciones del texto del guion: selectionStart, selectionEnd,
+  // setSelectionRange y value se traducen solos, así el resto del editor no cambia.
+  const realTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const textRef = useRef(text);
+  textRef.current = text;
+  const layoutRef = useRef<EditLayout | null>(null);
+  const toTextPos = (d: number) => {
+    const l = layoutRef.current;
+    return l ? l.toText[Math.max(0, Math.min(d, l.toText.length - 1))] : d;
+  };
+  const toDisplayPos = (m: number) => {
+    const l = layoutRef.current;
+    return l ? l.toDisplay[Math.max(0, Math.min(m, l.toDisplay.length - 1))] : m;
+  };
+  const bindTextarea = useCallback((el: HTMLTextAreaElement | null) => {
+    realTextareaRef.current = el;
+    // Al volver de la vista impresa el textarea es nuevo: se rellena con la maquetación
+    if (el && layoutRef.current && el.value !== layoutRef.current.display) el.value = layoutRef.current.display;
+    textareaRef.current = el
+      ? (new Proxy(el, {
+          get(target, prop) {
+            if (prop === 'value') return textRef.current;
+            if (prop === 'selectionStart') return toTextPos(target.selectionStart);
+            if (prop === 'selectionEnd') return toTextPos(target.selectionEnd);
+            if (prop === 'setSelectionRange')
+              return (a: number, b: number, dir?: 'forward' | 'backward' | 'none') =>
+                target.setSelectionRange(toDisplayPos(a), toDisplayPos(b), dir);
+            const v = (target as unknown as Record<PropertyKey, unknown>)[prop];
+            return typeof v === 'function' ? (v as (...args: unknown[]) => unknown).bind(target) : v;
+          },
+          set(target, prop, value) {
+            (target as unknown as Record<PropertyKey, unknown>)[prop] = value;
+            return true;
+          },
+        }) as HTMLTextAreaElement)
+      : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const backdropRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const normSuspendedUntilRef = useRef(0);
@@ -202,7 +243,7 @@ export function ScriptEditor({
   // Móvil: el recuento va en un botón (ábaco) que abre un menú
   const [countsOpen, setCountsOpen] = useState(false);
   const countsRef = useRef<HTMLDivElement>(null);
-  const [activeLineIdx, setActiveLineIdx] = useState<number>(-1);
+  const [, setActiveLineIdx] = useState<number>(-1);
   const [acItems, setAcItems] = useState<MemorySuggestion[]>([]);
   const [acPrefix, setAcPrefix] = useState('');
   const [acIndex, setAcIndex] = useState(0);
@@ -217,7 +258,7 @@ export function ScriptEditor({
   // The textarea remains in normal flow and determines the paper's height.
   // This makes the sheet grow naturally instead of scrolling inside a fixed page.
   useLayoutEffect(() => {
-    const ta = textareaRef.current;
+    const ta = realTextareaRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
     ta.style.height = `${Math.max(560, ta.scrollHeight)}px`;
@@ -225,7 +266,7 @@ export function ScriptEditor({
 
   // Recalculate wrapping when the editor width changes (window resize/sidebar toggle).
   useEffect(() => {
-    const ta = textareaRef.current;
+    const ta = realTextareaRef.current;
     if (!ta || typeof ResizeObserver === 'undefined') return;
     let previousWidth = ta.clientWidth;
     const observer = new ResizeObserver(() => {
@@ -267,6 +308,69 @@ export function ScriptEditor({
   };
 
   const classified = useMemo(() => classify(text), [text]);
+  const layout = useMemo(() => buildEditLayout(text, classified), [text, classified]);
+  // Posición del cursor (en el texto) que debe quedar tras el próximo cambio
+  const pendingCaretRef = useRef<[number, number] | null>(null);
+  const composingRef = useRef(false);
+  const backKeyRef = useRef(false);
+  // El textarea no es controlado: su valor se pone aquí, para no pisar lo que el
+  // teclado del móvil está componiendo (las palabras con sugerencias, los acentos)
+  useLayoutEffect(() => {
+    const ta = realTextareaRef.current;
+    const prev = layoutRef.current;
+    if (!ta) {
+      layoutRef.current = layout;
+      return;
+    }
+    if (composingRef.current) return;
+    if (ta.value !== layout.display) {
+      const focused = document.activeElement === ta;
+      const sel = pendingCaretRef.current ?? (prev && focused ? [prev.toText[ta.selectionStart] ?? 0, prev.toText[ta.selectionEnd] ?? 0] : null);
+      const dir = ta.selectionDirection;
+      ta.value = layout.display;
+      layoutRef.current = layout;
+      if (sel && focused) ta.setSelectionRange(layout.toDisplay[Math.min(sel[0], text.length)], layout.toDisplay[Math.min(sel[1], text.length)], dir);
+    } else {
+      layoutRef.current = layout;
+    }
+    pendingCaretRef.current = null;
+  }, [layout, text]);
+
+  /** Aplica al guion lo que se escribió o borró en pantalla. */
+  const applyDisplayEdit = (ta: HTMLTextAreaElement) => {
+    const current = layoutRef.current;
+    if (!current || ta.value === current.display) return;
+    const edit = displayEditToText(textRef.current, current, ta.value, ta.selectionEnd, backKeyRef.current);
+    if (!edit) return;
+    spellHover.closeMenu();
+    pendingCaretRef.current = [edit.caret, edit.caret];
+    if (edit.text === textRef.current) {
+      // Nada cambió en el guion (p. ej. se borró y se repuso un espacio de sangría):
+      // vuelve a poner la maquetación
+      ta.value = current.display;
+      ta.setSelectionRange(current.toDisplay[edit.caret], current.toDisplay[edit.caret]);
+      pendingCaretRef.current = null;
+      return;
+    }
+    onChangeText(edit.text, true);
+    setActiveLineIdx(edit.text.slice(0, edit.caret).split('\n').length - 1);
+    updateAutocomplete(edit.text, edit.caret);
+    requestAnimationFrame(() => textareaRef.current && revealCaret(textareaRef.current));
+  };
+
+  /** Copiar y cortar llevan el texto del guion, sin los espacios de la maquetación. */
+  const handleCopy = (e: React.ClipboardEvent<HTMLTextAreaElement>, cut: boolean) => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const [s, en] = [ta.selectionStart, ta.selectionEnd];
+    if (s === en) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', textRef.current.slice(s, en));
+    if (cut) {
+      pendingCaretRef.current = [s, s];
+      onChangeText(textRef.current.slice(0, s) + textRef.current.slice(en), true);
+    }
+  };
   const numbers = useMemo(() => sceneNumbers(classified.map((c) => c.cls)), [classified]);
   const words = useMemo(() => wordCount(text), [text]);
   // Páginas reales del formato estándar (las mismas que la vista impresa y el PDF)
@@ -395,7 +499,7 @@ export function ScriptEditor({
         const end = ta?.selectionEnd ?? 0;
         onChangeText(normalized, false);
         requestAnimationFrame(() => {
-          if (textareaRef.current && document.activeElement === textareaRef.current) {
+          if (textareaRef.current && document.activeElement === realTextareaRef.current) {
             textareaRef.current.setSelectionRange(
               Math.min(start, normalized.length),
               Math.min(end, normalized.length)
@@ -751,7 +855,7 @@ export function ScriptEditor({
   }, [brush]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    const ta = e.currentTarget;
+    const ta = textareaRef.current ?? e.currentTarget;
 
     // Undo / Redo pauses structural normalization
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) {
@@ -887,13 +991,24 @@ export function ScriptEditor({
       const cls = meta?.cls ?? 'ACTION';
 
       const color = cls !== 'BLANK' ? colorMap[cls] : null;
-      const isBold =
-        cls === 'ACT' ||
-        cls === 'SEQ' ||
-        cls === 'SCENE' ||
-        cls === 'CHARACTER' ||
-        cls === 'TRANSITION';
-      const isItalic = cls === 'PARENTHETICAL';
+      // Mismo aspecto que la página impresa (look.ts): negrita solo en actos,
+      // secuencias y escenas; sin cursivas
+      const look = cls !== 'BLANK' ? SCRIPT_LOOK[cls] : undefined;
+      const isBold = Boolean(look?.bold);
+      const isItalic = Boolean(look?.italic);
+      // Sangría o centrado y cortes de fila, iguales que en el textarea
+      const lineLayout = layout.lines[lineIdx] ?? { pad: 0, breaks: [] };
+      const breaks = new Set(lineLayout.breaks);
+      const withBreaks = (from: number, to: number, wrap: (s: string, key: number) => React.ReactNode) => {
+        const out: React.ReactNode[] = [];
+        let s = from;
+        for (const b of [...lineLayout.breaks.filter((b) => b > from && b < to), to]) {
+          if (breaks.has(s) && s > 0) out.push(<br key={`br${s}`} />);
+          if (b > s) out.push(wrap(line.slice(s, b), s));
+          s = b;
+        }
+        return out;
+      };
 
       // Gather highlights and spelling errors overlapping this line
       const overlapping = activeRanges
@@ -917,26 +1032,24 @@ export function ScriptEditor({
               }))
           : [];
 
-      const isRightAlignedTransition =
-        cls === 'TRANSITION' && activeLineIdx !== lineIdx;
-
       const style: React.CSSProperties = {
         color: color ?? paper.text,
         fontWeight: isBold ? 700 : 400,
         fontStyle: isItalic ? 'italic' : 'normal',
-        textAlign: isRightAlignedTransition ? 'right' : 'left',
+        paddingLeft: `${lineLayout.pad}ch`,
+        whiteSpace: 'pre',
       };
 
       if (overlapping.length === 0 && lineSpellErrors.length === 0) {
         return (
           <div key={lineIdx} style={style}>
-            {line || '\u200b'}
+            {line ? withBreaks(0, line.length, (t, k) => <React.Fragment key={k}>{t}</React.Fragment>) : '\u200b'}
           </div>
         );
       }
 
       // Sweep segments for accurate multi-highlight + wavy spell underline painting
-      const points = new Set<number>([0, line.length]);
+      const points = new Set<number>([0, line.length, ...lineLayout.breaks]);
       for (const h of overlapping) {
         points.add(h.s);
         points.add(h.e);
@@ -956,6 +1069,7 @@ export function ScriptEditor({
         const spellMatch = lineSpellErrors.find((sp) => sp.s <= s && sp.e >= e);
         const isMisspelled = Boolean(spellMatch);
 
+        if (breaks.has(s)) segments.push(<br key={`br${s}`} />);
         if (top || isMisspelled) {
           const hex = top ? highlights.categories[top.category] ?? '#FFF1A8' : null;
           const hoveredTint = spellMatch?.isHovered
@@ -1001,11 +1115,11 @@ export function ScriptEditor({
   }, [
     text,
     classified,
+    layout,
     highlights,
     colorMap,
     paper.text,
     isDarkPaper,
-    activeLineIdx,
     spellEnabled,
     spellReady,
     spellingErrors,
@@ -1014,6 +1128,27 @@ export function ScriptEditor({
   ]);
 
   const scaledFontSize = Math.round((16 * zoom) / 100);
+  // La hoja de escritura es una página: 85 columnas (15 de margen, 60 de texto, 10 de
+  // margen). El zoom la agranda o la achica; si no cabe en el ancho disponible (el
+  // móvil), se achica entera, sin recolocar nada. Courier: cada carácter mide 0,6 em
+  const [sheetRoom, setSheetRoom] = useState(0);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      setSheetRoom(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, [printPreview, highlightFilter]);
+  // Al 100 % la página cabe en el ancho (en el móvil, más pequeña); el zoom la agranda
+  // a partir de ahí, con desplazamiento lateral si hace falta
+  const fitFontPx = sheetRoom > 0 ? Math.min(16, sheetRoom / (PAGE_COLS * 0.6)) : 16;
+  const editorFontPx = (fitFontPx * zoom) / 100;
+  const pageCols = { paddingLeft: `${LEFT_COLS}ch`, paddingRight: `${RIGHT_COLS}ch` };
 
   const spellcheckButton = (drop: 'up' | 'down') => (
     <SpellcheckPopover
@@ -1120,7 +1255,7 @@ export function ScriptEditor({
       {/* Main writing canvas */}
       <div
         ref={scrollerRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 md:px-10 py-6 flex justify-center relative"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-auto px-4 md:px-10 py-6 flex relative"
         onScroll={() => spellHover.closeMenu()}
       >
         {printPreview ? (
@@ -1136,7 +1271,7 @@ export function ScriptEditor({
         ) : highlightFilter ? (
           <div
             key={`filter-${highlightFilter}`}
-            className="gs-paper-surface gs-sheet-swap w-full max-w-[860px] h-fit min-h-[640px] rounded-sm px-10 md:px-16 py-12 mb-10"
+            className="gs-paper-surface gs-sheet-swap w-full max-w-[860px] mx-auto h-fit min-h-[640px] rounded-sm px-10 md:px-16 py-12 mb-10"
             style={{
               backgroundColor: paper.bg,
               color: paper.text,
@@ -1196,7 +1331,8 @@ export function ScriptEditor({
         ) : (
           <div
             key="editor-sheet"
-            className="gs-sheet-swap w-full max-w-[860px] h-fit min-h-[560px] shrink-0 relative"
+            className="gs-sheet-swap font-script mx-auto h-fit min-h-[560px] shrink-0 relative"
+            style={{ width: `${PAGE_COLS}ch`, fontSize: `${editorFontPx}px` }}
           >
             <div
               data-gs-paper-target="true"
@@ -1211,8 +1347,8 @@ export function ScriptEditor({
               <div
                 ref={backdropRef}
                 aria-hidden="true"
-                className="gs-editor-layer absolute inset-0 px-8 md:px-16 pt-12 pb-32 pointer-events-none select-none"
-                style={{ fontSize: `${scaledFontSize}px` }}
+                className="gs-editor-layer absolute inset-0 pt-12 pb-32 pointer-events-none select-none"
+                style={{ fontSize: `${editorFontPx}px`, ...pageCols }}
               >
                 {Children.map(renderedBackdrop, (row, i) =>
                   numbers[i] && isValidElement<Record<string, unknown>>(row)
@@ -1223,33 +1359,49 @@ export function ScriptEditor({
 
               {/* Native textarea overlay — the content height drives the parchment */}
               <textarea
-                ref={textareaRef}
-                value={text}
+                ref={bindTextarea}
+                wrap="off"
                 inputMode={touchUi ? (keyboardOn ? 'text' : 'none') : undefined}
                 onChange={(e) => {
-                  const val = e.target.value;
-                  spellHover.closeMenu();
-                  onChangeText(val, true);
-                  syncActiveLine(e.currentTarget);
-                  updateAutocomplete(val, e.target.selectionStart);
-                  scheduleCaretReveal(e.currentTarget);
+                  if (composingRef.current) return;
+                  applyDisplayEdit(e.currentTarget);
                 }}
-                onKeyDown={handleKeyDown}
-                onKeyUp={(e) => {
-                  syncActiveLine(e.currentTarget);
-                  scheduleCaretReveal(e.currentTarget);
+                onCompositionStart={() => {
+                  composingRef.current = true;
                 }}
-                onClick={(e) => {
-                  syncActiveLine(e.currentTarget);
-                  scheduleCaretReveal(e.currentTarget);
+                onCompositionEnd={(e) => {
+                  composingRef.current = false;
+                  applyDisplayEdit(e.currentTarget);
                 }}
-                onSelect={(e) => {
-                  syncActiveLine(e.currentTarget);
-                  scheduleCaretReveal(e.currentTarget);
+                onCopy={(e) => handleCopy(e, false)}
+                onCut={(e) => handleCopy(e, true)}
+                onKeyDown={(e) => {
+                  backKeyRef.current = e.key === 'Backspace';
+                  handleKeyDown(e);
                 }}
-                onFocus={(e) => {
-                  syncActiveLine(e.currentTarget);
-                  scheduleCaretReveal(e.currentTarget);
+                onKeyUp={() => {
+                  const ta = textareaRef.current;
+                  if (!ta) return;
+                  syncActiveLine(ta);
+                  scheduleCaretReveal(ta);
+                }}
+                onClick={() => {
+                  const ta = textareaRef.current;
+                  if (!ta) return;
+                  syncActiveLine(ta);
+                  scheduleCaretReveal(ta);
+                }}
+                onSelect={() => {
+                  const ta = textareaRef.current;
+                  if (!ta) return;
+                  syncActiveLine(ta);
+                  scheduleCaretReveal(ta);
+                }}
+                onFocus={() => {
+                  const ta = textareaRef.current;
+                  if (!ta) return;
+                  syncActiveLine(ta);
+                  scheduleCaretReveal(ta);
                 }}
                 onBlur={() => setActiveLineIdx(-1)}
                 onMouseUp={() => brush && applyBrush(brush)}
@@ -1262,11 +1414,13 @@ export function ScriptEditor({
                 autoCapitalize="off"
                 aria-label={t.editor.ariaLabel}
                 placeholder={t.editor.placeholder}
-                className="gs-editor-layer relative z-10 block w-full min-h-[560px] px-8 md:px-16 py-12 pb-32 bg-transparent resize-none outline-none overflow-hidden"
+                className="gs-editor-layer relative z-10 block w-full min-h-[560px] py-12 pb-32 bg-transparent resize-none outline-none overflow-hidden"
                 style={{
+                  ...pageCols,
+                  whiteSpace: 'pre',
                   color: 'transparent',
                   caretColor: paper.text,
-                  fontSize: `${scaledFontSize}px`,
+                  fontSize: `${editorFontPx}px`,
                   cursor: brushCursor,
                 }}
               />
