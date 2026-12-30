@@ -16,6 +16,7 @@ import {
 import { redoScript, undoScript } from '../lib/scriptEdits';
 import { scenesOf } from '../lib/sceneCards';
 import { diffWords } from '../lib/textDiff';
+import { A4 } from '../lib/editLayout';
 import type { PaperPreset, ProjectDocument, ScriptElementType } from '../types/guion';
 import { btnPrimary, btnSecondary } from './Modals';
 import { WriterNumber } from './WriterNumber';
@@ -300,7 +301,7 @@ export function ReviewView({
       </div>
 
       <div ref={box} className="flex-1 min-h-0 overflow-y-auto px-2 sm:px-6 py-5">
-        <div className="mx-auto w-full max-w-[46rem] flex flex-col gap-3 text-[var(--gs-text)]">
+        <div className="mx-auto w-full flex flex-col gap-3 text-[var(--gs-text)]" style={{ maxWidth: `max(46rem, ${(A4.width * zoom) / 100}px)` }}>
           {reviewing && (
             <section className={`${card} my-0 px-4 py-3`}>
               <h2 className="text-base font-semibold">{r.reviewingOf(reviewing.from)}</h2>

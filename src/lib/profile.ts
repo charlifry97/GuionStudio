@@ -47,8 +47,8 @@ const watch = (w: () => void) => {
   return () => void watchers.delete(w);
 };
 export const myself = (): Own | null => own;
-export const useMyself = (): Own | null => useSyncExternalStore(watch, myself);
-export const useProfileState = (): ProfileState => useSyncExternalStore(watch, () => state);
+export const useMyself = (): Own | null => useSyncExternalStore(watch, myself, myself);
+export const useProfileState = (): ProfileState => useSyncExternalStore(watch, () => state, () => state);
 /** Como si el programa se acabara de abrir */
 export const forgetProfileInMemory = () => set(null, 'loading');
 

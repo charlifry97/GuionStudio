@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { LEVELS, outlineParents, sceneSynopsis } from '../lib/parser';
 import { StructureResizer } from './PanelResizer';
+import { watchDragTry } from '../lib/dragTry';
 import { useI18n } from '../contexts/I18nContext';
 import { rectOf } from './RolesEditor';
 import type { Anchor } from './CharacterBox';
@@ -22,6 +23,8 @@ interface StructurePanelProps {
   onSceneActivate: (line: number) => void;
   /** Mueve un elemento varias posiciones entre sus hermanos (negativo = arriba) */
   onReorderOutlineItem: (index: number, steps: number) => void;
+  /** Han intentado mover una escena en la Escaleta: eso se hace en el Tablero */
+  onMoveInEscaleta: () => void;
   /** Numera de nuevo actos y secuencias según su orden actual */
   onRenumber: () => void;
   onJumpToTerm: (term: string) => void;
@@ -43,6 +46,7 @@ export function StructurePanel({
   locations,
   onSceneActivate,
   onReorderOutlineItem,
+  onMoveInEscaleta,
   onRenumber,
   onJumpToTerm,
   onOpenPerson,
@@ -473,7 +477,21 @@ export function StructurePanel({
                     key={`esc-${scene.text}-${i}`}
                     data-card={`esc-${scene.text}-${i}`}
                     type="button"
-                    onClick={() => onSceneActivate(scene.line)}
+                    onPointerDown={(e) => {
+                      draggedRef.current = false;
+                      watchDragTry(e, () => {
+                        // Al soltar no debe contar además como un clic
+                        draggedRef.current = true;
+                        onMoveInEscaleta();
+                      });
+                    }}
+                    onContextMenu={(e) => {
+                      if (draggedRef.current) e.preventDefault();
+                    }}
+                    onClick={() => {
+                      if (!draggedRef.current) onSceneActivate(scene.line);
+                      draggedRef.current = false;
+                    }}
                     onMouseEnter={(e) => {
                       // Altura real de la sinopsis, para desplegarla hasta ahí con suavidad
                       const body = e.currentTarget.querySelector<HTMLElement>('.gs-synopsis');
@@ -543,7 +561,7 @@ export function StructurePanel({
                   onClick={() => onJumpToTerm(name)}
                   title={t.structure.jumpNextTitle}
                   style={{ animationDelay: `${Math.min(i * 22, 220)}ms` }}
-                  className="gs-menu-item gs-press text-left rounded-lg px-2.5 py-2 hover:bg-black/6 dark:hover:bg-white/8 hover:translate-x-1 text-xs text-[var(--gs-text)] truncate cursor-pointer"
+                  className="gs-menu-item gs-press shrink-0 text-left rounded-lg px-2.5 py-2 hover:bg-black/6 dark:hover:bg-white/8 hover:translate-x-1 text-xs text-[var(--gs-text)] truncate cursor-pointer"
                 >
                   {name}
                 </button>

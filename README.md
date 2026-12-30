@@ -111,8 +111,8 @@ sudo ufw allow from 10.0.0.0/8 to any port 47831,47832 proto tcp
 
 ## Revisar un guion con otra persona
 
-1. En **Colaboración**, pulsa **Empaquetar para revisar…**, elige qué incluyes y si la otra persona puede solo comentar o también proponer cambios.
-2. Envíalo como prefieras: **enlace**, **archivo** o **por wifi**.
+1. En **Colaboración**, pulsa **Enviar guion**, di para quién es y si puede solo comentar o también proponer cambios.
+2. Pulsa **Crear enlace** y mándalo por WhatsApp o correo. En **Otras formas de enviarlo** están el archivo y el wifi; si pones su número de guionista, le llega directamente.
 3. La otra persona pulsa **Colaborador** en Inicio y pega el enlace. Si no tiene GuionStudio, el enlace se abre en el navegador y desde ahí puede comentar.
 4. Cuando vuelve la revisión, decides cambio a cambio. Tu guion no se toca hasta que aceptas.
 

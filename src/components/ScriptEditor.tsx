@@ -44,7 +44,7 @@ import {
 import { SpellcheckPopover } from './SpellcheckPopover';
 import { PrintPreview } from './PrintPreview';
 import { SCRIPT_LOOK, pageCount } from '../lib/look';
-import { LEFT_COLS, PAGE_COLS, RIGHT_COLS, buildEditLayout, displayEditToText, type EditLayout } from '../lib/editLayout';
+import { A4, buildEditLayout, displayEditToText, sheetFor, type EditLayout } from '../lib/editLayout';
 import { SpellHoverMenu } from './SpellHoverMenu';
 import { useSpellHover } from '../hooks/useSpellHover';
 import { useI18n } from '../contexts/I18nContext';
@@ -345,7 +345,50 @@ export function ScriptEditor({
   };
 
   const classified = useMemo(() => classify(text), [text]);
-  const layout = useMemo(() => buildEditLayout(text, classified), [text, classified]);
+  // La hoja se adapta al sitio que hay y el texto se recoloca en ella (ver sheetFor)
+  const [sheetRoom, setSheetRoom] = useState(0);
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      setSheetRoom(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, [printPreview, highlightFilter]);
+  const sheet = useMemo(() => sheetFor(sheetRoom, zoom), [sheetRoom, zoom]);
+  const layer: React.CSSProperties = {
+    fontSize: `${sheet.fontPx}px`,
+    paddingTop: `${sheet.top}px`,
+    paddingLeft: `${sheet.left}ch`,
+    paddingRight: '1ch',
+  };
+  const layout = useMemo(() => buildEditLayout(text, classified, sheet.text), [text, classified, sheet.text]);
+
+  // Al cambiar el tamaño o el ancho, arriba sigue la misma línea del guion
+  const topLineRef = useRef(0);
+  const rememberTopLine = () => {
+    const scroller = scrollerRef.current;
+    const rows = backdropRef.current?.children;
+    if (!scroller || !rows) return;
+    const top = scroller.getBoundingClientRect().top;
+    let [lo, hi] = [0, rows.length];
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (rows[mid].getBoundingClientRect().bottom <= top + 1) lo = mid + 1;
+      else hi = mid;
+    }
+    topLineRef.current = scroller.scrollTop > 0 ? lo : 0;
+  };
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const row = backdropRef.current?.children[topLineRef.current];
+    if (!scroller || !row || !topLineRef.current) return;
+    scroller.scrollTop += row.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  }, [sheet]);
   // Posición del cursor (en el texto) que debe quedar tras el próximo cambio
   const pendingCaretRef = useRef<[number, number] | null>(null);
   const composingRef = useRef(false);
@@ -1127,28 +1170,6 @@ export function ScriptEditor({
   ]);
 
   const scaledFontSize = Math.round((16 * zoom) / 100);
-  // La hoja de escritura es una página: 85 columnas (15 de margen, 60 de texto, 10 de
-  // margen). El zoom la agranda o la achica; si no cabe en el ancho disponible (el
-  // móvil), se achica entera, sin recolocar nada. Courier: cada carácter mide 0,6 em
-  const [sheetRoom, setSheetRoom] = useState(0);
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const measure = () => {
-      const cs = getComputedStyle(el);
-      setSheetRoom(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-    };
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    measure();
-    return () => ro.disconnect();
-  }, [printPreview, highlightFilter]);
-  // Al 100 % la página cabe en el ancho (en el móvil, más pequeña); el zoom la agranda
-  // a partir de ahí, con desplazamiento lateral si hace falta
-  const fitFontPx = sheetRoom > 0 ? Math.min(16, sheetRoom / (PAGE_COLS * 0.6)) : 16;
-  const editorFontPx = (fitFontPx * zoom) / 100;
-  const pageCols = { paddingLeft: `${LEFT_COLS}ch`, paddingRight: `${RIGHT_COLS}ch` };
-
   const spellcheckButton = (drop: 'up' | 'down') => (
     <SpellcheckPopover
       drop={drop}
@@ -1261,8 +1282,11 @@ export function ScriptEditor({
       {/* Main writing canvas */}
       <div
         ref={scrollerRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-auto px-4 md:px-10 py-6 flex relative"
-        onScroll={() => spellHover.closeMenu()}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 md:px-10 py-6 flex relative"
+        onScroll={() => {
+          spellHover.closeMenu();
+          rememberTopLine();
+        }}
       >
         {printPreview ? (
           <PrintPreview
@@ -1277,8 +1301,9 @@ export function ScriptEditor({
         ) : highlightFilter ? (
           <div
             key={`filter-${highlightFilter}`}
-            className="gs-paper-surface gs-sheet-swap w-full max-w-[860px] mx-auto h-fit min-h-[640px] rounded-sm px-10 md:px-16 py-12 mb-10"
+            className="gs-paper-surface gs-sheet-swap w-full mx-auto h-fit min-h-[640px] rounded-sm px-[max(1rem,min(8%,4rem))] py-12 mb-10"
             style={{
+              maxWidth: `${(A4.width * zoom) / 100}px`,
               backgroundColor: paper.bg,
               color: paper.text,
               borderColor: paper.border,
@@ -1338,7 +1363,7 @@ export function ScriptEditor({
           <div
             key="editor-sheet"
             className="gs-sheet-swap font-script mx-auto h-fit min-h-[560px] shrink-0 relative"
-            style={{ width: `${PAGE_COLS}ch`, fontSize: `${editorFontPx}px` }}
+            style={{ width: `${sheet.width}px`, fontSize: `${sheet.fontPx}px` }}
           >
             <div
               data-gs-paper-target="true"
@@ -1353,8 +1378,8 @@ export function ScriptEditor({
               <div
                 ref={backdropRef}
                 aria-hidden="true"
-                className="gs-editor-layer relative w-full min-h-[560px] pt-12 pb-32 pointer-events-none select-none"
-                style={{ fontSize: `${editorFontPx}px`, ...pageCols }}
+                className="gs-editor-layer relative w-full min-h-[560px] pb-32 pointer-events-none select-none"
+                style={{ ...layer, minHeight: `${sheet.minHeight}px` }}
               >
                 {Children.map(renderedBackdrop, (row, i) =>
                   numbers[i] && isValidElement<Record<string, unknown>>(row)
@@ -1428,13 +1453,12 @@ export function ScriptEditor({
                 autoCapitalize="off"
                 aria-label={t.editor.ariaLabel}
                 placeholder={t.editor.placeholder}
-                className="gs-editor-layer absolute inset-0 z-10 block w-full h-full py-12 pb-32 bg-transparent resize-none outline-none overflow-hidden"
+                className="gs-editor-layer absolute inset-0 z-10 block w-full h-full pb-32 bg-transparent resize-none outline-none overflow-hidden"
                 style={{
-                  ...pageCols,
+                  ...layer,
                   whiteSpace: 'pre',
                   color: 'transparent',
                   caretColor: paper.text,
-                  fontSize: `${editorFontPx}px`,
                   cursor: brushCursor,
                 }}
               />

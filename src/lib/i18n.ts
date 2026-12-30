@@ -179,6 +179,9 @@ export interface Translations {
     moveDown: string;
     moveDownDisabled: string;
     dragHint: string;
+    /** Al intentar arrastrar una escena de la Escaleta, que no se mueve */
+    moveInBoard: string;
+    goToBoard: string;
     emptyEscaleta: string;
     scenePrefix: string;
     emptyCharacters: string;
@@ -811,6 +814,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       moveDown: 'Mover abajo',
       moveDownDisabled: 'No se puede mover más abajo',
       dragHint: 'Clic: ir a esta parte · Arrastra para moverla',
+      moveInBoard: 'La escaleta es solo para consultar. Si quieres mover las escenas, hazlo en el Tablero.',
+      goToBoard: 'Ir al Tablero',
       emptyEscaleta: 'La escaleta aparecerá aquí al añadir encabezados de escena.',
       scenePrefix: 'Escena',
       emptyCharacters:
@@ -1572,6 +1577,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       moveDown: 'Move down',
       moveDownDisabled: 'Cannot move lower',
       dragHint: 'Click: go here · Drag to move it',
+      moveInBoard: 'The step outline is for reference only. To move scenes, use the Board.',
+      goToBoard: 'Go to the Board',
       emptyEscaleta: 'The step outline will appear here once you add scene headings.',
       scenePrefix: 'Scene',
       emptyCharacters:
@@ -2330,6 +2337,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       moveDown: 'Descendre',
       moveDownDisabled: 'Impossible de descendre plus bas',
       dragHint: 'Clic : y aller · Glisser pour la déplacer',
+      moveInBoard: 'Le séquencier sert seulement à consulter. Pour déplacer les scènes, utilisez le Tableau.',
+      goToBoard: 'Aller au Tableau',
       emptyEscaleta: 'Le séquencier apparaîtra ici dès que vous ajouterez des scènes.',
       scenePrefix: 'Scène',
       emptyCharacters:
@@ -3090,6 +3099,8 @@ export const UI_DICT: Record<UILanguage, Translations> = {
       moveDown: 'Mover para baixo',
       moveDownDisabled: 'Não é possível descer mais',
       dragHint: 'Clique: ir para aqui · Arraste para mover',
+      moveInBoard: 'A escaleta é só para consulta. Para mover as cenas, use o Quadro.',
+      goToBoard: 'Ir para o Quadro',
       emptyEscaleta: 'A escaleta aparecerá aqui quando você adicionar cabeçalhos de cena.',
       scenePrefix: 'Cena',
       emptyCharacters:

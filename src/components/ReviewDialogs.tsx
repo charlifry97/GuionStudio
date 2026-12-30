@@ -1,6 +1,6 @@
 // Empaquetar, desempaquetar y devolver: el guion viaja en un archivo por el medio que cada uno use.
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Hash, Link2, Mail, MessageCircle, Share2, Wifi, X } from 'lucide-react';
+import { FileDown, Hash, Link2, Mail, MessageCircle, Share2, Wifi, X } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { androidLan, canMobileShare, isMobileApp, mobileShare } from '../lib/androidBridge';
 import { contactLink, forgetCollaborator, loadCollaborators, loadMyName, rememberCollaborator, saveMyName } from '../lib/collaborators';
@@ -91,16 +91,33 @@ function SentStep({ sent, contact, subject, onClose }: { sent: Sent; contact: st
   );
 }
 
-function Buttons({ onClose, action, busy, disabled, wifi, link, linkFirst, number }: { onClose: () => void; action: string; busy?: boolean; disabled?: boolean; wifi?: boolean; link?: string; linkFirst?: boolean; /** Enviar al número de escritor: lo más directo cuando se puede */ number?: string }) {
+const fold = 'cursor-pointer select-none w-fit text-xs font-semibold text-[var(--gs-muted)] hover:text-[var(--gs-text)]';
+
+/** Un botón principal (el camino más directo que haya) y, plegadas, las demás formas de mandarlo */
+function Buttons({ onClose, action, busy, disabled, wifi, link, number }: { onClose: () => void; action: string; busy?: boolean; disabled?: boolean; wifi?: boolean; link?: string; /** Enviar al número de escritor: lo más directo cuando se puede */ number?: string }) {
   const { t, r } = useReviewText();
+  const ways = [
+    ...(number ? [{ value: 'number', label: number, Icon: Hash }] : []),
+    ...(link ? [{ value: 'link', label: link, Icon: Link2 }] : []),
+    { value: '', label: action, Icon: FileDown },
+    ...(wifi && canWifi() ? [{ value: 'wifi', label: r.wifi.send, Icon: Wifi }] : []),
+  ];
+  const way = ({ value, label, Icon }: (typeof ways)[number], main: boolean) => (
+    <button key={value} type="submit" value={value} className={main ? btnPrimary : btnSecondary} disabled={busy || disabled}><Icon className="w-3.5 h-3.5" /> {label}</button>
+  );
   return (
-    <div className="mt-1 pt-3 border-t border-[var(--gs-border)] flex flex-wrap justify-end gap-2">
-      <button type="button" onClick={onClose} className={btnSecondary}>{t.common.cancel}</button>
-      {wifi && canWifi() && <button type="submit" value="wifi" className={btnSecondary} disabled={busy || disabled}><Wifi className="w-3.5 h-3.5" /> {r.wifi.send}</button>}
-      {linkFirst && <button type="submit" className={btnSecondary} disabled={busy || disabled}>{action}</button>}
-      {link && <button type="submit" value="link" className={linkFirst && !number ? btnPrimary : btnSecondary} disabled={busy || disabled}><Link2 className="w-3.5 h-3.5" /> {link}</button>}
-      {!linkFirst && <button type="submit" className={number ? btnSecondary : btnPrimary} disabled={busy || disabled}>{action}</button>}
-      {number && <button type="submit" value="number" className={btnPrimary} disabled={busy || disabled}><Hash className="w-3.5 h-3.5" /> {number}</button>}
+    <div className="mt-1 pt-3 border-t border-[var(--gs-border)] flex flex-col gap-3">
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={onClose} className={btnSecondary}>{t.common.cancel}</button>
+        {way(ways[0], true)}
+      </div>
+      {ways.length > 1 && (
+        <details>
+          <summary className={fold}>{r.otherWays}</summary>
+          <div className="mt-2 flex flex-wrap gap-2">{ways.slice(1).map((w) => way(w, false))}</div>
+          <p className="mt-2 text-xs text-[var(--gs-muted)]">{r.service}</p>
+        </details>
+      )}
     </div>
   );
 }
@@ -143,6 +160,8 @@ export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onW
   const number = normalNumber(typed);
   const wrong = !typed.trim() ? '' : !number ? p.badNumber : number === own?.me.number ? p.ownNumber : !own ? p.needProfile : '';
   const [from, setFrom] = useState(() => loadMyName() || doc.metadata.guionista || '');
+  /** El nombre solo se pregunta si aún no se sabe */
+  const [askName] = useState(!from.trim());
   const [mode, setMode] = useState<'comment' | 'edit'>('comment');
   const [include, setInclude] = useState<Include>({ story: true, people: true, cards: false, comments: false });
   const [message, setMessage] = useState('');
@@ -205,14 +224,12 @@ export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onW
           )}
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label={r.to}><input required maxLength={80} value={to} placeholder={r.toHint} onChange={(e) => setTo(e.target.value)} className={inputCls} /></Field>
-            <Field label={r.yourName}><input required maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} /></Field>
-            <Field label={`${r.role} · ${r.optional}`}><input maxLength={80} value={role} onChange={(e) => setRole(e.target.value)} className={inputCls} /></Field>
-            <Field label={`${r.contact} · ${r.optional}`}><input maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} className={inputCls} /></Field>
+            <Field label={`${p.toNumber} · ${r.optional}`}>
+              <input inputMode="text" autoComplete="off" spellCheck={false} maxLength={40} placeholder={p.toNumberHint} value={typed} onChange={(e) => setTyped(e.target.value)} className={`${inputCls} font-mono`} />
+              {wrong && <span className="text-xs text-[var(--gs-muted)]">{wrong}</span>}
+            </Field>
+            {askName && <Field label={r.yourName}><input required maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} /></Field>}
           </div>
-          <Field label={`${p.toNumber} · ${r.optional}`}>
-            <input inputMode="text" autoComplete="off" spellCheck={false} maxLength={40} placeholder={p.toNumberHint} value={typed} onChange={(e) => setTyped(e.target.value)} className={`${inputCls} font-mono`} />
-            {wrong && <span className="text-xs text-[var(--gs-muted)]">{wrong}</span>}
-          </Field>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="text-xs font-medium mb-1">{r.may}</legend>
             {(['comment', 'edit'] as const).map((m) => (
@@ -221,6 +238,14 @@ export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onW
               </label>
             ))}
           </fieldset>
+          <details>
+            <summary className={fold}>{r.more}</summary>
+            <div className="mt-3 flex flex-col gap-3.5">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label={`${r.role} · ${r.optional}`}><input maxLength={80} value={role} onChange={(e) => setRole(e.target.value)} className={inputCls} /></Field>
+            <Field label={`${r.contact} · ${r.optional}`}><input maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} className={inputCls} /></Field>
+            {!askName && <Field label={r.yourName}><input maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} /></Field>}
+          </div>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="text-xs font-medium mb-1">{r.include}</legend>
             <div className="grid sm:grid-cols-2 gap-1.5">
@@ -238,7 +263,9 @@ export function PackDialog({ doc, onWifi, onClose }: { doc: ProjectDocument; onW
           <Field label={`${r.password} · ${r.optional}`}>
             <input type="text" autoComplete="off" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
           </Field>
-          <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
+          {password && <p className="text-xs text-[var(--gs-muted)]">{r.passwordHint}</p>}
+            </div>
+          </details>
           {error && <p role="alert" className={problem}>{error}</p>}
           <Buttons onClose={onClose} action={r.saveFile} wifi link={mailbox() ? r.link.create : undefined} number={number && !wrong && mailbox() ? p.send : undefined} busy={busy} disabled={!to.trim() || !from.trim()} />
         </form>
@@ -321,9 +348,9 @@ export function ReturnDialog({ doc, onSign, onWifi, via, onClose }: { doc: Proje
           <Field label={`${r.password} · ${r.optional}`}>
             <input type="text" autoComplete="off" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
           </Field>
-          <p className="text-xs text-[var(--gs-muted)]">{password ? r.passwordHint : r.service}</p>
+          {password && <p className="text-xs text-[var(--gs-muted)]">{r.passwordHint}</p>}
           {error && <p role="alert" className={problem}>{error}</p>}
-          <Buttons onClose={onClose} action={r.saveFile} wifi link={via ? r.link.sendBack : mailbox() ? r.link.newBack : undefined} linkFirst number={by ? p.giveBack(by.name || r.someone) : undefined} busy={busy} disabled={!me.trim()} />
+          <Buttons onClose={onClose} action={r.saveFile} wifi link={via ? r.link.sendBack : mailbox() ? r.link.newBack : undefined} number={by ? p.giveBack(by.name || r.someone) : undefined} busy={busy} disabled={!me.trim()} />
         </form>
       )}
     </ModalFrame>

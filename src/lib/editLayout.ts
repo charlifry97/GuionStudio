@@ -7,16 +7,48 @@ import type { ClassifiedLine } from '../types/guion';
  * El editor es un <textarea>, que no admite una sangría distinta por línea. Por eso
  * se le muestra el guion ya maquetado en monoespaciado: cada línea con los espacios
  * de su sangría (o de su centrado) delante y cortada a su ancho, exactamente como en
- * la página impresa (60 caracteres de texto, márgenes de 1,5" y 1"). Esos espacios y
+ * la página impresa (60 caracteres de texto) o, si la hoja es más estrecha, al ancho que
+ * haya. Esto es solo la pantalla: lo que se exporta sale de look.ts. Esos espacios y
  * saltos «virtuales» no son parte del guion: el texto guardado sigue siendo el mismo,
  * y aquí se traduce cada posición del texto a la pantalla y al revés.
  */
 
-/** Columnas de la página: 15 de margen izquierdo, 60 de texto y 10 de margen derecho. */
-export const PAGE_COLS = Math.round(PAGE.width * CPI);
-export const LEFT_COLS = Math.round(PAGE.left * CPI);
-export const RIGHT_COLS = Math.round(PAGE.right * CPI);
+/** Letras por línea de la página impresa. */
 export const TEXT_COLS = Math.round(TEXT_WIDTH * CPI);
+
+/** A4 en píxeles CSS (96 por pulgada). */
+export const A4 = { width: (210 / 25.4) * 96, height: (297 / 25.4) * 96 };
+
+export interface Sheet {
+  fontPx: number;
+  width: number;
+  minHeight: number;
+  /** Margen de arriba, en píxeles. */
+  top: number;
+  /** Columnas del margen izquierdo y del texto; lo que sobra es el margen derecho. */
+  left: number;
+  text: number;
+}
+
+/**
+ * La hoja de escritura para el sitio que hay (en píxeles) y el tamaño elegido. Al 100 % es
+ * un A4 a tamaño real con Courier 12. La letra mide siempre lo elegido; si la hoja no cabe,
+ * se estrecha ella: encogen los márgenes (sin desaparecer) y el texto va en menos columnas.
+ */
+export function sheetFor(room: number, zoom: number): Sheet {
+  const scale = zoom / 100;
+  const fontPx = 16 * scale;
+  const full = A4.width * scale;
+  const width = room > 0 ? Math.min(full, room) : full;
+  const r = width / full;
+  const size = { fontPx, width, minHeight: width * (A4.height / A4.width), top: 96 * scale * r };
+  const left = Math.round(PAGE.left * CPI * r);
+  if (r === 1) return { ...size, left, text: TEXT_COLS };
+  // A la izquierda cabe siempre el número de escena («100.»)
+  const kept = Math.max(5, left);
+  const right = Math.max(2, Math.round((A4.width / 9.6 - PAGE.left * CPI - TEXT_COLS) * r));
+  return { ...size, left: kept, text: Math.max(4, Math.min(TEXT_COLS, Math.floor(width / (fontPx * 0.6)) - kept - right)) };
+}
 
 export interface LineLayout {
   /** Caracteres de espacio delante del texto de la línea (la sangría o el centrado). */
@@ -35,13 +67,15 @@ export interface EditLayout {
   lines: LineLayout[];
 }
 
-export function buildEditLayout(text: string, classified: ClassifiedLine[]): EditLayout {
+export function buildEditLayout(text: string, classified: ClassifiedLine[], cols = TEXT_COLS): EditLayout {
   const lines = text.split('\n');
   const parts: string[] = [];
   const toDisplay = new Int32Array(text.length + 1);
   const layouts: LineLayout[] = [];
   let dpos = 0;
   let mpos = 0;
+  // En una hoja estrecha las sangrías ceden antes que el texto
+  const give = (cols / TEXT_COLS) ** 2;
   const spaces = (n: number) => ' '.repeat(n);
 
   lines.forEach((line, i) => {
@@ -54,8 +88,8 @@ export function buildEditLayout(text: string, classified: ClassifiedLine[]): Edi
     }
     const cls = classified[i]?.cls ?? 'ACTION';
     const look = cls === 'BLANK' ? null : SCRIPT_LOOK[cls] ?? SCRIPT_LOOK.ACTION;
-    const indent = look ? Math.round(look.indent * CPI) : 0;
-    const col = look ? charsFor(look) : TEXT_COLS;
+    const indent = look ? Math.round(look.indent * CPI * give) : 0;
+    const col = look ? cols - indent - Math.round((TEXT_COLS - Math.round(look.indent * CPI) - charsFor(look)) * give) : cols;
     const rows = line ? wrapChars(line, col) : [[0, 0] as [number, number]];
     // Cada fila llega hasta donde empieza la siguiente (los espacios del corte, al final)
     const starts = rows.map(([s]) => s);

@@ -15,6 +15,7 @@ import { SpellcheckPopover } from './SpellcheckPopover';
 import { SpellHoverMenu } from './SpellHoverMenu';
 import { useSpellHover } from '../hooks/useSpellHover';
 import { useI18n } from '../contexts/I18nContext';
+import { A4 } from '../lib/editLayout';
 import type {
   PaperPreset,
   SpellLanguage,
@@ -414,8 +415,10 @@ export function StoryWorkspace({
           <div
             key={activeSection}
             data-gs-paper-target="true"
-            className="gs-paper-surface gs-sheet-swap w-full max-w-[820px] min-h-[580px] h-fit flex flex-col relative rounded-sm px-[max(1.25rem,7%)] py-10 mb-8"
+            className="gs-paper-surface gs-sheet-swap w-full min-h-[580px] h-fit flex flex-col relative rounded-sm px-[max(1.25rem,7%)] py-10 mb-8"
             style={{
+              // Un A4 al tamaño elegido; si no cabe, se estrecha y el texto se recoloca
+              maxWidth: `${(A4.width * zoom) / 100}px`,
               backgroundColor: paper.bg,
               color: paper.text,
               borderColor: paper.border,

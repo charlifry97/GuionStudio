@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Copy, Mail, MessageCircle } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
-import { contactLink } from '../lib/collaborators';
+import { anyoneLinks, contactLink } from '../lib/collaborators';
 import { PROFILE_DICT } from '../lib/i18nProfile';
 import { REVIEW_DICT } from '../lib/i18nReview';
 import { LINK_DAYS, cancelLink, cleanBox, collectReturns, fetchPack, loadLinks, mailbox, parseLink, saveMailbox, type OpenLink, type Returned, type SentLink } from '../lib/mailbox';
@@ -32,7 +32,10 @@ const Copier = ({ text, main }: { text: string; main?: boolean }) => {
 export function LinkStep({ link, contact, back, onClose }: { link: SentLink; contact: string; /** Lleva una revisión de vuelta, no un guion para revisar */ back?: boolean; onClose: () => void }) {
   const { lang } = useI18n();
   const r = REVIEW_DICT[lang];
-  const to = contactLink(contact, back ? r.backSubject(link.title) : r.mailSubject(link.title), (back ? r.link.backBody : r.link.body)(link.title, link.url));
+  const [subject, body] = [back ? r.backSubject(link.title) : r.mailSubject(link.title), (back ? r.link.backBody : r.link.body)(link.title, link.url)];
+  const known = contactLink(contact, subject, body);
+  // Sin correo ni teléfono, se elige a quién en el propio correo o en WhatsApp
+  const ways = known ? [known] : anyoneLinks(subject, body);
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p role="status" className="font-medium">{r.link.ready}</p>
@@ -40,11 +43,11 @@ export function LinkStep({ link, contact, back, onClose }: { link: SentLink; con
       <p>{back ? r.link.backWarn(link.to) : r.link.warn}</p>
       <p className="text-xs text-[var(--gs-muted)]">{r.link.expires(new Date(link.at + LINK_DAYS * 86_400_000).toLocaleDateString(lang))}</p>
       <div className="flex flex-wrap justify-end gap-2">
-        {to && (
-          <a href={to.url} target="_blank" rel="noreferrer" className={btnSecondary}>
+        {ways.map((to) => (
+          <a key={to.kind} href={to.url} target="_blank" rel="noreferrer" className={btnSecondary}>
             {to.kind === 'mail' ? <Mail className="w-3.5 h-3.5" /> : <MessageCircle className="w-3.5 h-3.5" />} {to.kind === 'mail' ? r.mail : r.whatsapp}
           </a>
-        )}
+        ))}
         <Copier main text={link.url} />
         <button type="button" className={btnSecondary} onClick={onClose}>{r.close}</button>
       </div>

@@ -43,6 +43,12 @@ export function contactLink(contact: string, subject: string, body: string): { k
   return /^\+\d{8,15}$/.test(digits) ? { kind: 'whatsapp', url: `https://wa.me/${digits.slice(1)}?text=${encodeURIComponent(body)}` } : null;
 }
 
+/** Lo mismo sin saber a quién: se elige en el correo o en WhatsApp */
+export const anyoneLinks = (subject: string, body: string): { kind: 'mail' | 'whatsapp'; url: string }[] => [
+  { kind: 'whatsapp', url: `https://wa.me/?text=${encodeURIComponent(body)}` },
+  { kind: 'mail', url: `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` },
+];
+
 const ME = 'guionstudio.me.v1';
 /** Con qué nombre se firman los comentarios. No es el autor de la sincronización: cambiarlo no la afecta */
 /** `guess`: cómo le llama quien le ha escrito, si aún no ha dicho su nombre */
