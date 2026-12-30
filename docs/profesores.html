@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GuionStudio para profesores de guion</title>
+  <meta name="description" content="Tus alumnos te mandan el guion con un enlace. Tú lo comentas en el navegador, sin instalar nada. Gratis, libre y sin cuentas.">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --red: #cb0f10; --blue: #015cab; --yellow: #f5d409; --ink: #1c1b18; --muted: #5d5a53; --bg: #f4f2ed; --paper: #fbfaf6; --line: #d8d4c9; }
+    * { box-sizing: border-box; min-width: 0; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 'Plus Jakarta Sans', system-ui, sans-serif; overflow-x: clip; }
+    h1, h2, h3, p, ol, dl, dd { margin: 0; }
+    h1, h2 { font-family: 'Fraunces', Georgia, serif; font-weight: 700; line-height: 1.08; text-wrap: balance; }
+    h1 { font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: -.02em; }
+    h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); letter-spacing: -.01em; }
+    h3 { font-size: 1.12rem; line-height: 1.35; }
+    a { color: inherit; }
+    button, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+    .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+    .band { padding-block: clamp(3rem, 7vw, 5.5rem); }
+    .blue { background: var(--blue); color: #fff; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
+    .brand { display: inline-flex; align-items: center; gap: .55rem; font: 700 1.35rem 'Fraunces', Georgia, serif; text-decoration: none; }
+    .brand img { background: #fff; border-radius: 50%; padding: 2px; }
+    .top > a:last-child { padding-block: .6rem; }
+    .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(3rem, 6vw, 5rem); }
+    .hero p.lead { margin: 1.2rem 0 1.8rem; font-size: 1.2rem; max-width: 34ch; }
+    .cta { display: flex; flex-wrap: wrap; gap: .8rem; }
+    .btn { display: inline-flex; align-items: center; min-height: 3rem; padding: .7rem 1.3rem; border-radius: 10px; font-weight: 700; text-decoration: none; background: #fff; color: var(--ink); }
+    .btn.line { background: none; color: #fff; border: 1px solid #ffffff90; }
+    .btn:hover { background: var(--yellow); color: var(--ink); }
+
+    /* La hoja de ejemplo */
+    .sheet { background: var(--paper); color: var(--ink); border-radius: 10px; overflow: hidden; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+    .tabs button { min-height: 3.2rem; padding: .5rem .8rem; border: 0; background: #dfdbd0; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    .tabs button[aria-pressed=true] { background: var(--paper); }
+    .tabs button:focus-visible, .ln:focus-visible { outline-color: var(--blue); outline-offset: -3px; }
+    .page { padding: 1.2rem clamp(.8rem, 3vw, 1.6rem) 1.4rem; }
+    .hint { color: var(--muted); font-size: .94rem; margin-bottom: .8rem; }
+    .ln { display: block; width: 100%; border: 0; background: none; padding: .3rem .5rem; border-radius: 6px; text-align: start; font: 1.06rem/1.45 'Courier Prime', 'Courier New', monospace; }
+    button.ln { cursor: pointer; } button.ln:hover { background: #f5d40955; }
+    .ln.has { background: #f5d409; } .ln.sc { color: #0f7b6c; font-weight: 700; } .ln.ch { color: #b5521b; font-weight: 700; padding-inline-start: 42%; } .ln.di { color: #2d3a6b; padding-inline-start: 20%; }
+    .ln del { color: var(--muted); }
+    .note { margin: .4rem 0 .8rem; padding: .8rem 1rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 1rem; }
+    .note b { display: block; font-size: .94rem; }
+    .note div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+    .note button { min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-weight: 700; cursor: pointer; }
+    .note button.go { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .note textarea { width: 100%; min-height: 4.5rem; margin-top: .4rem; padding: .6rem; border: 1px solid #8b867a; border-radius: 8px; background: #fff; }
+
+    .steps { list-style: none; padding: 0; margin-top: 2.4rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 3rem); }
+    .steps h3 { font-size: 1.3rem; border-top: 4px solid var(--red); padding-top: 1rem; margin-bottom: .5rem; }
+    .after { margin-top: 2.2rem; max-width: 62ch; color: var(--muted); }
+    .teach { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+    .teach dl, .ask dl { display: grid; }
+    .teach dl > div { padding-block: 1.1rem; border-top: 1px solid #1c1b1840; }
+    dt { font-weight: 700; }
+    .yellow { background: var(--yellow); }
+    .shot { display: block; width: 100%; aspect-ratio: 1.2; object-fit: cover; margin-top: 1.6rem; border-radius: 8px; }
+    .ask dl { margin-top: 2rem; grid-template-columns: 1fr 1fr; gap: 1.8rem clamp(2rem, 5vw, 4rem); }
+    .ask dd { margin-top: .3rem; color: var(--muted); }
+    .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.8rem; }
+    .end p { margin-top: .8rem; max-width: 46ch; }
+    footer { padding-block: 1.6rem; font-size: .94rem; color: var(--muted); }
+    @media (max-width: 860px) { .hero, .teach { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 680px) { .steps, .ask dl { grid-template-columns: minmax(0, 1fr); } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="blue"><div class="wrap">
+    <div class="top"><a class="brand" href="index.html"><img src="icono.svg" alt="" width="34" height="34">GuionStudio</a><a href="#preguntas">Preguntas</a></div>
+    <div class="hero">
+      <div>
+        <h1>Corrige guiones, no formatos</h1>
+        <p class="lead">Tus alumnos te mandan el guion con un enlace. Tú lo comentas en el navegador, sin instalar nada.</p>
+        <div class="cta"><a class="btn" href="index.html#descargar">Descargar para la clase</a><a class="btn line" href="index.html">Conocer GuionStudio</a></div>
+      </div>
+      <div class="sheet">
+        <div class="tabs"><button type="button" id="t-prof" aria-pressed="true">Tú comentas</button><button type="button" id="t-al" aria-pressed="false">Tu alumno decide</button></div>
+        <div class="page"><p class="hint" id="hint" aria-live="polite"></p><div id="lines"></div></div>
+      </div>
+    </div>
+  </div></header>
+
+  <main>
+    <section class="band"><div class="wrap">
+      <h2>De su guion a tus notas, en tres pasos</h2>
+      <ol class="steps">
+        <li><h3>El alumno te lo envía</h3><p>Crea un enlace y te lo manda por correo o WhatsApp. Elige si puedes solo comentar o también proponer cambios.</p></li>
+        <li><h3>Tú lo comentas</h3><p>Abres el enlace en el ordenador o en el móvil y pulsas la línea que quieras comentar. Al acabar, lo devuelves por el mismo enlace.</p></li>
+        <li><h3>El alumno decide</h3><p>Ve cada nota junto a su línea y acepta o rechaza tus propuestas. Su guion no cambia hasta que acepta algo.</p></li>
+      </ol>
+      <p class="after">El formato ya viene puesto: escenas numeradas, personajes, diálogos y acotaciones salen en su sitio. Así tus notas hablan de la historia.</p>
+    </div></section>
+
+    <section class="band yellow"><div class="wrap teach">
+      <div><h2>También para preparar la clase</h2><img class="shot" src="capturas/plantillas.png" alt="Plantillas narrativas de GuionStudio" loading="lazy"></div>
+      <dl>
+        <div><dt>Plantillas narrativas</dt><dd>Tres actos, el viaje del héroe, ¡Salva al gato! o Freytag, con un ejemplo completo para comentar en grupo.</dd></div>
+        <div><dt>De la logline al argumento</dt><dd>Logline, storyline, sinopsis y argumento tienen su sitio, junto al guion.</dd></div>
+        <div><dt>Tablero de escenas</dt><dd>Las escenas son tarjetas. Al moverlas, el guion se reordena.</dd></div>
+        <div><dt>Personajes y modelo actancial</dt><dd>Cada personaje tiene su ficha y su papel: sujeto, objeto, ayudante, oponente.</dd></div>
+        <div><dt>Entregas sin nombre</dt><dd>El guion se puede exportar sin autor, para corregir a ciegas o para concursos.</dd></div>
+      </dl>
+    </div></section>
+
+    <section class="band ask" id="preguntas"><div class="wrap">
+      <h2>Lo que suele preguntar un profesor</h2>
+      <dl>
+        <div><dt>¿Cuánto cuesta?</dt><dd>Nada, ni para ti ni para tus alumnos. Es software libre, con licencia GPL-3.0.</dd></div>
+        <div><dt>¿Hay que crear cuentas?</dt><dd>No. Ni para escribir ni para comentar.</dd></div>
+        <div><dt>¿Quién puede leer los guiones?</dt><dd>Quien tenga el enlace. El guion sale cifrado del equipo del alumno y el servidor no puede leerlo. Se le puede poner contraseña.</dd></div>
+        <div><dt>¿Cuánto dura un enlace?</dt><dd>Hasta 14 días. Después se borra y el alumno puede crear otro.</dd></div>
+        <div><dt>¿Puedo dejarlo a medias?</dt><dd>Sí. Tus notas se guardan en ese navegador hasta que las devuelves.</dd></div>
+        <div><dt>¿Y si no hay internet en el aula?</dt><dd>GuionStudio escribe sin conexión. Para pasaros guiones por la wifi del aula, los dos equipos necesitan el programa.</dd></div>
+        <div><dt>¿En qué equipos funciona?</dt><dd>Windows, Mac, Linux y Android. En iPhone y iPad puedes comentar desde el navegador; para instalarlo hace falta un Mac.</dd></div>
+        <div><dt>¿Sirve si piden Final Draft?</dt><dd>Sí. Abre y exporta archivos .fdx, además de Word y PDF.</dd></div>
+      </dl>
+    </div></section>
+
+    <section class="band blue"><div class="wrap end">
+      <div><h2>Pruébalo con un solo guion</h2><p>Pide a un alumno que te mande una escena. Tú no tienes que instalar nada para comentarla.</p></div>
+      <a class="btn" href="index.html#descargar">Descargar para la clase</a>
+    </div></section>
+  </main>
+  <footer><div class="wrap">GuionStudio es software libre. <a href="https://github.com/charlifry97/GuionStudio">Código en GitHub</a></div></footer>
+
+  <script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const lines = [
+      { k: 'sc', t: 'INT. CINE DE BARRIO - NOCHE' },
+      { k: 'ac', t: 'El proyector se apaga.', notes: ['¿Qué ve Inés cuando se queda a oscuras? Dánoslo en una imagen.'] },
+      { k: 'ch', t: 'INÉS' },
+      { k: 'di', t: 'Yo creo que todavía falta el final.', prop: 'Falta el final.' },
+    ];
+    let prof = true, open = -1;
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const button = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+    const note = (who, text) => { const n = el('div', 'note'); n.append(el('b', '', who), el('span', '', text)); return n; };
+    function draw(focus) {
+      $('t-prof').setAttribute('aria-pressed', prof); $('t-al').setAttribute('aria-pressed', !prof);
+      $('hint').textContent = prof ? 'Pruébalo: pulsa una línea y escribe tu nota.' : 'Así recibe tus notas. Prueba a aceptar el cambio.';
+      const box = $('lines'); box.replaceChildren();
+      lines.forEach((l, i) => {
+        const cls = `ln ${l.k}${l.notes?.length ? ' has' : ''}`;
+        const row = prof ? button(l.t, () => { open = open === i ? -1 : i; draw(i); }, cls) : el('p', cls);
+        if (prof) row.setAttribute('aria-expanded', open === i);
+        else if (l.prop && !l.done) row.append(el('del', '', l.t), el('br'), document.createTextNode(l.prop));
+        else row.textContent = l.done === 'yes' ? l.prop : l.t;
+        box.append(row);
+        for (const t of l.notes ?? []) box.append(note(prof ? 'Tu nota' : 'Nota de tu profesor', t));
+        if (l.prop && (prof || !l.done)) {
+          const n = note(prof ? 'Propones cambiarlo por' : 'Tu profesor propone cambiar esto', prof ? l.prop : 'Más corto, suena más a Inés.');
+          if (!prof) { const d = el('div'); d.append(button('Aceptar', () => { l.done = 'yes'; draw(); }, 'go'), button('Rechazar', () => { l.done = 'no'; draw(); })); n.append(d); }
+          box.append(n);
+        } else if (l.done) {
+          const n = note(l.done === 'yes' ? 'Cambio aceptado' : 'Cambio rechazado', l.done === 'yes' ? 'El guion ya tiene la línea nueva.' : 'El guion se queda como estaba.');
+          const d = el('div'); d.append(button('Volver a decidir', () => { l.done = ''; draw(); })); n.append(d); box.append(n);
+        }
+        if (prof && open === i) {
+          const n = el('div', 'note'), label = el('label', '', 'Escribe tu comentario'), area = el('textarea'), d = el('div');
+          area.id = 'nota'; label.htmlFor = 'nota'; area.maxLength = 400;
+          d.append(button('Guardar', () => { const t = area.value.trim(); if (!t) return area.focus(); (l.notes ??= []).push(t); open = -1; draw(i); }, 'go'), button('Cancelar', () => { open = -1; draw(i); }));
+          n.append(label, area, d); box.append(n);
+        }
+      });
+      if (open >= 0) $('nota').focus(); else if (focus != null) box.querySelectorAll('.ln')[focus].focus();
+    }
+    $('t-prof').onclick = () => { prof = true; draw(); };
+    $('t-al').onclick = () => { prof = false; open = -1; draw(); };
+    draw();
+  })();
+  </script>
+</body>
+</html>
